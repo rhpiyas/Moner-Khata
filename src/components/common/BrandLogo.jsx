@@ -1,4 +1,3 @@
-import logo from '../../assets/branding/logo.svg'
 import './brand.css'
 export default function BrandLogo({
   variant = 'full',
@@ -10,7 +9,6 @@ export default function BrandLogo({
         <span
           role={variant === 'icon' ? 'img' : undefined}
           aria-label={variant === 'icon' ? 'MonerKhata' : undefined}
-          style={{ maskImage: 'url(' + logo + ')' }}
         />
         {variant !== 'icon' && (
           <strong>

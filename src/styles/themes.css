@@ -50,5 +50,5 @@
   --ink: #d5d7aa;
   --texture: url('../assets/textures/paper-dark.webp');
   --blend: screen;
-  --art-filter: invert(1) sepia(0.45) hue-rotate(14deg);
+  --art-filter: grayscale(1) invert(1) sepia(0.6) hue-rotate(12deg);
 }

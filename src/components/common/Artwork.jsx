@@ -9,7 +9,7 @@ export function DecorativeIllustration({
     <span
       aria-hidden="true"
       className={'etched ' + className}
-      style={{ maskImage: 'url(' + src + ')' }}
+      style={{ maskImage: 'url("' + src + '")' }}
     />
   ) : (
     <img alt={alt} src={src} className={'art ' + className} />

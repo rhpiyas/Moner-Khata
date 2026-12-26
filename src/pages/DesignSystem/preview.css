@@ -1,0 +1,256 @@
+.contents {
+  position: sticky;
+  top: 0;
+  z-index: var(--nav-layer);
+  box-shadow: var(--shadow);
+  max-height: 100dvh;
+  overflow: auto;
+}
+.mast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px var(--page);
+  padding-top: max(10px, env(safe-area-inset-top));
+}
+.mast .brand {
+  font-size: 1.22rem;
+}
+.contents nav {
+  display: none;
+  padding: 12px 16px;
+}
+.contents .expanded {
+  display: grid;
+}
+.contents a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 14px;
+  min-height: 46px;
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+.contents a:hover {
+  background: var(--line);
+}
+.contents [aria-current] {
+  background: var(--secondary);
+  font-weight: 600;
+}
+.flowers {
+  display: none;
+}
+.preview main {
+  max-width: var(--content);
+  width: 100%;
+  margin: auto;
+  min-width: 0;
+  padding: var(--s6) var(--page) max(5rem, env(safe-area-inset-bottom));
+}
+.preview header,
+.columns,
+.gallery,
+.marks,
+.spread,
+.marks > div,
+.swatches,
+.artworks figure {
+  display: grid;
+  gap: var(--s4);
+  align-items: center;
+}
+.preview header {
+  margin-bottom: var(--s8);
+}
+.preview section {
+  scroll-margin-top: 90px;
+  margin-bottom: var(--s10);
+}
+.preview .divider {
+  margin-bottom: var(--s5);
+}
+.preview h2 {
+  font-weight: 600;
+}
+.spread {
+  justify-items: center;
+  gap: 12px;
+  padding: 40px 12px 8px;
+}
+.spread .art {
+  width: min(75%, 320px);
+}
+.identity .ribbon {
+  left: 6%;
+  height: 42px;
+}
+.marks {
+  border-top: 1px solid var(--border);
+  grid-template-columns: 1fr 1fr;
+  padding: 16px;
+  gap: 12px;
+}
+.marks > div {
+  justify-items: center;
+  gap: 8px;
+}
+.marks > div:first-child {
+  grid-column: 1/-1;
+}
+.marks .icon {
+  font-size: 1.2rem;
+}
+.swatches {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px 8px;
+  text-align: center;
+  margin-top: 12px;
+  font-size: var(--small);
+}
+.swatches span {
+  display: block;
+  height: 60px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 4px;
+}
+.display {
+  font-size: 1.6rem;
+}
+.gallery {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+}
+.material {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  height: 110px;
+}
+.material .ruled {
+  height: 65px;
+}
+.artworks figure {
+  justify-items: center;
+  grid-template-rows: 190px auto;
+  padding: 12px 0;
+}
+.artworks img {
+  max-height: 190px;
+}
+.artworks figcaption {
+  text-transform: capitalize;
+  color: var(--muted);
+}
+.view {
+  max-width: 220px;
+}
+#cards img {
+  width: min(100%, 300px);
+  margin: 18px auto 0;
+}
+#cards h3 {
+  margin: 0 20px 10px 0;
+}
+#theme .segments {
+  max-width: 420px;
+}
+.preview .columns {
+  align-items: start;
+}
+@media (min-width: 640px) {
+  .preview header {
+    grid-template-columns: 1fr minmax(300px, 37%);
+  }
+  .columns,
+  .spread {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .spread {
+    padding: 16px 4% 8px;
+    gap: 0;
+  }
+  .spread .art {
+    width: min(90%, 356px);
+  }
+  .marks {
+    grid-template-columns: 1.4fr 1fr 1fr;
+    padding: 20px 0;
+    gap: 0;
+  }
+  .marks > div:first-child {
+    grid-column: auto;
+  }
+  .marks > div + div {
+    border-left: 1px solid var(--border);
+  }
+  .swatches {
+    grid-template-columns: repeat(8, 1fr);
+    gap: 14px;
+  }
+}
+@media (min-width: 1024px) {
+  .preview {
+    display: grid;
+    grid-template-columns: var(--sidebar) minmax(0, 1fr);
+  }
+  .contents {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    box-shadow:
+      inset -1px 0 var(--border),
+      var(--shadow);
+  }
+  .mast {
+    justify-content: center;
+    padding: 32px 0 24px;
+  }
+  .mast .brand {
+    font-size: clamp(1.42rem, 1.72vw, 1.68rem);
+  }
+  .mast button {
+    display: none;
+  }
+  .contents nav {
+    display: grid;
+    gap: 4px;
+  }
+  .flowers {
+    display: block;
+    width: 72%;
+    max-height: 30vh;
+    object-fit: contain;
+    object-position: left bottom;
+    margin: auto 0 20px -6px;
+    min-height: 0;
+    opacity: 0.86;
+  }
+  .preview main {
+    padding-top: 32px;
+  }
+  .preview section {
+    scroll-margin-top: 24px;
+  }
+  .preview header {
+    margin-bottom: 36px;
+  }
+}
+@media (max-width: 370px) {
+  .segments svg {
+    display: none;
+  }
+  .spread .brand {
+    font-size: 1.26rem;
+  }
+}
+@media (max-width: 639px) {
+  .spread .brand p {
+    font-size: 1rem;
+  }
+  .spread .brand {
+    font-size: clamp(1.4rem, 6.9vw, 2rem);
+  }
+}

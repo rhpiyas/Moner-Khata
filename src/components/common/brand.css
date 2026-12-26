@@ -34,3 +34,6 @@
   margin-top: 1.3em;
   font-weight: 500;
 }
+.signature span {
+  mask-image: url('../../assets/branding/logo.svg');
+}

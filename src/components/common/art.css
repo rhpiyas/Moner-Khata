@@ -17,3 +17,6 @@
 .empty img {
   width: 10rem;
 }
+.art {
+  mix-blend-mode: var(--blend);
+}
