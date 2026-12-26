@@ -1,0 +1,30 @@
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog.panel {
+  padding: var(--s6);
+  width: min(92%, 28rem);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--normal),
+    transform var(--normal),
+    display var(--normal) allow-discrete,
+    overlay var(--normal) allow-discrete;
+}
+dialog.panel[open] {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  dialog.panel[open] {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+dialog::backdrop {
+  background: var(--veil);
+}
+dialog .icon-button {
+  margin-left: auto;
+}

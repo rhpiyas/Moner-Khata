@@ -1,0 +1,121 @@
+.field {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.field label {
+  font-weight: 600;
+}
+.entry {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--card) 55%, transparent);
+  padding-inline: 12px;
+  gap: 10px;
+}
+.entry input,
+.entry textarea {
+  background: none;
+  border: 0;
+  flex: 1;
+  padding: 9px 0;
+  outline: none;
+  width: 100%;
+}
+.entry textarea {
+  resize: vertical;
+}
+.entry > :first-child.lucide {
+  box-sizing: content-box;
+  padding-right: 10px;
+  border-right: 1px solid var(--border);
+}
+.entry button {
+  margin-right: -10px;
+}
+.entry:focus-within,
+.segments label:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.entry:has([aria-invalid='true']) {
+  border-color: var(--danger);
+}
+.entry :is(input, textarea)::placeholder {
+  color: var(--muted);
+}
+.field [role='alert'] {
+  color: var(--danger);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+}
+.check [role='switch'] {
+  appearance: none;
+  border-radius: var(--pill);
+  background: var(--outline);
+  width: 44px;
+  height: 24px;
+  padding: 3px;
+}
+.check [role='switch']::before {
+  content: '';
+  display: block;
+  background: var(--background);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  transition: transform var(--normal);
+}
+.check :checked {
+  background: var(--primary);
+}
+.check :checked::before {
+  transform: translateX(20px);
+}
+.segments {
+  display: flex;
+  position: relative;
+  padding: 3px;
+  border: 1px solid var(--primary);
+  border-radius: 15px;
+  isolation: isolate;
+}
+.segments::before {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 6px) / var(--count));
+  background: var(--primary);
+  border-radius: 11px;
+  transform: translateX(calc(var(--index) * 100%));
+  transition: transform var(--normal) var(--ease);
+  z-index: -1;
+}
+.segments label {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  font-weight: 600;
+  border-radius: 11px;
+  position: relative;
+}
+.segments label:has(:checked) {
+  color: var(--on-primary);
+}
+.segments svg {
+  width: 17px;
+}

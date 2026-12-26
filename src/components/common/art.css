@@ -1,0 +1,19 @@
+.art {
+  filter: var(--art-filter);
+  max-width: 100%;
+  height: auto;
+}
+.etched {
+  display: block;
+  background: currentColor;
+  mask: left bottom/contain no-repeat;
+  aspect-ratio: 230/278;
+  color: var(--ink);
+}
+.empty {
+  justify-items: center;
+  text-align: center;
+}
+.empty img {
+  width: 10rem;
+}

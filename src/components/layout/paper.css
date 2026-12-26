@@ -1,0 +1,61 @@
+.paper.side,
+.paper.auth {
+  --surface: var(--sidebar-bg);
+}
+.paper.card,
+.paper.editor,
+.paper.elevated {
+  --surface: var(--card);
+}
+.paper.auth {
+  box-shadow: inset -8px 0 10px -10px var(--outline);
+}
+.panel,
+.elevated {
+  position: relative;
+  border: var(--hair) solid var(--border);
+  border-radius: var(--panel);
+  box-shadow: var(--shadow);
+}
+.panel {
+  transition: box-shadow var(--normal);
+}
+@media (hover: hover) {
+  .panel:hover {
+    box-shadow:
+      var(--shadow),
+      0 4px 14px color-mix(in srgb, var(--outline) 14%, transparent);
+  }
+}
+.ribbon {
+  position: absolute;
+  top: -1px;
+  right: var(--s6);
+  width: 20px;
+  height: 39px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent), var(--warning) 24%)
+  );
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 77%, 0 100%);
+}
+.ruled {
+  line-height: var(--rule);
+  background: repeating-linear-gradient(
+    transparent 0 calc(var(--rule) - 1px),
+    var(--line) 0 var(--rule)
+  );
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  border: 0;
+}
+.divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
+}

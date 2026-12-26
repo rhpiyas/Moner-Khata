@@ -1,0 +1,36 @@
+.brand {
+  font: 600 clamp(1.45rem, 3vw, 2.8rem)/1 var(--font-brand);
+  color: var(--text);
+  text-align: center;
+}
+.brand.compact {
+  font-size: 1.32rem;
+}
+.signature {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28em;
+}
+.signature span {
+  background: currentColor;
+  width: 2.1em;
+  aspect-ratio: 1;
+  mask: center/contain no-repeat;
+}
+.signature strong {
+  position: relative;
+  letter-spacing: -0.055em;
+  font-weight: 600;
+}
+.signature svg {
+  position: absolute;
+  top: 110%;
+  width: 60%;
+  right: 7%;
+}
+.brand p {
+  font-size: 0.56em;
+  margin-top: 1.3em;
+  font-weight: 500;
+}
