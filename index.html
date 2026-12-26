@@ -1,12 +1,34 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="MonerKhata, a personal paper journal for notes in English and Bengali.">
-<link rel="icon" href="/favicon.svg">
-<link rel="apple-touch-icon" href="/app-icon.png">
-<title>MonerKhata — মনের খাতা</title>
-</head>
-<body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="MonerKhata, a personal paper journal for notes in English and Bengali."
+    />
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/app-icon.png" />
+    <script>
+      try {
+        const choice = localStorage.getItem('monerkhata.theme')
+        if (
+          choice === 'dark' ||
+          (choice === 'system' &&
+            matchMedia('(prefers-color-scheme: dark)').matches)
+        )
+          document.documentElement.dataset.theme = 'dark'
+      } catch {
+        /* Paper is the default */
+      }
+    </script>
+    <title>MonerKhata — মনের খাতা</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>

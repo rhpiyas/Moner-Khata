@@ -1,0 +1,38 @@
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.fade {
+  animation: fade var(--normal) var(--ease);
+}
+.rise {
+  animation: rise var(--slow) var(--ease);
+}
+body,
+.paper {
+  transition:
+    background-color var(--normal),
+    color var(--normal);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

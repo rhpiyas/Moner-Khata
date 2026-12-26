@@ -1,0 +1,29 @@
+:root {
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --s10: 40px;
+  --page: clamp(16px, 3.6vw, 60px);
+  --sidebar: clamp(250px, 21vw, 312px);
+  --content: 1152px;
+  --small: 0.9rem;
+  --body: 1.0625rem;
+  --title: clamp(2rem, 3.4vw, 3rem);
+  --section: clamp(1.34rem, 2vw, 1.75rem);
+  --leading: 1.55;
+  --rule: 2rem;
+  --hair: 1px;
+  --radius: 8px;
+  --panel: 14px;
+  --pill: 999px;
+  --fast: 140ms;
+  --normal: 220ms;
+  --slow: 300ms;
+  --ease: cubic-bezier(0.22, 0.64, 0.34, 1);
+  --nav-layer: 5;
+  --overlay-layer: 10;
+}

@@ -1,0 +1,28 @@
+@import './reset.css';
+@import './tokens.css';
+@import './themes.css';
+@import './typography.css';
+@import './utilities.css';
+@import './animations.css';
+body,
+.paper {
+  color: var(--text);
+  --surface: var(--background);
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--surface, var(--background)) 54%, transparent) 0
+        100%
+    ),
+    var(--texture);
+  background-color: var(--surface, var(--background));
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.lucide {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.8;
+  flex: none;
+}

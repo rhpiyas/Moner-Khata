@@ -8,8 +8,14 @@ export default [
   js.configs.recommended,
   {
     files: ['src/**/*.{js,jsx}'],
-    languageOptions: {globals: globals.browser, parserOptions: {ecmaFeatures: {jsx: true}}},
-    plugins: {'react-hooks': hooks, 'react-refresh': refresh},
-    rules: {...hooks.configs.recommended.rules, 'react-refresh/only-export-components': 'warn'}
-  }
+    languageOptions: {
+      globals: globals.browser,
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+    plugins: { 'react-hooks': hooks, 'react-refresh': refresh },
+    rules: {
+      ...hooks.configs.recommended.rules,
+      'react-refresh/only-export-components': 'warn',
+    },
+  },
 ]

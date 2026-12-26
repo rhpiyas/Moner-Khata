@@ -1,1 +1,3 @@
-export default function App() { return <h1>MonerKhata</h1> }
+export default function App() {
+  return <h1>MonerKhata</h1>
+}
