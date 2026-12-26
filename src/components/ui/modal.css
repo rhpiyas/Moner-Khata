@@ -2,6 +2,7 @@ html:has(dialog[open]) {
   overflow: hidden;
 }
 dialog.panel {
+  position: fixed;
   padding: var(--s6);
   width: min(92%, 28rem);
   opacity: 0;
