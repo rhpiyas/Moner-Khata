@@ -1,0 +1,128 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  migrate,
+  describe,
+  meaningful,
+  blankNote,
+  duplicate,
+  safeLink,
+} from '../src/editor/document.js'
+import { createRepository } from '../src/services/noteRepository.js'
+import { createDraft } from '../src/editor/draft.js'
+
+function database() {
+  const data = new Map()
+  return {
+    get length() {
+      return data.size
+    },
+    key: (i) => [...data.keys()][i],
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+  }
+}
+test('migration preserves sample IDs, task states and readable list prefixes', () => {
+  const note = migrate({
+    ...blankNote(),
+    doc: null,
+    checklist: ['১০ মিনিট', { checked: true, text: 'Call' }],
+    image: 'example',
+  })
+  assert.equal(migrate(note), note)
+  assert.deepEqual(describe(note.doc), {
+    content: '[ ] ১০ মিনিট\n[x] Call',
+    checklist: [
+      { text: '১০ মিনিট', checked: false },
+      { text: 'Call', checked: true },
+    ],
+    images: ['sample:' + note.id],
+  })
+  const list = migrate({ content: '•  One\n•  Two', checklist: [] })
+  assert.equal(describe(list.doc).content, '•  One\n•  Two')
+})
+test('whitespace and empty lists stay drafts but titles, tasks and pictures count', () => {
+  const empty = migrate({ content: '', checklist: ['  '] })
+  assert.equal(meaningful('', empty.doc), false)
+  assert.equal(meaningful('Title', empty.doc), true)
+  assert.ok(meaningful('', migrate({ content: '', checklist: ['Task'] }).doc))
+  assert.ok(meaningful('', { type: 'doc', content: [{ type: 'image' }] }))
+})
+test('independent copies share stable image keys and survive reload', () => {
+  const db = database(),
+    repo = createRepository([], () => db)
+  const original = blankNote()
+  const src = 'local:' + original.id
+  original.doc.content.push({ type: 'image', attrs: { src } })
+  const copy = duplicate(original)
+  copy.title = 'Changed'
+  assert.notEqual(original.id, copy.id)
+  assert.notEqual(original.title, copy.title)
+  assert.notEqual(original.doc, copy.doc)
+  for (const n of [original, copy]) assert.ok(repo.save(n))
+  assert.deepEqual(
+    createRepository([], () => db)
+      .read()
+      .map((n) => n.imageKey),
+    [src, src],
+  )
+})
+test('autosave coalesces changes and no late timer replaces an explicit flush', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const db = database(),
+    repo = createRepository([], () => db)
+  const draft = createDraft(blankNote(), repo, true)
+  draft.change({ title: ' ' })
+  draft.flush()
+  assert.equal(db.length, 0)
+  draft.change({ title: 'A' })
+  t.mock.timers.tick(600)
+  draft.change({ title: 'B' })
+  t.mock.timers.tick(600)
+  assert.equal(db.length, 0)
+  t.mock.timers.tick(300)
+  assert.equal(repo.read()[0].title, 'B')
+  draft.change({ title: 'C' })
+  draft.flush()
+  t.mock.timers.tick(6000)
+  assert.equal(repo.read()[0].title, 'C')
+  assert.equal(db.length, 1)
+})
+test('failed writes retain edits for retry and stale tabs cannot overwrite a newer save', () => {
+  const db = database(),
+    write = db.setItem
+  const original = blankNote()
+  const repo = createRepository([original], () => db)
+  const other = createRepository([original], () => db)
+  db.setItem = () => {
+    throw Error('Quota')
+  }
+  const draft = createDraft(original, repo, false)
+  draft.change({ title: 'Recover me' })
+  assert.equal(draft.flush(), false)
+  assert.equal(draft.read().status, 'Save failed')
+  db.setItem = write
+  assert.ok(draft.flush())
+  assert.equal(other.save(original), false)
+  assert.equal(
+    createRepository([original], () => db).read()[0].title,
+    'Recover me',
+  )
+})
+test('invalid links and unreadable stored data are rejected without destructive reseeding', () => {
+  for (const value of [
+    'javascript:alert(1)',
+    'data:text/html,x',
+    '/relative',
+    'https://',
+  ])
+    assert.equal(safeLink(value), false)
+  assert.ok(safeLink('https://example.org/'))
+  const db = database()
+  const key = 'monerkhata.note.v1.weekly'
+  db.setItem(key, 'bad')
+  const repo = createRepository([{ ...blankNote(), id: 'weekly' }], () => db)
+  assert.ok(repo.warning)
+  assert.equal(repo.read().length, 0)
+  assert.equal(db.getItem(key), 'bad')
+})

@@ -79,7 +79,7 @@ function Workspace() {
     if (promoted) return
     main.current.focus({ preventScroll: true })
     window.scrollTo(0, collections.get(pathname)?.scroll ?? 0)
-  }, [pathname])
+  }, [pathname, collections])
   return (
     <div className="workspace">
       <aside>
