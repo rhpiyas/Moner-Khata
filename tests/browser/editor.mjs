@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { Buffer } from 'node:buffer'
+import { openDemo } from './demo.mjs'
+
+async function start(t) {
+  const p = await openDemo(t, '/login')
+  p.setDefaultTimeout(5000)
+  await p.fill('[name=email]', 'demo@monerkhata.test')
+  await p.fill('[name=password]', 'Demo1234')
+  await p.click('form .primary')
+  await p.locator('.note').first().waitFor()
+  const button = (name) => p.getByRole('button', { name, exact: true }).click()
+  const body = p.locator('.tiptap')
+  const title = p.getByLabel('Note title')
+  return { p, button, body, title, key: (k) => p.keyboard.press(k) }
+}
+
+test('blank drafts, stable URLs, formatting, immediate saves and search', async (t) => {
+  const { p, body, button, title, key } = await start(t)
+  await p.locator('.create-note').click()
+  await button('Done')
+  await p.locator('.note').first().waitFor()
+  assert.equal(await p.locator('.note').count(), 10)
+  await p.locator('.create-note').click()
+  await title.fill('মনের কথা ২')
+  await key('Enter')
+  await button('Bold')
+  await p.keyboard.insertText('আজ বিকেলে বৃষ্টি হলো।')
+  await button('Bold')
+  await key('Enter')
+  await button('Italic')
+  await button('Underline')
+  await p.keyboard.insertText('জানালার পাশে বসে অনেকক্ষণ বৃষ্টি দেখলাম।')
+  await p.waitForURL(/notes\/[\da-f-]{36}$/)
+  await button('Pin note')
+  await button('Add to favorites')
+  await body.click()
+  await key('End')
+  await p.keyboard.insertText(' searchable')
+  await button('Done')
+  await p.getByLabel('Search notes').fill('searchable')
+  await p.locator('.pinned .note-open').click()
+  await body.locator('strong').waitFor()
+  await body.locator('em u, u em').first().waitFor()
+  assert.match(await body.innerText(), /searchable/)
+  await button('Unpin note')
+  await button('Remove from favorites')
+  await key('Control+s')
+  await button('Done')
+  assert.equal(await p.getByLabel('Search notes').inputValue(), 'searchable')
+  await p.getByLabel('Clear search').click()
+  assert.equal(await p.locator('.note').count(), 11)
+})
+test('editing the demo, keyboard links, task state and browser history', async (t) => {
+  const { p, body, button, title, key } = await start(t)
+  await p.getByText('DIU360 ideas', { exact: true }).click()
+  await title.fill('Revised')
+  await body.locator('input').first().uncheck()
+  await body.locator('p').last().click()
+  await key('End')
+  await key('Enter')
+  await button('Checklist')
+  await p.keyboard.insertText('কিছু স্মৃতি কখনো পুরোনো হয় না। '.repeat(5))
+  await key('Enter')
+  await p.keyboard.insertText('Another task')
+  await key('Enter')
+  await key('Enter')
+  await key('Control+k')
+  await p.getByLabel('Display text').fill('Website')
+  await p.getByLabel('URL').fill('javascript:alert(1)')
+  await button('Apply')
+  await p.getByRole('alert').waitFor()
+  await p.getByLabel('URL').fill('https://example.org')
+  await button('Apply')
+  await body.locator('a').waitFor()
+  await button('Done')
+  await p.getByText('Revised', { exact: true }).click()
+  await body.waitFor()
+  await p.reload()
+  await body.waitFor()
+  assert.equal(await body.locator('input').count(), 5)
+  assert.equal(await body.locator('input').first().isChecked(), false)
+  assert.equal(
+    await body.locator('a').getAttribute('href'),
+    'https://example.org',
+  )
+  await body.locator('a').click()
+  await button('Insert link')
+  await button('Remove link')
+  assert.equal(await body.locator('a').count(), 0)
+  await title.fill('Immediate edit')
+  await p.goBack()
+  await p.getByText('Immediate edit', { exact: true }).waitFor()
+  await p.goForward()
+  assert.equal(await title.inputValue(), 'Immediate edit')
+})
+test('image validation, undo, reload, duplicate and reversible Trash', async (t) => {
+  const { p, button, body, title, key } = await start(t)
+  await p.locator('.create-note').click()
+  await body.waitFor()
+  const picker = p.locator('[type=file]')
+  const image = {
+    name: 'note.png',
+    mimeType: 'image/png',
+    buffer: await p.locator('.return').screenshot(),
+  }
+  for (const buffer of [Buffer.from('invalid'), Buffer.alloc(5242881)]) {
+    await picker.setInputFiles({ ...image, buffer })
+    await p.getByRole('alert').click()
+  }
+  await picker.setInputFiles([image, image])
+  const pictures = body.locator('.picture img')
+  await pictures.nth(1).waitFor()
+  await body.getByLabel('Remove image').first().click()
+  assert.equal(await pictures.count(), 1)
+  await body.focus()
+  await key('ControlOrMeta+z')
+  await pictures.nth(1).waitFor()
+  await body.getByLabel('Remove image').first().click()
+  await p.waitForURL(/notes\/[\da-f-]{36}$/)
+  await button('Note options')
+  await button('Duplicate note')
+  await p.waitForFunction(() =>
+    globalThis.document.querySelector('textarea')?.value.includes('(copy)'),
+  )
+  await p.reload()
+  await pictures.first().waitFor()
+  assert.equal(await pictures.count(), 1)
+  assert.ok(await pictures.first().evaluate((image) => image.naturalWidth > 0))
+  assert.match(await title.inputValue(), /copy/)
+  await button('Note options')
+  await button('Move to Trash')
+  await button('Undo')
+  await p.getByText('Untitled note (copy)').waitFor()
+})
+test('failed Done retains body until retry succeeds', async (t) => {
+  const { p, button, body } = await start(t)
+  await p.locator('.create-note').click()
+  await body.waitFor()
+  await p.evaluate(() => {
+    const prototype = globalThis.Storage.prototype
+    const write = prototype.setItem
+    prototype.setItem = function (key, value) {
+      if (key.startsWith('monerkhata.note.')) throw Error('Quota')
+      return write.call(this, key, value)
+    }
+    globalThis.recover = () => {
+      prototype.setItem = write
+    }
+  })
+  await body.fill('Keep this')
+  await button('Done')
+  await p.getByText('Save failed').waitFor()
+  assert.equal(await body.innerText(), 'Keep this')
+  await p.evaluate(() => globalThis.recover())
+  await button('Retry')
+  await button('Done')
+  await p.getByText('Keep this').waitFor()
+})

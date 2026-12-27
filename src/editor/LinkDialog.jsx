@@ -27,7 +27,7 @@ export default function LinkDialog({ editor, close }) {
           text: text.trim() || href,
           marks: [{ type: 'link', attrs: { href } }],
         })
-        .unsetLink()
+        .unsetMark('link', { extendEmptyMarkRange: false })
     } else chain.extendMarkRange('link').setLink({ href })
     chain.run()
     dismiss()
