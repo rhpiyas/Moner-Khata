@@ -54,6 +54,10 @@ test('compact note controls clear the preview and drawer closes on navigation', 
   const page = await signIn(t)
   for (const width of [320, 360, 390, 412, 768, 1024, 1470]) {
     await page.setViewportSize({ width, height: 720 })
+    assert.equal(
+      await page.locator('.library-heading .segments svg:visible').count(),
+      2,
+    )
     const fits = await page.locator('.note').evaluateAll((cards) =>
       cards.every((card) => {
         const bounds = (selector) =>

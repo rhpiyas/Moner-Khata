@@ -239,7 +239,7 @@
   }
 }
 @media (max-width: 370px) {
-  .segments svg {
+  .preview .segments svg {
     display: none;
   }
   .spread .brand {
