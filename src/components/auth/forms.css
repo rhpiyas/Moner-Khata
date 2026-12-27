@@ -23,6 +23,9 @@
   background: color-mix(in srgb, var(--card) 40%, transparent);
   transition: border-color var(--fast);
 }
+.auth-form .entry:focus-within {
+  outline-offset: 1px;
+}
 .auth-form .entry:focus-within:not(:has([aria-invalid='true'])) {
   border-color: var(--primary);
 }
@@ -57,6 +60,7 @@
 }
 .auth-form small {
   font-size: var(--auth-hint);
+  line-height: 1.25;
   font-style: italic;
 }
 .auth-book [role='alert'],
@@ -131,6 +135,33 @@
 }
 .signup-form .primary {
   margin-top: var(--s3);
+}
+@media (min-width: 851px) {
+  /* Allow one line of feedback without moving later fields. Longer text wraps. */
+  .auth-form .field {
+    grid-template-rows: auto auto minmax(calc(var(--auth-hint) * 1.25), auto);
+    gap: 3px;
+  }
+  .auth-form:not(.verification) {
+    row-gap: clamp(6px, 1.3svh, 16px);
+  }
+  .auth-form header {
+    margin-bottom: clamp(4px, 1svh, 12px);
+  }
+  .signup-form .primary {
+    margin-top: 0;
+  }
+}
+@media (min-width: 851px) and (max-height: 800px) {
+  .auth-form .field {
+    gap: 2px;
+  }
+  .signup-form {
+    line-height: 1.25;
+  }
+  .auth-form.signup-form {
+    row-gap: clamp(5px, calc(5svh - 28px), 10px);
+  }
 }
 .auth-back {
   display: inline-flex;
