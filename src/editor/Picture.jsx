@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import AlternativeText from './AlternativeText'
 import ResizeHandle from './ResizeHandle'
 import { closeHistory } from '@tiptap/pm/history'
 import { Selection } from '@tiptap/pm/state'
@@ -120,6 +121,7 @@ export default function Picture({
                 <option value={widthPercent}>{widthPercent}%</option>
               )}
           </select>
+          <AlternativeText value={alt ?? sample?.title} change={change} />
           <IconButton
             label="Remove image"
             onClick={() => {
@@ -169,9 +171,7 @@ export default function Picture({
             height={Number(height) || undefined}
           />
         )}
-        {selected && (
-          <ResizeHandle alignment={alignment} commit={change} />
-        )}
+        {selected && <ResizeHandle alignment={alignment} commit={change} />}
       </div>
     </NodeViewWrapper>
   )
