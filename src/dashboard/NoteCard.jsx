@@ -1,3 +1,4 @@
+import LocalImage from '../components/common/LocalImage'
 import { Link } from 'react-router-dom'
 import { checklistText } from './notes'
 import {
@@ -108,6 +109,13 @@ export default function NoteCard({ note, act }) {
         )}
       </div>
       {note.image && <DecorativeIllustration src={note.image} />}
+      {note.imageKey?.startsWith('local:') && (
+        <LocalImage
+          key={note.imageKey}
+          className="art photo"
+          id={note.imageKey}
+        />
+      )}
       <time dateTime={date}>
         {note.deletedAt && 'Deleted '}
         {dateFormat.format(new Date(date))}
