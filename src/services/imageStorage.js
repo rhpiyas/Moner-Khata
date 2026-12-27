@@ -1,3 +1,16 @@
+export const maxImageBytes = 5 * 1024 * 1024
+function checkSize(width, height) {
+  if (
+    !width ||
+    !height ||
+    Math.max(width, height) > 16384 ||
+    width * height > 40000000
+  )
+    throw Error(
+      'Choose an image up to 40 megapixels and 16,384 pixels per side.',
+    )
+}
+
 const formats = ['image/jpeg', 'image/png', 'image/webp']
 
 function transact(mode, operation) {
@@ -5,22 +18,33 @@ function transact(mode, operation) {
     const request = indexedDB.open('monerkhata.images', 1)
     request.onupgradeneeded = () => request.result.createObjectStore('pictures')
     request.onerror = () => reject(request.error)
-    request.onblocked = () => reject(Error('Close other tabs and try again.'))
+    let blocked = false
+    request.onblocked = () => {
+      blocked = true
+      reject(Error('Close other tabs and try again.'))
+    }
     request.onsuccess = () => {
       const db = request.result
-      const tx = db.transaction('pictures', mode)
-      const result = operation(tx.objectStore('pictures'))
-      tx.oncomplete = () => resolve(result.result)
-      tx.onabort = () => reject(tx.error)
-      db.close()
+      try {
+        if (blocked) return
+        const tx = db.transaction('pictures', mode)
+        const result = operation(tx.objectStore('pictures'))
+        tx.oncomplete = () => resolve(result.result)
+        tx.onabort = () => reject(tx.error)
+      } catch (error) {
+        reject(error)
+      } finally {
+        db.close()
+      }
     }
   })
 }
 
 export async function storeImage(file) {
+  if (!file?.size) throw Error('Choose a non-empty image file.')
   if (!formats.includes(file.type))
     throw Error('Choose a JPEG, PNG or WebP image.')
-  if (file.size > 5 * 1024 * 1024) throw Error('Choose an image up to 5 MB.')
+  if (file.size > maxImageBytes) throw Error('Choose an image up to 5 MB.')
   const header = new Uint8Array(await file.slice(0, 12).arrayBuffer())
   const magic = String.fromCharCode(...header)
   const format = magic.startsWith('\xff\xd8\xff')
@@ -31,24 +55,34 @@ export async function storeImage(file) {
         ? formats[2]
         : null
   if (format !== file.type) throw Error('The image format is invalid.')
+  if (format === 'image/png' && file.size >= 24) {
+    const header = new DataView(await file.slice(16, 24).arrayBuffer())
+    checkSize(header.getUint32(0), header.getUint32(4))
+  }
   let bitmap
   try {
     bitmap = await createImageBitmap(file)
   } catch {
     throw Error('This image could not be decoded.')
   }
+  const { width, height } = bitmap
+  bitmap.close()
+  checkSize(width, height)
   const attrs = {
     src: 'local:' + crypto.randomUUID(),
-    width: bitmap.width,
-    height: bitmap.height,
-    alt: file.name || 'Inserted image',
+    width,
+    height,
+    alt: '',
   }
-  bitmap.close()
   try {
     await transact('readwrite', (store) => store.add(file, attrs.src))
     return attrs
-  } catch {
-    throw Error('Could not store image. Check device space and permissions.')
+  } catch (error) {
+    const message =
+      error?.name === 'QuotaExceededError'
+        ? 'Not enough device space to store this image.'
+        : 'Could not store image. Check device space and permissions.'
+    throw Object.assign(Error(message), { retryable: true })
   }
 }
 
