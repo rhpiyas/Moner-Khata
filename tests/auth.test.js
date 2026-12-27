@@ -91,3 +91,16 @@ test('recovery grants one temporary reset without signing in or retaining passwo
   time += 300000
   assert.equal(service.canReset(), false)
 })
+
+test('verified signup name survives resend and clears on logout', async () => {
+  let time = 0
+  const { service } = setup(() => time)
+  await service.signup({ ...credentials, fullName: 'রাকিব হাসান' })
+  time += 60000
+  const { demoCode } = await service.resendOtp()
+  await service.verifyOtp(demoCode)
+  assert.equal(service.getDisplayName(), 'রাকিব হাসান')
+  await service.logout()
+  await service.login(credentials)
+  assert.equal(service.getDisplayName(), 'Rakib Hasan Piyas')
+})

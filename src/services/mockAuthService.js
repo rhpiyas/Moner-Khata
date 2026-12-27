@@ -8,6 +8,7 @@ import {
 const verificationKey = 'monerkhata.mock.verification'
 const recoveryKey = 'monerkhata.mock.recovery'
 
+const nameKey = 'monerkhata.mock.displayName'
 const sessionKey = 'monerkhata.mock.session'
 
 export function createMockAuth({
@@ -32,6 +33,7 @@ export function createMockAuth({
   }
 
   function clearSession() {
+    storage.sessionStorage.removeItem(nameKey)
     storage.sessionStorage.removeItem(verificationKey)
     storage.sessionStorage.removeItem(recoveryKey)
     storage.sessionStorage.removeItem(sessionKey)
@@ -78,7 +80,7 @@ export function createMockAuth({
     return null
   }
 
-  function issue(purpose, maskedEmail) {
+  function issue(purpose, maskedEmail, fullName = null) {
     const previous = getChallenge()?.demoCode
     const issuedAt = now()
     const size = 10 ** OTP_LENGTH
@@ -92,6 +94,7 @@ export function createMockAuth({
       purpose,
       maskedEmail,
       demoCode,
+      fullName,
       issuedAt,
       expiresAt: issuedAt + OTP_EXPIRY_SECONDS * 1000,
     }
@@ -100,14 +103,14 @@ export function createMockAuth({
     return challenge
   }
 
-  async function begin(purpose, { email }, signal) {
+  async function begin(purpose, { email, fullName }, signal) {
     await wait(signal)
     const [local, domain] = email.trim().split('@')
     const prefix = [...local].slice(
       0,
       Math.min(2, Math.max(0, [...local].length - 1)),
     )
-    return issue(purpose, prefix.join('') + '***@' + domain)
+    return issue(purpose, prefix.join('') + '***@' + domain, fullName)
   }
 
   function requireChallenge() {
@@ -123,7 +126,7 @@ export function createMockAuth({
     const current = requireChallenge()
     if (requestedAt < current.issuedAt + OTP_RESEND_SECONDS * 1000)
       throw new Error('Please wait before requesting another code.')
-    return issue(current.purpose, current.maskedEmail)
+    return issue(current.purpose, current.maskedEmail, current.fullName)
   }
 
   async function verifyOtp(code, signal) {
@@ -133,8 +136,11 @@ export function createMockAuth({
       throw new Error('This code has expired. Please request a new one.')
     if (current.demoCode !== code)
       throw new Error('The verification code is incorrect.')
-    if (current.purpose === 'signup') startSession()
-    else {
+    if (current.purpose === 'signup') {
+      startSession()
+      if (current.fullName)
+        storage.sessionStorage.setItem(nameKey, current.fullName)
+    } else {
       storage.sessionStorage.setItem(
         recoveryKey,
         String(now() + OTP_EXPIRY_SECONDS * 1000),
@@ -162,6 +168,8 @@ export function createMockAuth({
     login,
     logout,
     getSession,
+    getDisplayName: () =>
+      storage.sessionStorage.getItem(nameKey)?.trim() || 'Rakib Hasan Piyas',
     getChallenge,
     verifyOtp,
     resendOtp,
