@@ -46,10 +46,14 @@
   bottom: 4px;
 }
 .auth-page {
+  --auth-body: clamp(1.0625rem, 1.5vw, 1.25rem);
+  --auth-secondary: clamp(1rem, 1.35vw, 1.125rem);
+  --auth-action: clamp(1.1875rem, 1.7vw, 1.375rem);
+  --auth-hint: clamp(0.9rem, 1.1vw, 1rem);
   position: relative;
   margin-inline: auto;
   width: 100%;
-  max-width: calc(40rem + 2 * var(--gutter));
+  max-width: calc(36rem + 2 * var(--gutter));
   padding: max(9.8svh, calc(50svh - 330px), env(safe-area-inset-top))
     var(--edge) max(56px, env(safe-area-inset-bottom)) var(--gutter);
   overflow-wrap: anywhere;
@@ -94,7 +98,7 @@
   }
 }
 .auth-page .segments {
-  font-size: clamp(1.15rem, 2.34vw, 2.1rem);
+  font-size: var(--auth-action);
   border: 2px solid var(--primary);
   border-radius: 0.86em;
   margin-bottom: clamp(16px, 4svh, 48px);
