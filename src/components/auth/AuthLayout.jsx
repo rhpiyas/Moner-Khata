@@ -22,11 +22,19 @@ function AuthBranding() {
 
 export default function AuthLayout() {
   const { pathname } = useLocation()
-  const content = useRef(null)
+  const page = useRef(null)
   useLayoutEffect(() => {
-    if (!document.activeElement.closest('.segments')) {
-      content.current.querySelector('h1')?.focus({ preventScroll: true })
+    const previousTitle = document.title
+    const title = page.current.querySelector('h1')?.textContent
+    if (title) document.title = title + ' — MonerKhata'
+
+    // Leave keyboard focus on the native radio group during tab changes.
+    if (!document.activeElement?.closest('.segments')) {
+      page.current.focus({ preventScroll: true })
       window.scrollTo(0, 0)
+    }
+    return () => {
+      document.title = previousTitle
     }
   }, [pathname])
   return (
@@ -34,12 +42,17 @@ export default function AuthLayout() {
       <AuthBranding />
       <BookmarkRibbon />
       <DecorativeIllustration src={leaf} className="auth-leaf" />
-      <div className="auth-page">
+      <section
+        className="auth-page"
+        tabIndex={-1}
+        ref={page}
+        aria-labelledby="auth-title"
+      >
         <AuthTabs />
-        <div className="auth-content" ref={content} key={pathname}>
+        <div className="auth-content" key={pathname}>
           <Outlet />
         </div>
-      </div>
+      </section>
     </main>
   )
 }

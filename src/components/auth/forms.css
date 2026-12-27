@@ -68,6 +68,21 @@
 .session [role='alert'] {
   color: var(--danger);
   font-style: normal;
+  animation: fade var(--fast) var(--ease);
+}
+.auth-form > [role='alert'] {
+  font-size: var(--auth-secondary);
+}
+.auth-form .primary:enabled:active {
+  transform: scale(0.988);
+}
+.auth-form .primary:disabled {
+  opacity: 0.82;
+}
+.auth-form .spinner {
+  animation:
+    fade var(--fast),
+    turn 0.85s linear infinite;
 }
 .login-options {
   display: flex;
@@ -83,6 +98,9 @@
   text-underline-offset: 0.2em;
 }
 .login-options input {
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
   appearance: none;
   border: 1.5px solid var(--text);
   border-radius: 0.2em;
@@ -98,6 +116,7 @@
   border: solid var(--on-primary);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
+  animation: fade var(--fast);
 }
 @media (forced-colors: active) {
   .login-options input {

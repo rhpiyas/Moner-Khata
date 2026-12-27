@@ -73,7 +73,7 @@ function Verification({ initial }) {
       </BackLink>
       <form className="auth-form verification" onSubmit={verify}>
         <header>
-          <h1 tabIndex={-1}>Verify your email</h1>
+          <h1 id="auth-title">Verify your email</h1>
           <p>
             Enter the {OTP_LENGTH}-digit demo code for
             <br />

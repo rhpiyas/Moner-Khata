@@ -1,3 +1,6 @@
+html:has(.auth-book) {
+  scrollbar-gutter: stable;
+}
 .auth-book {
   position: relative;
   min-height: 100dvh;
@@ -128,7 +131,8 @@
   margin-bottom: var(--tab-gap, clamp(16px, 3.5svh, 40px));
 }
 .auth-page .segments label {
-  min-height: max(38px, min(6.2svh, 2em));
+  min-height: 44px;
+  min-width: 0;
   border-radius: 0.7em;
   transition: color var(--fast);
 }
@@ -141,16 +145,19 @@
 .auth-page .segments:has(label:last-child :checked)::before {
   border-radius: 0 0.7em 0.7em 0;
 }
+.segments:has(label:first-child :checked) + .auth-content {
+  --slide-from: -10px;
+}
 .auth-content {
   animation: enter-form var(--normal) var(--ease);
 }
-.auth-content h1:focus {
+.auth-page:focus {
   outline: none;
 }
 @keyframes enter-form {
   from {
-    opacity: 0;
-    transform: translateX(7px);
+    opacity: 0.35;
+    transform: translateX(var(--slide-from, 10px));
   }
 }
 @media (max-width: 850px) {

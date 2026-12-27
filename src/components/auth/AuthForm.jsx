@@ -35,7 +35,7 @@ export function AuthForm({
       onSubmit={authService ? onSubmit : (e) => e.preventDefault()}
     >
       <header>
-        <h1 tabIndex={-1}>{title}</h1>
+        <h1 id="auth-title">{title}</h1>
         {description && <p>{description}</p>}
       </header>
       {children}
