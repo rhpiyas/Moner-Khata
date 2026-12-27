@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
 import { loadImage } from '../../services/imageStorage'
 
-export default function LocalImage({ id, alt = '', ...props }) {
+export default function LocalImage(props) {
+  const [attempt, retry] = useState(0)
+  return (
+    <ImageAttempt key={attempt} {...props} retry={() => retry((n) => n + 1)} />
+  )
+}
+
+function ImageAttempt({ id, alt = '', retry, ...props }) {
   const [src, setSrc] = useState()
   useEffect(() => {
     let active = true,
@@ -20,6 +27,17 @@ export default function LocalImage({ id, alt = '', ...props }) {
       if (url) URL.revokeObjectURL(url)
     }
   }, [id])
-  if (src === null) return <span className="muted art">Image unavailable</span>
+  if (src === null)
+    return props.className ? (
+      <span className="muted art">Image unavailable</span>
+    ) : (
+      <button
+        type="button"
+        className="button outline retry-picture"
+        onClick={retry}
+      >
+        Image unavailable · Retry
+      </button>
+    )
   return <img {...props} src={src} alt={alt} onError={() => setSrc(null)} />
 }

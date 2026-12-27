@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useRef, useEffect, useState } from 'react'
 import { discardImage, storeImage } from '../services/imageStorage'
 
 export function usePictures(editor, repository) {
@@ -22,31 +22,42 @@ export function usePictures(editor, repository) {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [pending])
-  async function insert(files) {
-    if (!editor || pending || !files.length) return
-    setError('')
-    setPending(true)
-    // Follow the insertion point if typing continues while IndexedDB is writing.
-    let position = editor.state.selection.from
+  const [retryFiles, setRetryFiles] = useState(null)
+  const cursor = useRef(null)
+  useEffect(() => {
+    if (!editor) return
     function map({ transaction }) {
-      position = transaction.mapping.map(position)
+      if (cursor.current != null)
+        cursor.current = transaction.mapping.map(cursor.current)
     }
     editor.on('transaction', map)
+    return () => editor.off('transaction', map)
+  }, [editor])
+  function clear() {
+    setError('')
+    setRetryFiles(null)
+  }
+  async function insert(files, retry = false) {
+    if (!editor || pending || !files.length) return
+    clear()
+    setPending(true)
+    if (!retry) cursor.current = editor.state.selection.from
+    let index = 0
     try {
-      for (const file of files) {
-        const attrs = await storeImage(file)
+      for (; index < files.length; index++) {
+        const attrs = await storeImage(files[index])
         if (editor.isDestroyed) return discardImage(attrs.src)
         uploads.add(attrs.src)
         editor
           .chain()
           .focus()
-          .insertContentAt(position, { type: 'image', attrs })
+          .insertContentAt(cursor.current, { type: 'image', attrs })
           .run()
       }
     } catch (e) {
+      if (e.retryable) setRetryFiles(files.slice(index))
       setError(e.message)
     } finally {
-      editor.off('transaction', map)
       setPending(false)
     }
   }
@@ -57,5 +68,12 @@ export function usePictures(editor, repository) {
     event.stopPropagation()
     insert(Array.from(event.clipboardData.files))
   }
-  return { insert, paste, pending, error, clear: () => setError('') }
+  return {
+    insert,
+    paste,
+    pending,
+    error,
+    clear,
+    retry: retryFiles ? () => insert(retryFiles, true) : null,
+  }
 }

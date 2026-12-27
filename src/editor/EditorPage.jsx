@@ -141,6 +141,11 @@ function Writing({ initial, creating, repository }) {
     if (!pictures.pending && draft.flush()) leave()
   }
   const failed = status === 'Save failed'
+  const imageStatus = pictures.pending
+    ? 'Storing image…'
+    : pictures.error
+      ? 'Image not added'
+      : null
   return (
     <section
       className="manuscript fade"
@@ -209,11 +214,20 @@ function Writing({ initial, creating, repository }) {
         )}
         <em
           role="status"
-          title={status === 'Saved' ? 'Saved on this device' : undefined}
+          title={
+            !imageStatus && status === 'Saved'
+              ? 'Saved on this device'
+              : undefined
+          }
         >
-          {failed ? <CloudOff /> : <CloudCheck />}
-          {pictures.pending ? 'Storing image…' : status}
+          {failed || pictures.error ? <CloudOff /> : <CloudCheck />}
+          {failed ? status : (imageStatus ?? status)}
         </em>
+        {pictures.retry && (
+          <Button variant="outline" onClick={pictures.retry}>
+            Retry image
+          </Button>
+        )}
         {failed && (
           <Button variant="outline" onClick={draft.flush}>
             Retry
