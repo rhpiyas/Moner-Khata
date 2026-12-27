@@ -1,0 +1,102 @@
+import { useEffect, useRef } from 'react'
+import { Link } from 'react-router-dom'
+import { Search, X, Plus, LayoutGrid, List } from 'lucide-react'
+import { IconButton } from '../components/ui/Actions'
+import { SegmentedControl } from '../components/ui/Fields'
+import './toolbar.css'
+
+export default function Toolbar({
+  title,
+  scope,
+  query,
+  setQuery,
+  mode,
+  setMode,
+}) {
+  const input = useRef(null)
+  useEffect(() => {
+    function shortcut(event) {
+      if (
+        event.key.toLowerCase() !== 'k' ||
+        !(event.ctrlKey || event.metaKey) ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return
+      if (
+        document.querySelector('dialog[open]') ||
+        event.target.isContentEditable ||
+        (event.target.matches('textarea,input') &&
+          event.target !== input.current)
+      )
+        return
+      event.preventDefault()
+      input.current.select()
+    }
+    document.addEventListener('keydown', shortcut)
+    return () => document.removeEventListener('keydown', shortcut)
+  }, [])
+  const label = 'Search ' + scope
+  return (
+    <>
+      <div className="notes-tools">
+        <div className="entry" role="search">
+          <Search />
+          <input
+            type="text"
+            inputMode="search"
+            ref={input}
+            placeholder={label + '...'}
+            aria-label={label}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setQuery('')
+            }}
+          />
+          {query && (
+            <IconButton
+              label="Clear search"
+              onClick={() => {
+                setQuery('')
+                input.current.focus()
+              }}
+            >
+              <X />
+            </IconButton>
+          )}
+        </div>
+        {scope !== 'trash' && (
+          <Link
+            to="/notes/new"
+            className="button primary create-note"
+            aria-label="Create new note"
+          >
+            <Plus />
+            <span>New Note</span>
+          </Link>
+        )}
+      </div>
+      <div className="library-heading">
+        <h1>{title}</h1>
+        <SegmentedControl
+          label="Note layout"
+          value={mode}
+          onChange={setMode}
+          options={[
+            {
+              value: 'grid',
+              icon: <LayoutGrid />,
+              label: <span className="sr-only">Grid view</span>,
+            },
+            {
+              value: 'list',
+              icon: <List />,
+              label: <span className="sr-only">List view</span>,
+            },
+          ]}
+        />
+      </div>
+    </>
+  )
+}

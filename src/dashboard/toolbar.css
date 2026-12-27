@@ -1,0 +1,72 @@
+.notes-tools,
+.library-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s5);
+  margin-bottom: var(--s6);
+}
+.notes-tools .entry {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  background: transparent;
+  font-size: 1.15rem;
+}
+.notes-tools .entry > .lucide {
+  border: none;
+  padding-right: 0;
+}
+.create-note {
+  text-decoration: none;
+  height: 50px;
+  padding-inline: 24px;
+  font-size: 1.2rem;
+}
+.create-note:hover {
+  background: var(--hover);
+}
+.library-heading .segments {
+  width: 112px;
+  border-radius: 10px;
+}
+.library-heading .segments::before,
+.library-heading .segments label {
+  border-radius: 7px;
+}
+.library-heading .segments svg {
+  width: 21px;
+}
+.library-heading .segments label:hover {
+  background: var(--line);
+}
+@media (max-width: 1023px) {
+  .create-note {
+    position: fixed;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    right: max(18px, env(safe-area-inset-right));
+    z-index: var(--nav-layer);
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    padding: 0;
+    box-shadow: var(--shadow);
+  }
+  .create-note span {
+    display: none;
+  }
+  .create-note svg {
+    width: 28px;
+    height: 28px;
+  }
+  .library-heading .segments {
+    width: 94px;
+  }
+  .library-heading,
+  .notes-tools {
+    margin-bottom: 16px;
+  }
+  .workspace main {
+    padding-top: 6px;
+  }
+}
