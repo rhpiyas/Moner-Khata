@@ -38,3 +38,13 @@ export function changeNote(notes, id, action, time) {
     }
   })
 }
+
+export function groupNotes(scope, notes) {
+  const pinned = [],
+    others = []
+  for (const note of notes) {
+    if (scope === 'notes' && note.isPinned) pinned.push(note)
+    else others.push(note)
+  }
+  return { pinned, others }
+}
