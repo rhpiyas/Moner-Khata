@@ -17,7 +17,7 @@ function initialMode() {
   }
 }
 export default function Library({ scope }) {
-  const { notes, setNotes } = useOutletContext()
+  const { notes, repository } = useOutletContext()
   const [query, setQuery] = useState('')
   const [mode, select] = useState(initialMode)
   const [notice, notify] = useState(null)
@@ -49,7 +49,7 @@ export default function Library({ scope }) {
       restore: 'Note restored',
     }
     const time = new Date().toISOString()
-    setNotes((current) => changeNote(current, note.id, action, time))
+    repository.save(changeNote([note], note.id, action, time)[0])
     notify({
       message: messages[action],
       undo: action === 'trash' ? note : null,
@@ -57,6 +57,14 @@ export default function Library({ scope }) {
   }
   return (
     <div className="fade">
+      {notes
+        .filter((n) => repository.failed.has(n.id))
+        .map((n) => (
+          <p role="alert" key={n.id}>
+            Could not save {n.title || 'Untitled note'} on this device.{' '}
+            <Button onClick={() => repository.save(n)}>Retry</Button>
+          </p>
+        ))}
       <Toolbar
         {...{ scope, query, setQuery, mode, setMode }}
         title={titles[scope]}

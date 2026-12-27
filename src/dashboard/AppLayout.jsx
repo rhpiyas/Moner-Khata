@@ -1,4 +1,5 @@
-import { useState, useRef, useLayoutEffect } from 'react'
+import { createRepository } from '../services/noteRepository'
+import { useSyncExternalStore, useState, useRef, useLayoutEffect } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import Sidebar, { ProfileMenu } from './Sidebar'
@@ -55,7 +56,8 @@ export default function AppLayout() {
   return <Workspace />
 }
 function Workspace() {
-  const [notes, setNotes] = useState(sampleNotes)
+  const [repository] = useState(() => createRepository(sampleNotes))
+  const notes = useSyncExternalStore(repository.subscribe, repository.read)
   const { pathname } = useLocation()
   const main = useRef(null)
   useLayoutEffect(() => {
@@ -69,7 +71,8 @@ function Workspace() {
       </aside>
       <MobileHeader />
       <main ref={main} tabIndex={-1}>
-        <Outlet context={{ notes, setNotes }} />
+        {repository.warning && <p role="alert">{repository.warning}</p>}
+        <Outlet context={{ notes, repository }} />
       </main>
     </div>
   )

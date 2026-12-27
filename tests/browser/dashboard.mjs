@@ -14,7 +14,7 @@ async function signIn(t) {
   return page
 }
 
-test('search, star, trash, restore and reset a note across collections', async (t) => {
+test('search, star, trash, restore and persist a note across collections', async (t) => {
   const page = await signIn(t)
   const click = (name) =>
     page.getByText(name, { exact: true }).filter({ visible: true }).click()
@@ -38,7 +38,7 @@ test('search, star, trash, restore and reset a note across collections', async (
   await weekly.waitFor()
   await page.reload()
   await page.locator('.note').first().waitFor()
-  assert.equal(await weekly.count(), 0)
+  assert.equal(await weekly.count(), 1)
   await page.locator('aside .menu-trigger').click()
   await click('My Profile')
   await page.waitForURL('**/profile')
