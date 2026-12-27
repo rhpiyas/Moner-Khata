@@ -1,10 +1,19 @@
-import { MOCK_DELAY_MS } from '../constants/auth.js'
+import {
+  MOCK_DELAY_MS,
+  OTP_LENGTH,
+  OTP_EXPIRY_SECONDS,
+  OTP_RESEND_SECONDS,
+} from '../constants/auth.js'
+
+const verificationKey = 'monerkhata.mock.verification'
+const recoveryKey = 'monerkhata.mock.recovery'
 
 const sessionKey = 'monerkhata.mock.session'
 
 export function createMockAuth({
   storage = globalThis,
   delay = MOCK_DELAY_MS,
+  now = Date.now,
 } = {}) {
   async function wait(signal) {
     await new Promise((resolve) => setTimeout(resolve, delay))
@@ -23,6 +32,8 @@ export function createMockAuth({
   }
 
   function clearSession() {
+    storage.sessionStorage.removeItem(verificationKey)
+    storage.sessionStorage.removeItem(recoveryKey)
     storage.sessionStorage.removeItem(sessionKey)
     storage.localStorage.removeItem(sessionKey)
   }
@@ -48,5 +59,115 @@ export function createMockAuth({
     clearSession()
   }
 
-  return { getSession, login, logout }
+  function getChallenge() {
+    try {
+      const data = JSON.parse(storage.sessionStorage.getItem(verificationKey))
+      if (
+        ['signup', 'recovery'].includes(data?.purpose) &&
+        Number.isFinite(data.issuedAt) &&
+        Number.isFinite(data.expiresAt) &&
+        typeof data.maskedEmail === 'string' &&
+        typeof data.demoCode === 'string' &&
+        data.demoCode.length === OTP_LENGTH &&
+        /^\d+$/.test(data.demoCode)
+      )
+        return data
+    } catch {
+      // An unreadable demo challenge is equivalent to a missing one.
+    }
+    return null
+  }
+
+  function issue(purpose, maskedEmail) {
+    const previous = getChallenge()?.demoCode
+    const issuedAt = now()
+    const size = 10 ** OTP_LENGTH
+    const candidate = Math.floor(Math.random() * size)
+    const format = (n) => String(n).padStart(OTP_LENGTH, '0')
+    const demoCode =
+      format(candidate) === previous
+        ? format((candidate + 1) % size)
+        : format(candidate)
+    const challenge = {
+      purpose,
+      maskedEmail,
+      demoCode,
+      issuedAt,
+      expiresAt: issuedAt + OTP_EXPIRY_SECONDS * 1000,
+    }
+    storage.sessionStorage.removeItem(recoveryKey)
+    storage.sessionStorage.setItem(verificationKey, JSON.stringify(challenge))
+    return challenge
+  }
+
+  async function begin(purpose, { email }, signal) {
+    await wait(signal)
+    const [local, domain] = email.trim().split('@')
+    const prefix = [...local].slice(
+      0,
+      Math.min(2, Math.max(0, [...local].length - 1)),
+    )
+    return issue(purpose, prefix.join('') + '***@' + domain)
+  }
+
+  function requireChallenge() {
+    const current = getChallenge()
+    if (!current)
+      throw new Error('This code was already used or is no longer available.')
+    return current
+  }
+
+  async function resendOtp(signal) {
+    const requestedAt = now()
+    await wait(signal)
+    const current = requireChallenge()
+    if (requestedAt < current.issuedAt + OTP_RESEND_SECONDS * 1000)
+      throw new Error('Please wait before requesting another code.')
+    return issue(current.purpose, current.maskedEmail)
+  }
+
+  async function verifyOtp(code, signal) {
+    await wait(signal)
+    const current = requireChallenge()
+    if (now() >= current.expiresAt)
+      throw new Error('This code has expired. Please request a new one.')
+    if (current.demoCode !== code)
+      throw new Error('The verification code is incorrect.')
+    if (current.purpose === 'signup') startSession()
+    else {
+      storage.sessionStorage.setItem(
+        recoveryKey,
+        String(now() + OTP_EXPIRY_SECONDS * 1000),
+      )
+      storage.sessionStorage.removeItem(verificationKey)
+    }
+    return current.purpose
+  }
+
+  function canReset() {
+    try {
+      return Number(storage.sessionStorage.getItem(recoveryKey)) > now()
+    } catch {
+      return false
+    }
+  }
+
+  async function resetPassword(_values, signal) {
+    await wait(signal)
+    if (!canReset()) throw new Error('Please verify your email again.')
+    storage.sessionStorage.removeItem(recoveryKey)
+  }
+
+  return {
+    login,
+    logout,
+    getSession,
+    getChallenge,
+    verifyOtp,
+    resendOtp,
+    canReset,
+    resetPassword,
+    signup: (values, signal) => begin('signup', values, signal),
+    requestPasswordReset: (values, signal) => begin('recovery', values, signal),
+  }
 }

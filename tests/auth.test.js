@@ -12,9 +12,9 @@ function memory() {
   }
 }
 
-function setup() {
+function setup(now) {
   const storage = { sessionStorage: memory(), localStorage: memory() }
-  return { ...storage, service: createMockAuth({ storage, delay: 0 }) }
+  return { ...storage, service: createMockAuth({ storage, delay: 0, now }) }
 }
 
 const credentials = { email: 'demo@monerkhata.test', password: 'Demo1234' }
@@ -44,4 +44,50 @@ test('leaving a pending login does not create a session', async () => {
   controller.abort()
   await assert.rejects(pending, { name: 'AbortError' })
   assert.equal(service.getSession(), false)
+})
+
+test('signup enforces cooldown, replacement, expiry and one-time use across reload', async () => {
+  let time = 10000
+  const { service, sessionStorage, localStorage } = setup(() => time)
+  const first = await service.signup(credentials)
+  assert.match(first.demoCode, /^\d{6}$/)
+  assert.equal(first.maskedEmail, 'de***@monerkhata.test')
+  assert.equal(first.expiresAt - first.issuedAt, 300000)
+  assert.equal(service.getSession(), false)
+  assert.ok(!sessionStorage.contents().join('').includes(credentials.password))
+  const restored = createMockAuth({
+    storage: { sessionStorage, localStorage },
+    now: () => time,
+    delay: 0,
+  })
+  assert.deepEqual(restored.getChallenge(), first)
+  time += 59999
+  await assert.rejects(service.resendOtp(), /wait/)
+  time++
+  const next = await service.resendOtp()
+  assert.notEqual(next.demoCode, first.demoCode)
+  await assert.rejects(service.verifyOtp(first.demoCode), /incorrect/)
+  time = next.expiresAt
+  await assert.rejects(service.verifyOtp(next.demoCode), /expired/)
+  const final = await service.resendOtp()
+  assert.equal(await service.verifyOtp(final.demoCode), 'signup')
+  assert.equal(service.getSession(), true)
+  await assert.rejects(service.verifyOtp(final.demoCode), /already used/)
+})
+
+test('recovery grants one temporary reset without signing in or retaining passwords', async () => {
+  let time = 10000
+  const { service, sessionStorage } = setup(() => time)
+  await assert.rejects(service.resetPassword(credentials), /verify/)
+  const { demoCode } = await service.requestPasswordReset(credentials)
+  assert.equal(await service.verifyOtp(demoCode), 'recovery')
+  assert.equal(service.getSession(), false)
+  assert.equal(service.canReset(), true)
+  await service.resetPassword(credentials)
+  assert.deepEqual(sessionStorage.contents(), [])
+  assert.equal(service.canReset(), false)
+  const next = await service.requestPasswordReset(credentials)
+  await service.verifyOtp(next.demoCode)
+  time += 300000
+  assert.equal(service.canReset(), false)
 })
