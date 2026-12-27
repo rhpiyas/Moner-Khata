@@ -26,3 +26,31 @@
   outline: 2px solid var(--primary);
   outline-offset: 0;
 }
+.verification {
+  gap: clamp(20px, 4.5svh, 48px);
+}
+.verification .resend {
+  justify-self: center;
+  color: var(--primary);
+  margin-top: -0.6em;
+}
+.verification .resend:disabled {
+  color: var(--muted);
+  font-weight: 400;
+  opacity: 1;
+}
+.demo-code {
+  color: var(--muted);
+  width: fit-content;
+  margin: var(--s4) auto 0;
+  padding: var(--s2) var(--s3);
+  border-top: 1px dashed var(--border);
+  text-align: center;
+}
+.demo-code summary {
+  cursor: pointer;
+  padding: var(--s2);
+}
+.demo-code strong {
+  user-select: all;
+}
