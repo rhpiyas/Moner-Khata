@@ -54,6 +54,19 @@ export default function Toolbar({
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') setQuery('')
+              // Release the search keyboard before moving to the floating link.
+              if (
+                e.key === 'Tab' &&
+                !e.shiftKey &&
+                !query &&
+                create.current &&
+                !create.current.inert &&
+                matchMedia('(max-width: 1023px)').matches
+              ) {
+                e.preventDefault()
+                e.currentTarget.blur()
+                create.current.focus()
+              }
             }}
           />
           {query && (

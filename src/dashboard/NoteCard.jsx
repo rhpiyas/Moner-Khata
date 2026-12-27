@@ -115,7 +115,11 @@ export default function NoteCard({ note, act }) {
     </>
   )
   return (
-    <article aria-label={title} className="note">
+    <article
+      aria-label={title}
+      aria-description={pinned ? 'Pinned' : undefined}
+      className="note"
+    >
       <PaperCard
         padding={
           pinned

@@ -56,7 +56,7 @@ export default function Library({ scope }) {
     })
   }
   return (
-    <div className="rise">
+    <div className="fade">
       <Toolbar
         {...{ scope, query, setQuery, mode, setMode }}
         title={titles[scope]}
