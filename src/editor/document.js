@@ -40,6 +40,23 @@ export function migrate(note) {
           },
         ]
       : lines.map(paragraph)
+  if (note.id === 'diu360') {
+    content.push(
+      paragraph(),
+      {
+        ...paragraph('BookLoop checklist'),
+        type: 'heading',
+        attrs: { level: 2 },
+      },
+      tasks([
+        { text: 'Sketch the listing card', checked: true },
+        'Add search by course',
+        'Test the request flow',
+      ]),
+      paragraph(),
+      paragraph('Next step: Review with the team.'),
+    )
+  }
   if (note.image)
     content.push({ type: 'image', attrs: { src: 'sample:' + note.id } })
   return { ...note, doc: { type: 'doc', content } }

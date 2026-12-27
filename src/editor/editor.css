@@ -49,6 +49,7 @@
   grid-column: 2;
   color: var(--muted);
 }
+.sheet,
 .writing {
   flex: 1;
   display: flex;
@@ -59,7 +60,15 @@
   outline: none;
   min-height: 300px;
   font-size: 1.3rem;
-  line-height: 40px;
+  display: flex;
+  flex-direction: column;
+  --spacing: 41px;
+  --rules: repeating-linear-gradient(
+    transparent 0 calc(var(--spacing) - 1px),
+    var(--line) 0 var(--spacing)
+  );
+  line-height: var(--spacing);
+  caret-color: var(--primary);
   overflow-wrap: anywhere;
 }
 .writing .is-editor-empty:first-child::before {
@@ -148,4 +157,95 @@
 }
 .format button:disabled {
   opacity: 0.5;
+}
+.sheet {
+  position: relative;
+}
+.sprig {
+  position: absolute;
+  right: 0;
+  bottom: 14px;
+  width: clamp(92px, 10vw, 158px);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.writing:focus-within {
+  box-shadow: -2px 0 var(--line);
+}
+/* Restart the ruling after each block, including variable-height images. */
+.tiptap :is(p, h2, h3),
+.tiptap::after {
+  background: var(--rules);
+  line-height: var(--spacing);
+  min-height: var(--spacing);
+}
+.tiptap::after {
+  content: '';
+  flex: 1;
+  min-height: clamp(112px, 12vw, 185px);
+  pointer-events: none;
+}
+.tiptap h2 {
+  font-size: 1.28em;
+}
+.tiptap h3 {
+  font-size: 1.12em;
+}
+.tiptap :is(ol, ul) {
+  margin: 0;
+  padding-left: 1.5em;
+}
+.tiptap ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0;
+}
+.tiptap ul[data-type='taskList'] > li {
+  display: flex;
+  align-items: start;
+}
+.tiptap li > div {
+  flex: 1;
+  min-width: 0;
+}
+.tiptap li label {
+  display: grid;
+  place-items: center;
+  width: 1.8em;
+  height: var(--spacing);
+  cursor: pointer;
+}
+.tiptap input[type='checkbox'] {
+  appearance: none;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  width: 1.05em;
+  height: 1.05em;
+  border: 1.6px solid var(--primary);
+  border-radius: 4px;
+  transition: background-color var(--fast);
+}
+.tiptap input:checked {
+  background: var(--primary);
+}
+.tiptap input:checked::after {
+  content: '';
+  width: 0.3em;
+  height: 0.58em;
+  transform: translateY(-0.06em) rotate(45deg);
+  border: solid var(--on-primary);
+  border-width: 0 2px 2px 0;
+}
+.tiptap li[data-checked='true'] > div > p {
+  color: var(--muted);
+}
+.tiptap a {
+  color: var(--primary);
+  text-underline-offset: 4px;
+}
+.tiptap .picture {
+  margin-block: 10px;
+}
+.tiptap .ProseMirror-selectednode .picture {
+  outline: 2px solid var(--focus);
 }

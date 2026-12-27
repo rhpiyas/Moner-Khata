@@ -98,14 +98,16 @@ export default function NoteCard({ note, act }) {
   const date = note.deletedAt || note.updatedAt
   const title = note.title.trim() || 'Untitled note'
   const pinned = !note.deletedAt && note.isPinned
+  const intro =
+    note.doc?.content?.[0]?.type === 'paragraph' && note.content.split('\n')[0]
   const preview = (
     <>
       <h3 lang={note.lang}>{title}</h3>
       <div className="note-body" lang={note.lang}>
-        {note.checklist.length ? (
+        {note.checklist.length && !intro ? (
           <ChecklistPreview items={note.checklist} />
         ) : (
-          <p>{note.content}</p>
+          <p>{note.checklist.length ? intro : note.content}</p>
         )}
       </div>
       {note.image && <DecorativeIllustration src={note.image} />}

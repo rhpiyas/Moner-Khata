@@ -39,7 +39,7 @@ export function createRepository(samples, storage = () => localStorage) {
   const art = new Map(
     samples.filter((n) => n.image).map((n) => ['sample:' + n.id, n.image]),
   )
-  const records = new Map(samples.map((n) => [n.id, migrate(n)]))
+  const records = new Map(samples.map((n) => [n.id, project(migrate(n))]))
   const revisions = new Map(),
     failed = new Set(),
     listeners = new Set()
