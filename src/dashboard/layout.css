@@ -32,11 +32,16 @@
   margin: 0;
   border: 0;
   padding: 0;
+  transform: translateX(-100%);
+  transition:
+    transform var(--normal) var(--ease),
+    display var(--normal) allow-discrete,
+    overlay var(--normal) allow-discrete;
   background: var(--sidebar-bg);
   color: var(--text);
 }
 .drawer[open] {
-  animation: drawer-in var(--normal) var(--ease);
+  transform: none;
 }
 .drawer::backdrop {
   background: var(--veil);
@@ -50,8 +55,8 @@
 .drawer .journal-nav {
   padding-top: max(42px, env(safe-area-inset-top));
 }
-@keyframes drawer-in {
-  from {
+@starting-style {
+  .drawer[open] {
     transform: translateX(-100%);
   }
 }

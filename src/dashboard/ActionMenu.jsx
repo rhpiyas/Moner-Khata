@@ -1,12 +1,27 @@
-import { useId, useRef } from 'react'
+import { useId, useRef, useEffect, useState } from 'react'
 import { Ellipsis } from 'lucide-react'
 import './menu.css'
 
 export default function ActionMenu({ label, children, icon = <Ellipsis /> }) {
   const id = useId()
   const trigger = useRef(null)
+  const [active, setActive] = useState(null)
+  useEffect(() => {
+    if (!active) return
+    const dismiss = (event) => {
+      if (event.target !== active && active.matches(':popover-open'))
+        active.hidePopover()
+    }
+    window.addEventListener('resize', dismiss)
+    window.addEventListener('scroll', dismiss, true)
+    return () => {
+      window.removeEventListener('resize', dismiss)
+      window.removeEventListener('scroll', dismiss, true)
+    }
+  }, [active])
   function toggle({ currentTarget: menu }) {
-    if (!menu.matches(':popover-open')) return
+    if (!menu.matches(':popover-open')) return setActive(null)
+    setActive(menu)
     const box = trigger.current.getBoundingClientRect()
     menu.style.left =
       Math.max(

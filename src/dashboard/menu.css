@@ -19,10 +19,24 @@
   width: min(238px, 95vw);
   max-height: calc(100dvh - 16px);
   overflow: auto;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--fast),
+    transform var(--fast),
+    display var(--fast) allow-discrete,
+    overlay var(--fast) allow-discrete;
   border-radius: var(--radius);
 }
 .action-menu:popover-open {
-  animation: rise var(--fast) var(--ease);
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  .action-menu:popover-open {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 .action-menu :is(a, button) {
   display: flex;
