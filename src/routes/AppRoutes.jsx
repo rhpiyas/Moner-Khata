@@ -5,7 +5,9 @@ import ResetPasswordPage from '../pages/auth/ResetPasswordPage'
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage'
 import VerifyEmailPage from '../pages/auth/VerifyEmailPage'
 import SignupPage from '../pages/auth/SignupPage'
-import NotesLanding from '../pages/NotesLanding'
+import AppLayout from '../dashboard/AppLayout'
+import Library from '../dashboard/Library'
+import Placeholder from '../dashboard/Placeholder'
 import { authService } from '../services/authService'
 import Preview from '../pages/DesignSystem/Preview'
 import { EmptyState } from '../components/common/Artwork'
@@ -22,7 +24,19 @@ function GuestRoutes() {
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/notes" element={<NotesLanding />} />
+      <Route element={<AppLayout />}>
+        {['notes', 'favorites', 'trash'].map((scope) => (
+          <Route
+            key={scope}
+            path={'/' + scope}
+            element={<Library key={scope} scope={scope} />}
+          />
+        ))}
+        <Route path="/notes/new" element={<Placeholder title="New Note" />} />
+        <Route path="/notes/:noteId" element={<Placeholder />} />
+        <Route path="/profile" element={<Placeholder title="My Profile" />} />
+        <Route path="/settings" element={<Placeholder title="Settings" />} />
+      </Route>
       <Route element={<GuestRoutes />}>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route element={<AuthLayout />}>
