@@ -1,6 +1,7 @@
 import { Link, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import AuthLayout from '../components/auth/AuthLayout'
 import LoginPage from '../pages/auth/LoginPage'
+import ResetPasswordPage from '../pages/auth/ResetPasswordPage'
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage'
 import VerifyEmailPage from '../pages/auth/VerifyEmailPage'
 import SignupPage from '../pages/auth/SignupPage'
@@ -26,6 +27,7 @@ export default function AppRoutes() {
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route element={<AuthLayout />}>
           <Route path="login" element={<LoginPage />} />
+          <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
           <Route path="verify-email" element={<VerifyEmailPage />} />
           <Route path="signup" element={<SignupPage />} />
