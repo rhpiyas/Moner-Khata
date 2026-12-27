@@ -1,0 +1,44 @@
+.menu-trigger,
+.action-menu button {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.menu-trigger {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+}
+.action-menu[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  width: min(238px, 95vw);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  border-radius: var(--radius);
+}
+.action-menu:popover-open {
+  animation: rise var(--fast) var(--ease);
+}
+.action-menu :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  min-height: 44px;
+  text-decoration: none;
+  border-radius: 6px;
+}
+.action-menu :is(a, button):hover,
+.menu-trigger:hover {
+  background: var(--line);
+}
+.action-menu .destructive {
+  color: var(--danger);
+  border-top: 1px solid var(--border);
+}
