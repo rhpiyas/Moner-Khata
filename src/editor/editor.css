@@ -96,24 +96,6 @@
 .manuscript footer .primary {
   padding-inline: 32px;
 }
-.picture {
-  position: relative;
-  width: fit-content;
-  max-width: 100%;
-}
-.picture img {
-  height: auto;
-  border-radius: 8px;
-}
-.picture .icon-button {
-  position: absolute;
-  right: 4px;
-  top: 4px;
-  background: var(--card);
-}
-.picture .art {
-  width: min(480px, 100%);
-}
 html:has(.manuscript) {
   scroll-padding-block: 94px calc(88px + env(safe-area-inset-bottom));
 }
@@ -261,12 +243,6 @@ html:has(.manuscript) {
 .tiptap a {
   color: var(--primary);
   text-underline-offset: 4px;
-}
-.tiptap .picture {
-  margin-block: 10px;
-}
-.tiptap .ProseMirror-selectednode .picture {
-  outline: 2px solid var(--focus);
 }
 .link-form input {
   display: block;
