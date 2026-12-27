@@ -22,7 +22,8 @@ export default function NoteActions({
     draft.flush()
   }
   async function act(action) {
-    if (pending || !draft.flush()) return
+    if (pending) return
+    if (!draft.flush() && action === 'trash') return
     const { note: latest, status } = draft.read()
     if (status === 'Draft') return tell('Add a title, text or image first.')
     if (action === 'copy') {

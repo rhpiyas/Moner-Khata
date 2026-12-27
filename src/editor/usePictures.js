@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react'
-import { storeImage } from '../services/imageStorage'
+import { discardImage, storeImage } from '../services/imageStorage'
 
-export function usePictures(editor) {
+export function usePictures(editor, repository) {
+  const [uploads] = useState(() => new Set())
+  useEffect(
+    () => () => {
+      // Undo history ends with this editor. Never prune a key used by a saved or recoverable note.
+      for (const id of uploads)
+        if (!repository.wasReferenced(id)) discardImage(id)
+    },
+    [uploads, repository],
+  )
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   useEffect(() => {
@@ -26,7 +35,8 @@ export function usePictures(editor) {
     try {
       for (const file of files) {
         const attrs = await storeImage(file)
-        if (editor.isDestroyed) return
+        if (editor.isDestroyed) return discardImage(attrs.src)
+        uploads.add(attrs.src)
         editor
           .chain()
           .focus()

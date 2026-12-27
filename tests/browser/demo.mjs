@@ -7,11 +7,12 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 const baseURL = env.MONERKHATA_URL ?? 'http://localhost:5173'
 export const laptop = { width: 1470, height: 679 }
 
-export async function openDemo(t, path, viewport = laptop) {
+export async function openDemo(t, path, viewport = laptop, hasTouch = false) {
   const browser = await chromium.launch()
   const page = await browser.newPage({
     baseURL,
     viewport,
+    hasTouch,
     reducedMotion: 'reduce',
   })
   const errors = []

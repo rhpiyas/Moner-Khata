@@ -21,7 +21,7 @@ import sprig from '../assets/illustrations/decorative-leaf.svg'
 import { usePictures } from './usePictures'
 import NoteActions from './NoteActions'
 import Formatting from './Formatting'
-import { extensions } from './extensions'
+import { extensions, checkDocument, cleanPaste } from './extensions'
 import { blankNote } from './document'
 import { createDraft } from './draft'
 import './editor.css'
@@ -34,7 +34,7 @@ export default function EditorPage() {
   const initial = creating
     ? blank
     : notes.find((n) => n.id === noteId && !n.deletedAt)
-  if (!initial)
+  if (!initial || !checkDocument(initial.doc))
     return (
       <section className="stack">
         <h1>Note unavailable</h1>
@@ -55,11 +55,21 @@ function Writing({ initial, creating, repository }) {
   const title = useRef(null)
   const leaving = useRef(false)
   const [link, setLink] = useState(false)
+  // Tiptap otherwise appends this during first focus, invalidating touch transactions.
+  const [content] = useState(() =>
+    initial.doc.content.at(-1)?.type === 'paragraph'
+      ? initial.doc
+      : {
+          ...initial.doc,
+          content: [...initial.doc.content, { type: 'paragraph' }],
+        },
+  )
   const editor = useEditor({
     extensions,
-    content: initial.doc,
+    content,
     shouldRerenderOnTransaction: false,
     editorProps: {
+      transformPasted: cleanPaste,
       handleKeyDown(view, event) {
         if (
           !event.isComposing &&
@@ -80,7 +90,7 @@ function Writing({ initial, creating, repository }) {
     },
     onUpdate: ({ editor }) => draft.change({}, editor.state.doc),
   })
-  const pictures = usePictures(editor)
+  const pictures = usePictures(editor, repository)
   useLayoutEffect(() => draft.bind(), [draft])
   useEffect(() => {
     // Sidebar navigation happens outside the editor route. Keep failed edits open.

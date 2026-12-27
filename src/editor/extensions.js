@@ -2,7 +2,8 @@ import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
 import { TaskList, TaskItem } from '@tiptap/extension-list'
 import { Placeholder } from '@tiptap/extensions'
-import { ReactNodeViewRenderer } from '@tiptap/react'
+import { Fragment, Slice } from '@tiptap/pm/model'
+import { getSchema, ReactNodeViewRenderer } from '@tiptap/react'
 import Picture from './Picture'
 import { safeLink } from './document'
 
@@ -37,3 +38,33 @@ export const extensions = [
     addNodeView: () => ReactNodeViewRenderer(Picture),
   }),
 ]
+
+const schema = getSchema(extensions)
+const checked = new WeakSet()
+export function checkDocument(doc) {
+  if (checked.has(doc)) return true
+  try {
+    schema.nodeFromJSON(doc).check()
+    checked.add(doc)
+    return true
+  } catch {
+    return false
+  }
+}
+
+// Keep supported inline formatting, but discard external classes and link targets.
+export function cleanPaste(slice) {
+  function clean(fragment) {
+    const nodes = []
+    fragment.forEach((node) => {
+      const marks = node.marks.map((mark) =>
+        mark.type.name === 'link'
+          ? mark.type.create({ href: mark.attrs.href })
+          : mark,
+      )
+      nodes.push(node.copy(clean(node.content)).mark(marks))
+    })
+    return Fragment.fromArray(nodes)
+  }
+  return new Slice(clean(slice.content), slice.openStart, slice.openEnd)
+}

@@ -46,13 +46,15 @@ export function createDraft(initial, repository, creating) {
     return !dirty
   }
   function change(patch, doc) {
-    note = { ...note, ...patch }
+    if (patch.title !== undefined && patch.title === note.title) return
+    if (!doc) note = { ...note, ...patch }
     if (doc) body = doc
     dirty = true
     clearTimeout(delay)
     delay = setTimeout(flush, 850)
     deadline ??= setTimeout(flush, 5000)
-    publish('Unsaved changes')
+    if (!doc || snapshot.status !== 'Unsaved changes')
+      publish('Unsaved changes')
   }
   return {
     read: () => snapshot,

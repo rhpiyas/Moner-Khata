@@ -16,7 +16,28 @@ const types = new Set([
 ])
 function valid(node, depth = 0) {
   if (!types.has(node.type) || depth > 100) return false
-  if (node.type === 'text' && typeof node.text !== 'string') return false
+  if (node.type === 'text' && (typeof node.text !== 'string' || !node.text))
+    return false
+  if (node.type !== 'text' && node.text !== undefined) return false
+  if (node.type === 'heading' && ![2, 3].includes(node.attrs?.level))
+    return false
+  if (
+    node.type === 'image' &&
+    (typeof node.attrs?.src !== 'string' ||
+      (node.attrs.alt != null && typeof node.attrs.alt !== 'string'))
+  )
+    return false
+  if (node.type === 'doc' && (!node.content?.length || depth !== 0))
+    return false
+  if (node.type === 'taskItem' && node.content?.[0]?.type !== 'paragraph')
+    return false
+  if (
+    node.attrs &&
+    Object.values(node.attrs).some(
+      (value) => value !== null && typeof value === 'object',
+    )
+  )
+    return false
   if (
     node.type === 'image' &&
     !/^(sample:[\w-]+|local:[a-f0-9-]{36})$/.test(node.attrs?.src)
@@ -36,6 +57,7 @@ function valid(node, depth = 0) {
 
 // One synchronous write per changed document also works during pagehide.
 export function createRepository(samples, storage = () => localStorage) {
+  const referenced = new Set()
   const art = new Map(
     samples.filter((n) => n.image).map((n) => ['sample:' + n.id, n.image]),
   )
@@ -46,6 +68,7 @@ export function createRepository(samples, storage = () => localStorage) {
   let warning = ''
   function project(note) {
     const { content, checklist, images } = describe(note.doc)
+    for (const key of images) referenced.add(key)
     return {
       ...note,
       content,
@@ -61,9 +84,28 @@ export function createRepository(samples, storage = () => localStorage) {
       if (!key?.startsWith(prefix)) continue
       try {
         const raw = db.getItem(key)
-        const n = JSON.parse(raw)
+        const n = JSON.parse(raw, (key, value) => {
+          if (key === 'marks' && Array.isArray(value))
+            return value.map((mark) =>
+              mark.type === 'link'
+                ? {
+                    type: 'link',
+                    attrs: {
+                      href: mark.attrs?.href,
+                      target: '_blank',
+                      rel: 'noopener noreferrer',
+                    },
+                  }
+                : mark,
+            )
+          return value
+        })
         if (
+          typeof n.id !== 'string' ||
           key !== prefix + n.id ||
+          typeof n.isPinned !== 'boolean' ||
+          typeof n.isFavorite !== 'boolean' ||
+          (n.lang != null && typeof n.lang !== 'string') ||
           !/^[\w-]+$/.test(n.id) ||
           n.id === 'new' ||
           typeof n.title !== 'string' ||
@@ -89,6 +131,7 @@ export function createRepository(samples, storage = () => localStorage) {
   let snapshot = [...records.values()]
   return {
     warning,
+    wasReferenced: (key) => referenced.has(key),
     failed,
     subscribe(fn) {
       listeners.add(fn)

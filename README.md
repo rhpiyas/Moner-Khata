@@ -2,7 +2,7 @@
 
 মনের কথা, মনের খাতায়।
 
-MonerKhata is a personal journal for writing in English and Bengali. Phase 3 adds a [dashboard](docs/dashboard.md) with bilingual search, pinned notes, Favorites and Trash. Sign in at /login to open /notes. Change Paper, Dark or System appearance at /design-system.
+MonerKhata is a personal journal for writing in English and Bengali. Phase 4 adds a full-page Tiptap editor to the [dashboard](docs/dashboard.md) with bilingual search, pinned notes, Favorites and Trash. Sign in at /login to open /notes. Change Paper, Dark or System appearance at /design-system.
 
 ## Run locally
 
@@ -37,6 +37,7 @@ React and JSX run on Vite. React Router handles navigation, Lucide React supplie
 | src/services/, src/utils/ and src/constants/ | Authentication adapter, mock service, validation and limits |
 | src/styles/ | Reset, tokens, themes, typography, utilities and motion |
 | src/dashboard/ | Signed-in layout, sample notes, collection logic and controls |
+| src/editor/ | Lazy editor, toolbar, rich document helpers and autosave |
 | src/routes/ | Route table |
 | src/pages/DesignSystem/ | Removable preview and examples |
 | docs/ | [Reference analysis](docs/design-reference.md), [design guide](docs/design-system.md) and [asset catalog](docs/assets.md) |
@@ -46,6 +47,6 @@ React and JSX run on Vite. React Router handles navigation, Lucide React supplie
 
 Authentication is currently a frontend-only simulation. No real accounts, passwords or verification emails are managed by a backend.
 
-The development server enables mock authentication. Production builds disable it. All notes use temporary in-memory mock data. Refreshing or signing out resets the samples. The browser remembers your Grid or List preference.
+The development server enables mock authentication. Production builds disable it. Notes, pictures and the layout preference persist in this browser after logout. All demo accounts on the same origin share local data. Use sample content only. Clearing site data removes local edits.
 
-New Note and individual notes open previews until the Phase 4 rich text editor arrives. Phase 5 will add persistence. Profile and Settings are placeholders for Phase 6. Supabase integration comes later. Remove or restrict the design preview before public release.
+Open DIU360 ideas to try the BookLoop checklist, or choose New Note to start a draft. See [local saves and editor controls](docs/dashboard.md#local-editor). Profile and Settings are placeholders for Phase 6. Supabase integration comes later. Remove or restrict the design preview before public release.

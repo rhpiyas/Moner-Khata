@@ -3,8 +3,8 @@ import test from 'node:test'
 import { Buffer } from 'node:buffer'
 import { openDemo } from './demo.mjs'
 
-async function start(t) {
-  const p = await openDemo(t, '/login')
+async function start(t, touch = false) {
+  const p = await openDemo(t, '/login', undefined, touch)
   p.setDefaultTimeout(5000)
   await p.fill('[name=email]', 'demo@monerkhata.test')
   await p.fill('[name=password]', 'Demo1234')
@@ -157,4 +157,23 @@ test('failed Done retains body until retry succeeds', async (t) => {
   await button('Retry')
   await button('Done')
   await p.getByText('Keep this').waitFor()
+})
+
+test('touch focus and first checklist tap work on notes ending in non-text blocks', async (t) => {
+  const { p, body, title, key } = await start(t, true)
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.locator('.note-open[href="/notes/journal"]').tap()
+  await title.tap()
+  await key('Enter')
+  await p.keyboard.insertText('বৃষ্টি ')
+  await body
+    .locator('p')
+    .first()
+    .getByText(/বৃষ্টি আজ/)
+    .waitFor()
+  await p.locator('.return').tap()
+  await p.locator('.note-open[href="/notes/weekly"]').tap()
+  await body.locator('input').first().tap()
+  await p.locator('footer .primary').tap()
+  await p.locator('.note-open[href="/notes/weekly"] .check-mark svg').waitFor()
 })

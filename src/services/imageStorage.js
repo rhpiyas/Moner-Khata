@@ -57,3 +57,9 @@ export async function loadImage(id) {
   if (!file || !formats.includes(file.type)) throw Error('Missing image')
   return URL.createObjectURL(file)
 }
+
+export function discardImage(id) {
+  return transact('readwrite', (store) => store.delete(id)).catch(() => {
+    // Best effort only. A cleanup failure must not block saving a note.
+  })
+}
