@@ -11,6 +11,7 @@
   grid-template-rows: auto 1fr;
   align-items: start;
   transition:
+    transform var(--fast),
     border-color var(--fast),
     box-shadow var(--fast);
 }
@@ -28,20 +29,28 @@
   line-height: 1.4;
   align-self: center;
 }
-.note h3 a {
-  color: inherit;
+.note-open {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  grid-column: 1/-1;
+  grid-row: 1 / span 4;
   text-decoration: none;
+  user-select: text;
 }
-.note h3 a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--panel);
+.note-open h3 {
+  grid-column: 1;
+  grid-row: 1;
 }
-.note h3 a:focus-visible::after {
+.note-open:focus-visible {
+  outline: none;
+}
+.note .panel:has(.note-open:focus-visible) {
   outline: 3px solid var(--focus);
 }
 .note-actions {
+  grid-column: 2;
+  grid-row: 1;
   display: flex;
   margin: -5px -10px -5px 0;
   position: relative;
@@ -99,4 +108,26 @@
 }
 .note .panel:not(:has(.note-actions)) h3 {
   grid-column: 1/-1;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .note .panel:hover {
+    transform: translateY(-2px);
+  }
+}
+.note .ribbon {
+  animation: rise var(--normal) var(--ease);
+}
+.note-actions svg {
+  transition: fill var(--fast);
+}
+.note-actions [aria-pressed='true'] svg {
+  animation: star-mark var(--normal) var(--ease);
+}
+@keyframes star-mark {
+  50% {
+    transform: scale(1.16);
+  }
+}
+.note {
+  animation: fade var(--fast);
 }

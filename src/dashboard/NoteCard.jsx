@@ -58,36 +58,51 @@ export default function NoteCard({ note, act }) {
   const date = note.deletedAt || note.updatedAt
   const title = note.title.trim() || 'Untitled note'
   const pinned = !note.deletedAt && note.isPinned
+  const preview = (
+    <>
+      <h3 lang={note.lang}>{title}</h3>
+      <div className="note-body" lang={note.lang}>
+        {note.checklist.length ? (
+          <ul>
+            {note.checklist.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>{note.content}</p>
+        )}
+      </div>
+      {note.image && <DecorativeIllustration src={note.image} />}
+      <time dateTime={date}>
+        {note.deletedAt && 'Deleted '}
+        {dateFormat.format(new Date(date))}
+      </time>
+    </>
+  )
   return (
     <article aria-label={title} className="note">
       <PaperCard
         padding={pinned ? '28px var(--pad) var(--pad)' : 'var(--pad)'}
         ribbon={pinned}
       >
-        <h3 lang={note.lang}>
-          {note.deletedAt ? (
-            title
-          ) : (
-            <Link to={'/notes/' + note.id}>{title}</Link>
-          )}
-        </h3>
-        {!note.deletedAt && <Actions note={note} act={act} />}
-        <div className="note-body" lang={note.lang}>
-          {note.checklist.length ? (
-            <ul>
-              {note.checklist.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          ) : (
-            <p>{note.content}</p>
-          )}
-        </div>
-        {note.image && <DecorativeIllustration src={note.image} />}
-        <time dateTime={date}>
-          {note.deletedAt && 'Deleted '}
-          {dateFormat.format(new Date(date))}
-        </time>
+        {note.deletedAt ? (
+          preview
+        ) : (
+          <>
+            <Link
+              className="note-open"
+              aria-label={title}
+              to={'/notes/' + note.id}
+              draggable={false}
+              onClick={(event) => {
+                if (!window.getSelection()?.isCollapsed) event.preventDefault()
+              }}
+            >
+              {preview}
+            </Link>
+            <Actions note={note} act={act} />
+          </>
+        )}
         {note.deletedAt && (
           <Button variant="ghost" onClick={() => act(note, 'restore')}>
             <RotateCcw />
