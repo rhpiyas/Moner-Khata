@@ -249,3 +249,15 @@
 .tiptap .ProseMirror-selectednode .picture {
   outline: 2px solid var(--focus);
 }
+.link-form input {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  margin-top: 6px;
+  background: transparent;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius);
+}
+.link-form [role='alert'] {
+  color: var(--danger);
+}

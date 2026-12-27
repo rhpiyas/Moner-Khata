@@ -96,7 +96,8 @@ function Writing({ initial, creating, repository }) {
         if (
           (e.ctrlKey || e.metaKey) &&
           e.key.toLowerCase() === 's' &&
-          !e.nativeEvent.isComposing
+          !e.nativeEvent.isComposing &&
+          !e.target.closest('dialog')
         ) {
           e.preventDefault()
           draft.flush()

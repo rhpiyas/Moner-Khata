@@ -1,5 +1,8 @@
+import { useState, useEffect } from 'react'
+import LinkDialog from './LinkDialog'
 import { useEditorState } from '@tiptap/react'
 import {
+  Link2,
   Bold,
   Italic,
   Underline,
@@ -35,6 +38,22 @@ const more = [
 ]
 
 export default function Formatting({ editor }) {
+  const [link, setLink] = useState(false)
+  useEffect(() => {
+    const dom = editor.view.dom
+    function shortcut(event) {
+      if (
+        event.isComposing ||
+        !(event.ctrlKey || event.metaKey) ||
+        event.key.toLowerCase() !== 'k'
+      )
+        return
+      event.preventDefault()
+      setLink(true)
+    }
+    dom.addEventListener('keydown', shortcut, true)
+    return () => dom.removeEventListener('keydown', shortcut, true)
+  }, [editor])
   const current = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -42,6 +61,7 @@ export default function Formatting({ editor }) {
       extra: more.map(([, , name, , attrs]) =>
         name ? e.isActive(name, attrs) : undefined,
       ),
+      link: e.isActive('link'),
       undo: e.can().undo(),
       redo: e.can().redo(),
     }),
@@ -66,6 +86,15 @@ export default function Formatting({ editor }) {
             <Icon />
           </IconButton>
         ))}
+        <IconButton
+          label="Insert link"
+          title="Insert or edit link (Ctrl/⌘+K)"
+          aria-pressed={current.link}
+          onClick={() => setLink(true)}
+        >
+          <Link2 />
+        </IconButton>
+        {link && <LinkDialog editor={editor} close={() => setLink(false)} />}
         <ActionMenu label="More formatting" icon={<ChevronDown />}>
           {more.map(([label, Icon, , command, attrs], i) => (
             <button
