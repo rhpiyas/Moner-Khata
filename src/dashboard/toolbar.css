@@ -51,6 +51,15 @@
     border-radius: 50%;
     padding: 0;
     box-shadow: var(--shadow);
+    transition:
+      opacity var(--normal) var(--ease),
+      transform var(--normal) var(--ease),
+      background-color var(--fast);
+  }
+  .create-note[inert] {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(14px);
   }
   .create-note span {
     display: none;

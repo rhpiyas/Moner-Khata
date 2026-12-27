@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Search, X, Plus, LayoutGrid, List } from 'lucide-react'
 import { IconButton } from '../components/ui/Actions'
 import { SegmentedControl } from '../components/ui/Fields'
+import { useFloatingAction } from './useFloatingAction'
 import './toolbar.css'
 
 export default function Toolbar({
@@ -13,6 +14,7 @@ export default function Toolbar({
   mode,
   setMode,
 }) {
+  const create = useFloatingAction(query, mode)
   const input = useRef(null)
   useEffect(() => {
     function shortcut(event) {
@@ -68,6 +70,7 @@ export default function Toolbar({
         </div>
         {scope !== 'trash' && (
           <Link
+            ref={create}
             to="/notes/new"
             className="button primary create-note"
             aria-label="Create new note"
