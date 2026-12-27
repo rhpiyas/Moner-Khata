@@ -16,8 +16,9 @@
   font-size: 1.1em;
 }
 .auth-form .entry {
-  gap: 0.7em;
-  padding-inline: 0.8em;
+  --inset: clamp(10px, 1.1vw, 16px);
+  gap: 0.65em;
+  padding-inline: var(--inset);
   min-height: var(--field-height);
   border-radius: 0.4em;
   background: color-mix(in srgb, var(--card) 40%, transparent);
@@ -35,11 +36,11 @@
 }
 .auth-form .entry input::placeholder {
   font-style: italic;
+  opacity: 1;
 }
-.auth-form .entry input[autocomplete$='password']::placeholder {
-  color: var(--text);
-  letter-spacing: 0.12em;
-  font-style: normal;
+.auth-form .entry .icon-button {
+  margin-right: calc(3px - var(--inset));
+  flex-shrink: 0;
 }
 .auth-form .lucide {
   width: 1.18em;
@@ -48,7 +49,7 @@
 }
 .auth-form .entry > :first-child.lucide {
   border-color: var(--outline);
-  padding-right: 0.7em;
+  padding-right: 0.65em;
 }
 .auth-form .icon-button svg {
   animation: fade var(--fast);
@@ -122,8 +123,31 @@
   .login-options {
     font-size: clamp(0.9rem, 4.3vw, 1.1rem);
   }
+  .auth-form .entry {
+    gap: 8px;
+    font-size: 1rem;
+  }
+  .auth-form .entry > :first-child.lucide {
+    padding-right: 8px;
+  }
   .login-options .check {
     gap: 6px;
+  }
+}
+@media (max-width: 359px) {
+  .auth-page {
+    --gutter: 14px;
+    --edge: max(var(--gutter), env(safe-area-inset-right));
+  }
+  .auth-form .entry input::placeholder {
+    letter-spacing: -0.015em;
+  }
+  .auth-form .entry {
+    --inset: 8px;
+    gap: 4px;
+  }
+  .auth-form .entry > :first-child.lucide {
+    padding-right: 4px;
   }
 }
 .signup-form {

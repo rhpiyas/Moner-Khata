@@ -50,6 +50,10 @@ export function PasswordInput(props) {
         <IconButton
           disabled={props.disabled}
           label={(visible ? 'Hide ' : 'Show ') + name}
+          onMouseDown={(event) => {
+            // Keep the caret in the input when toggling with a pointer.
+            if (event.button === 0) event.preventDefault()
+          }}
           onClick={() => show(!visible)}
         >
           {visible ? <EyeOff /> : <Eye />}
