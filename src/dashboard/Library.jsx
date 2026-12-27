@@ -1,0 +1,92 @@
+import { useState, useEffect } from 'react'
+import { useOutletContext, useSearchParams } from 'react-router-dom'
+import Toolbar from './Toolbar'
+import Sections from './Sections'
+import CollectionState from './CollectionState'
+import { changeNote, selectNotes } from './notes'
+import { Button } from '../components/ui/Actions'
+import './feedback.css'
+
+const titles = { notes: 'All Notes', favorites: 'Favorites', trash: 'Trash' }
+const preference = 'monerkhata.viewMode'
+function initialMode() {
+  try {
+    return localStorage.getItem(preference) === 'list' ? 'list' : 'grid'
+  } catch {
+    return 'grid'
+  }
+}
+export default function Library({ scope }) {
+  const { notes, setNotes } = useOutletContext()
+  const [query, setQuery] = useState('')
+  const [mode, select] = useState(initialMode)
+  const [notice, notify] = useState(null)
+  const [params] = useSearchParams()
+  const preview = import.meta.env.DEV && params.has('skeleton')
+  const results = selectNotes(notes, scope, query)
+  const empty =
+    query.trim() && selectNotes(notes, scope).length ? 'search' : scope
+  function setMode(value) {
+    select(value)
+    try {
+      localStorage.setItem(preference, value)
+    } catch {
+      /* Keep the preference in memory. */
+    }
+  }
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => notify(null), notice.undo ? 6500 : 2800)
+    return () => clearTimeout(timer)
+  }, [notice])
+  function act(note, action) {
+    const messages = {
+      pin: note.isPinned ? 'Note unpinned' : 'Note pinned',
+      favorite: note.isFavorite
+        ? 'Removed from favorites'
+        : 'Added to favorites',
+      trash: 'Note moved to trash',
+      restore: 'Note restored',
+    }
+    const time = new Date().toISOString()
+    setNotes((current) => changeNote(current, note.id, action, time))
+    notify({
+      message: messages[action],
+      undo: action === 'trash' ? note : null,
+    })
+  }
+  return (
+    <div className="rise">
+      <Toolbar
+        {...{ scope, query, setQuery, mode, setMode }}
+        title={titles[scope]}
+      />
+      <span className="sr-only" role="status">
+        {results.length} notes
+      </span>
+      {preview || !results.length ? (
+        <CollectionState
+          state={preview ? 'loading' : empty}
+          clear={() => setQuery('')}
+        />
+      ) : (
+        <Sections scope={scope} notes={results} mode={mode} act={act} />
+      )}
+      <div role="status">
+        {notice && (
+          <div className="notice paper elevated rise">
+            {notice.message}
+            {notice.undo && (
+              <Button
+                variant="ghost"
+                onClick={() => act(notice.undo, 'restore')}
+              >
+                Undo
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
