@@ -1,4 +1,4 @@
-# Dashboard · Phase 3
+# Dashboard · Phase 3.5
 
 Run `npm run dev`, then sign in with the [demo account](authentication.md). All notes use temporary in-memory mock data. Refreshing or signing out restores the initial samples. Use sample data only.
 
@@ -17,6 +17,25 @@ React Router mounts `src/dashboard/AppLayout.jsx` for the signed-in routes. Gues
 At 1024px and wider the sidebar stays visible. Below that width the header opens a modal navigation drawer. Escape, the backdrop, a route link or the close button dismisses it. The floating plus opens New Note on All Notes and Favorites. The account menu includes Profile, Settings and Log out.
 
 Grid uses one, two or three columns based on available space. List condenses previews into rows. Only the layout preference is saved by the library in localStorage under `monerkhata.viewMode`. Appearance uses the existing Paper, Dark and System preferences at /design-system. Cards, botanical artwork and empty states reuse the [local assets](assets.md). Transitions respect reduced motion.
+
+## Card previews and mobile controls
+
+- Grid uses one column through 325px of collection width, two through 840px and three above that. Only the last odd visible pin spans a two-column row. Its artwork sits beside the text. Filtering and pin changes use the same rule.
+- Titles wrap to two lines. Below 170px of card width the title moves beneath the controls. Compact cards use 17px icons inside separate 34 × 36px targets. Pinned articles include a screen reader description.
+- Grid and List show up to three read-only checklist rows with a remaining count. Strings represent pending tasks. Objects can provide `text`, `checked` and an optional stable `id`. The first-line indicator measures 16px through 660px of collection width and 18px above. A checkmark and accessible status distinguish completion.
+- Below 1024px, the 56px New Note link hides after 28px down and returns after 14px up, within 40px of the top or within 2px of the bottom. Search focus, menus and the drawer temporarily hide it. Hidden links leave the tab order. The 14px slide takes 220ms with motion enabled. Bottom padding includes the safe area.
+
+## Phase 3.5 verification
+
+Chromium measured the first pinned row with the demo data and local fonts. Widths stayed unchanged. Smaller responsive minimums, tighter rules and contained artwork reduced row height.
+
+| Viewport | Card width | Previous height | Current height | Reduction |
+| --- | --- | --- | --- | --- |
+| 1366 × 768 | 325px | 310.8px | 274.3px | 11.8% |
+| 1440 × 900 | 343px | 317.1px | 279.2px | 11.9% |
+| 1470 × 679 and 1470 × 735 | 350px | 319.6px | 281.2px | 12.0% |
+
+Grid and List geometry checks covered Paper, Dark and System at the sizes above plus 320×568, 360×800, 375×812, 390×844, 412×915, 430×932, 768×1024, 820×1180, 1024×768, 1280×720, 1280×800, 1536×864 and 1920×1080. Browser tests cover zero through seven pins, scrolling, focus and temporary bilingual fixtures. Physical keyboards on mobile devices, native software keyboards, screen readers and other browser engines still need device testing.
 
 ## Collections and actions
 
