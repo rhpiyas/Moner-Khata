@@ -8,18 +8,20 @@ import { authService } from '../../services/authService'
 import { newPassword, confirmation } from '../../utils/authValidation'
 
 export default function ResetPasswordPage() {
+  if (authService?.canReset()) return <ResetForm />
+  const recovery = authService?.getChallenge()?.purpose === 'recovery'
+  return (
+    <Navigate to={recovery ? '/verify-email' : '/forgot-password'} replace />
+  )
+}
+
+function ResetForm() {
   const navigate = useNavigate()
   const { state } = useLocation()
   const { field, submit, pending, error } = useAuthForm({
     password: newPassword,
     confirmation,
   })
-  if (!authService?.canReset()) {
-    const recovery = authService?.getChallenge()?.purpose === 'recovery'
-    return (
-      <Navigate to={recovery ? '/verify-email' : '/forgot-password'} replace />
-    )
-  }
   return (
     <>
       <BackLink />

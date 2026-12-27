@@ -5,9 +5,16 @@ import useAuthRequest from '../hooks/useAuthRequest'
 import { authService } from '../services/authService'
 
 export default function NotesLanding() {
+  return authService?.getSession() ? (
+    <Session />
+  ) : (
+    <Navigate to="/login" replace />
+  )
+}
+
+function Session() {
   const navigate = useNavigate()
   const { run, pending, error } = useAuthRequest()
-  if (!authService?.getSession()) return <Navigate to="/login" replace />
   return (
     <main className="session stack rise">
       <BrandLogo />
