@@ -1,4 +1,4 @@
-# Phase 2 authentication
+# Authentication · Phase 2.5
 
 Authentication is currently a frontend-only simulation. No real accounts, passwords or verification emails are managed by a backend.
 
@@ -35,7 +35,7 @@ A challenge lasts **five minutes**. Resend unlocks after **60 seconds**, invalid
 
 ## Components and validation
 
-React Router nests the five pages under `AuthLayout`. Its branding and journal stay mounted while the form changes. `AuthTabs` reads the route and uses the shared radio control. The layout stacks at 850px and below. Change Paper, Dark or System at `/design-system` on the same origin.
+React Router nests the five pages under `AuthLayout`. Its branding and journal stay mounted while the form changes. `AuthTabs` reads the route and uses the shared radio control. The layout stacks at 850px and below, with a compact spread for landscape phones at least 560px wide and at most 500px tall. Change Paper, Dark or System at `/design-system` on the same origin.
 
 `AuthForm`, `EmailField` and `NewPasswordFields` reuse the Phase 1 controls. `useAuthForm` checks touched fields and focuses the first invalid input on submit. `useAuthRequest` locks duplicate submissions and aborts outstanding work when the page unmounts. `OTPInput` and `useCountdown` handle entry and timing separately. Only expiry and resend availability trigger timer announcements.
 
@@ -48,6 +48,10 @@ React Router nests the five pages under `AuthLayout`. Its branding and journal s
 | Confirmation | Required and identical to the original, checked again when either changes |
 
 Run `npm test` for validation, cancellation, storage, resend, expiry and one-time use. The tests inject a clock and memory storage. Run `npm run lint` and `npm run build` for static checks. Limits and the 650 ms simulated delay live in `src/constants/auth.js`.
+
+Password fields show text prompts until a user types or autofills a value. Each visibility toggle affects only its own field. On desktop the layout reserves one line per field for feedback. A password error takes the place of its helper. Longer messages can wrap. Verification and reset confirmations disappear after five seconds and do not replay on refresh or history navigation.
+
+The [Phase 2.5 review](phase-2.5-review.md) explains how to run the optional Chromium tests.
 
 ## Future Supabase Auth integration
 

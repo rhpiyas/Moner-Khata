@@ -37,3 +37,11 @@ Spacing follows 4px steps. Use --radius for 8px controls, --panel for 14px cards
 - SegmentedControl takes a label, options with value and label, current value and onChange. Native radio semantics support arrow keys. Supply a matching value.
 - Modal uses a controlled native dialog. Pass open, onClose, title and description. Restore focus through the native close behavior. Keep the dialog fixed even when using panel styles.
 - Prefer 140ms for presses, 220ms for selection and dialog changes and 300ms for larger entrances. Use .fade or .rise sparingly. Respect reduced motion and keep all decorative layers clear of interaction.
+
+## Authentication layouts
+
+The auth styles in `src/components/auth/` scope the type scale to the journal. Lora headings range from 38 to 52px on desktop. Source Serif 4 inputs reach 20px on desktop and stay at 16px on phones. Actions reach 22px, and the compact feedback line uses approximately 14–16px. The Bengali tagline uses the existing Noto Serif Bengali face.
+
+The 45/55 spread keeps the cover independent of the active form. At heights up to 800px, the top inset, heading gap and signup spacing contract. Mobile pages normally stack. Landscape phones use a 39/61 spread when there is enough width. Allow natural scrolling for validation, larger text and short screens.
+
+The route controls a 270ms sliding selection and a directional 10px form entrance over 220ms. Keep focus in the radio group when switching. Other route changes focus the named form region so the next Tab reaches its first control. Existing reduced-motion rules apply.

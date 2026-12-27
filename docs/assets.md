@@ -9,7 +9,7 @@ Original project assets are local. All entries are complete for Phase 1. Paths a
 | public/app-icon.png | 512 × 512 PNG rendered locally from the favicon with Sharp | Fixed for both |
 | src/assets/textures/paper-light.webp | 384px square tile of layered periodic noise in cream tones | Paper |
 | src/assets/textures/paper-dark.webp | 384px square tile with lower grain amplitude over charcoal green | Dark |
-| src/assets/illustrations/auth-journal.svg | Curved mirrored pages, engraved edges, rust bookmark, fountain pen and blossoms. Phase 2 adds an arching flowering stem, pen hatching and brass bands | Both |
+| src/assets/illustrations/auth-journal.svg | Curved mirrored pages, engraved edges, rust bookmark, fountain pen and blossoms. Phase 2.5 refines the stem, leaves and petals, reuses curved page contours and rules, and adds a tapered grip, split nib and hatched shadow | Both |
 | src/assets/illustrations/sidebar-flower.svg | Asymmetric flowering spray using repeated petals and veined leaves | Both |
 | src/assets/illustrations/decorative-leaf.svg | Rotated sprig with curved stems and buds for page corners | Both |
 | src/assets/illustrations/profile-branch.svg | Trailing botanical stem for profile panels | Both |
@@ -22,6 +22,6 @@ Original project assets are local. All entries are complete for Phase 1. Paths a
 | src/assets/empty-states/empty-search.svg | Paper and double-ring magnifier paths | Both |
 | src/assets/empty-states/not-found.svg | Two torn page shapes with broken rules | Both |
 
-The illustrations use custom vector paths, repeated SVG groups and procedural linework. The journal and flowers have cleaner outlines and less irregular shading than the reference engravings. Empty states are original interpretations without dedicated screenshots. Dark mode deliberately unifies illustration colors, including the illustrated bookmark. Separate CSS ribbons retain their accent color.
+The illustrations use custom vector paths, repeated SVG groups and procedural linework. The journal and flowers have cleaner outlines and less irregular shading than the reference engravings. Empty states are original interpretations without dedicated screenshots. Dark mode deliberately unifies illustration colors, including the illustrated bookmark. Separate CSS ribbons retain their accent color. The sticky branding container inherits its paper background so the illustration blends correctly inside its own stacking context.
 
 BrandLogo draws the curved underline inline. Paper.jsx and paper.css provide borders, ruled lines, shadows, spine, ribbon and section dividers. The textures are precomputed and repeated with CSS. Font files come from the three Fontsource variable packages listed in package.json. Their original license texts are distributed with the build.

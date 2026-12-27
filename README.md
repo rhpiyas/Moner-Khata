@@ -2,7 +2,7 @@
 
 মনের কথা, মনের খাতায়।
 
-MonerKhata is a personal journal for writing in English and Bengali. Phase 2 adds a frontend-only authentication demo to the Phase 1 design system. Start at /login or change the appearance at /design-system.
+MonerKhata is a personal journal for writing in English and Bengali. Phase 2.5 refines the frontend-only authentication demo built on the Phase 1 design system. See the [review and browser checks](docs/phase-2.5-review.md) for the responsive layouts, artwork and test results. Start at /login or change the appearance at /design-system.
 
 ## Run locally
 
