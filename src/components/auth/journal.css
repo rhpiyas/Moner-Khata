@@ -7,27 +7,34 @@
   --edge: max(var(--gutter), env(safe-area-inset-right));
 }
 .auth-cover {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: max(env(safe-area-inset-top), 5svh, calc(50svh - 380px));
-  gap: clamp(12px, 2.7svh, 32px);
-  padding-bottom: var(--s6);
   border-right: 1px solid var(--line);
 }
+.auth-identity {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  padding: max(env(safe-area-inset-top), 3svh) env(safe-area-inset-left)
+    max(env(safe-area-inset-bottom), 6svh);
+  gap: clamp(12px, 2.4svh, 28px);
+}
 .auth-cover .brand {
-  font-size: clamp(1.95rem, 3.52vw, 3.7rem);
+  font-size: clamp(1.875rem, min(3.45vw, 6.2svh), 3.5rem);
 }
 .auth-journal {
-  width: min(96%, 78svh, 830px);
+  width: min(96%, 81svh, 830px);
   position: relative;
   left: 2%;
   aspect-ratio: 530/394;
 }
 .auth-cover p {
-  font-size: clamp(1.5rem, 3.2vw, 3.45rem);
+  font-size: clamp(1.5rem, min(3.1vw, 5.2svh), 3rem);
   font-weight: 600;
   text-align: center;
+  margin-top: -1.6svh;
 }
 .auth-book .ribbon {
   right: calc(var(--edge) * 0.7);
@@ -36,14 +43,10 @@
 }
 .auth-leaf {
   position: absolute;
-  bottom: 1.6svh;
-  right: 1.4vw;
-  width: min(10vw, 15svh, 160px);
+  bottom: 0.75svh;
+  right: 0.8vw;
+  width: clamp(44px, 27.5vw - 18rem - 1.6vw, min(10vw, 14svh));
   pointer-events: none;
-}
-.auth-book:has(.signup-form, .auth-form [role='alert']) .auth-leaf {
-  width: min(6vw, 7svh);
-  bottom: 4px;
 }
 .auth-page {
   --auth-body: clamp(1.0625rem, 1.5vw, 1.25rem);
@@ -82,6 +85,10 @@
     background: none;
     box-shadow: none;
     border: none;
+  }
+  .auth-identity {
+    min-height: auto;
+    position: static;
     padding: max(2.5svh, env(safe-area-inset-top)) var(--s4) 0;
     gap: clamp(4px, 0.8svh, 10px);
   }
@@ -90,7 +97,6 @@
   }
   .auth-journal {
     width: min(86%, 28svh, 320px);
-    margin-bottom: -1.5svh;
   }
   .auth-book:has(.auth-back) .auth-journal {
     width: min(70%, 22svh, 280px);

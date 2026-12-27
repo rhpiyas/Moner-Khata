@@ -11,9 +11,11 @@ import './journal.css'
 function AuthBranding() {
   return (
     <PaperSurface surface="auth" className="auth-cover">
-      <BrandLogo />
-      <DecorativeIllustration className="auth-journal" src={journal} />
-      <p lang="bn">মনের কথা, মনের খাতায়।</p>
+      <div className="auth-identity">
+        <BrandLogo />
+        <DecorativeIllustration className="auth-journal" src={journal} />
+        <p lang="bn">মনের কথা, মনের খাতায়।</p>
+      </div>
     </PaperSurface>
   )
 }
