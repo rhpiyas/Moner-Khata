@@ -61,6 +61,16 @@
     pointer-events: none;
     transform: translateY(14px);
   }
+  .workspace:has(.drawer[open], .action-menu:popover-open) .create-note,
+  .notes-tools:has(input:focus) .create-note {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .create-note:focus-visible {
+    opacity: 1;
+    transform: none;
+  }
   .create-note span {
     display: none;
   }
@@ -77,5 +87,6 @@
   }
   .workspace main {
     padding-top: 6px;
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
   }
 }

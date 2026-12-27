@@ -11,11 +11,12 @@ export function useFloatingAction(query, mode) {
 
     function reset() {
       anchor = window.scrollY
-      button.inert = false
+      if (button.inert) button.inert = false
     }
 
     function update() {
       frame = null
+      if (!mobile.matches) return
       const bottom = document.documentElement.scrollHeight - innerHeight
       const y = Math.max(0, window.scrollY)
       if (y <= 40 || y >= bottom - 2 || button.matches(':focus-visible')) {
