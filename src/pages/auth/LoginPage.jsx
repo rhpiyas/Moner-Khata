@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import AuthNotice from '../../components/auth/AuthNotice'
+import { Link, useNavigate } from 'react-router-dom'
+import { RecoveryNotice } from '../../components/auth/AuthNotice'
 import { Lock } from 'lucide-react'
 import { Checkbox, PasswordInput } from '../../components/ui/Fields'
 import { AuthForm, EmailField } from '../../components/auth/AuthForm'
@@ -10,7 +10,6 @@ import { email, loginPassword } from '../../utils/authValidation'
 
 export default function LoginPage() {
   const navigate = useNavigate()
-  const { state } = useLocation()
   const [remember, setRemember] = useState(false)
   const { field, submit, pending, error } = useAuthForm({
     email,
@@ -47,11 +46,9 @@ export default function LoginPage() {
           <Link to="/forgot-password">Forgot password?</Link>
         </div>
       </AuthForm>
-      {state?.reset && (
-        <AuthNotice>
-          Demo reset successful. Use the original demo login.
-        </AuthNotice>
-      )}
+      <RecoveryNotice event="reset">
+        Demo reset successful. Use the original demo login.
+      </RecoveryNotice>
     </>
   )
 }

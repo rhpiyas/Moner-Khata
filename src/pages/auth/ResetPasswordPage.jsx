@@ -1,7 +1,7 @@
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { AuthForm } from '../../components/auth/AuthForm'
 import BackLink from '../../components/auth/BackLink'
-import AuthNotice from '../../components/auth/AuthNotice'
+import { RecoveryNotice } from '../../components/auth/AuthNotice'
 import NewPasswordFields from '../../components/auth/NewPasswordFields'
 import useAuthForm from '../../hooks/useAuthForm'
 import { authService } from '../../services/authService'
@@ -17,7 +17,6 @@ export default function ResetPasswordPage() {
 
 function ResetForm() {
   const navigate = useNavigate()
-  const { state } = useLocation()
   const { field, submit, pending, error } = useAuthForm({
     password: newPassword,
     confirmation,
@@ -38,9 +37,9 @@ function ResetForm() {
       >
         <NewPasswordFields field={field} reset />
       </AuthForm>
-      {state?.verified && (
-        <AuthNotice>Email verified for this demo.</AuthNotice>
-      )}
+      <RecoveryNotice event="verified">
+        Email verified for this demo.
+      </RecoveryNotice>
     </>
   )
 }
