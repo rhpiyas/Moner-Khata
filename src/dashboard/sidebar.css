@@ -1,0 +1,77 @@
+.journal-nav {
+  height: 100dvh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: max(24px, env(safe-area-inset-top)) 14px
+    max(18px, env(safe-area-inset-bottom));
+  gap: 6px;
+  border-right: 1px solid var(--border);
+  font-size: clamp(1.1rem, 1.45vw, 1.35rem);
+}
+.journal-nav a {
+  text-decoration: none;
+}
+.journal-nav .brand {
+  font-size: clamp(1.5rem, 2vw, 2.05rem);
+}
+.journal-nav .wordmark {
+  margin: 0 auto clamp(22px, 6vh, 64px);
+}
+.journal-nav a:not(.wordmark) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+  min-height: 50px;
+  border-radius: var(--radius);
+  transition: background-color var(--fast);
+}
+.journal-nav a:hover:not(.wordmark) {
+  background: var(--line);
+}
+.journal-nav a.active:not(.wordmark) {
+  background: var(--secondary);
+  font-weight: 600;
+}
+.journal-nav .lucide {
+  width: 1.18em;
+  height: 1.18em;
+}
+.journal-nav .spray {
+  margin: auto 0 1rem -14px;
+  width: 92%;
+  max-height: 36dvh;
+  min-height: 0;
+  object-fit: contain;
+  object-position: left bottom;
+  pointer-events: none;
+}
+.journal-nav hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 6px 0;
+}
+.account-line {
+  display: flex;
+  align-items: center;
+  font-size: 1rem;
+}
+.account-line a:not(.wordmark) {
+  flex: 1;
+  min-width: 0;
+  padding: 6px;
+  gap: 9px;
+}
+.account-line a span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.account-line .avatar,
+.account-line .menu-trigger {
+  flex: none;
+}
+.journal-nav .action-menu {
+  font-size: 1.0625rem;
+}
