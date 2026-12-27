@@ -1,4 +1,6 @@
-import { Outlet } from 'react-router-dom'
+import { useLayoutEffect, useRef } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
+import AuthTabs from './AuthTabs'
 import BrandLogo from '../common/BrandLogo'
 import { DecorativeIllustration } from '../common/Artwork'
 import { BookmarkRibbon, PaperSurface } from '../layout/Paper'
@@ -17,13 +19,24 @@ function AuthBranding() {
 }
 
 export default function AuthLayout() {
+  const { pathname } = useLocation()
+  const content = useRef(null)
+  useLayoutEffect(() => {
+    if (!document.activeElement.closest('.segments')) {
+      content.current.querySelector('h1')?.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    }
+  }, [pathname])
   return (
     <main className="auth-book rise">
       <AuthBranding />
       <BookmarkRibbon />
       <DecorativeIllustration src={leaf} className="auth-leaf" />
       <div className="auth-page">
-        <Outlet />
+        <AuthTabs />
+        <div className="auth-content" ref={content} key={pathname}>
+          <Outlet />
+        </div>
       </div>
     </main>
   )
