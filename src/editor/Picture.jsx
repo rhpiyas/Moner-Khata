@@ -70,9 +70,11 @@ export default function Picture({
       )
         return
       const { tr, doc } = editor.state
-      editor.view.dispatch(
-        tr.setSelection(Selection.near(doc.resolve(pos + node.nodeSize))),
-      )
+      // Skip adjacent pictures when leaving image controls.
+      const text =
+        Selection.findFrom(doc.resolve(pos + node.nodeSize), 1, true) ??
+        Selection.findFrom(doc.resolve(pos), -1, true)
+      if (text) editor.view.dispatch(tr.setSelection(text))
       if (escape) frame.current?.focus({ preventScroll: true })
     }
     document.addEventListener('click', dismiss, true)

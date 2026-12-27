@@ -227,3 +227,102 @@ test('mobile timestamps leave each action hit target clear', async (t) => {
     }
   }
 })
+
+test('image presets, drag history, alignment and alt text survive duplication and restore', async (t) => {
+  const { p, body, title, button, key } = await start(t)
+  await p.locator('.create-note').click()
+  await title.fill('MK45QA — Images')
+  const file = {
+    name: 'paper.png',
+    mimeType: 'image/png',
+    buffer: await p.screenshot(),
+  }
+  await p.locator('[type=file]').setInputFiles([file, file])
+  const images = body.locator('.picture img')
+  const frames = body.locator('.picture-frame')
+  await images.nth(1).waitFor()
+  await images.first().click()
+  const preset = p.getByLabel('Image size')
+  const column = (await body.boundingBox()).width
+  for (const percent of [25, 50, 75, 100, '', 50]) {
+    await preset.selectOption(String(percent))
+    const box = await images.first().boundingBox()
+    assert.ok(Math.abs(box.width - (column * (percent || 100)) / 100) < 1)
+  }
+  const handle = await body.locator('.resize-corner').boundingBox()
+  await p.mouse.move(handle.x + 12, handle.y + 12)
+  await p.mouse.down()
+  await p.mouse.move(handle.x + 95, handle.y + 12, { steps: 12 })
+  await p.mouse.up()
+  const custom = await preset.inputValue()
+  assert.ok(Number(custom) > 50)
+  await button('Undo')
+  assert.equal(await preset.inputValue(), '50')
+  await button('Redo')
+  assert.equal(await preset.inputValue(), custom)
+  for (const side of ['left', 'center', 'right']) await button('Align ' + side)
+  await button('Edit alternative text')
+  await p.getByLabel('Alternative text', { exact: true }).fill('আমার মনের খাতা')
+  await button('Save')
+  await button('Undo')
+  assert.equal(await images.first().getAttribute('alt'), '')
+  await button('Redo')
+  await key('Escape')
+  await body.locator('.picture-tools').waitFor({ state: 'hidden' })
+  await images.nth(1).click()
+  await button('Align left')
+  await button('Note options')
+  await button('Duplicate note')
+  await p.waitForFunction(() =>
+    globalThis.document.querySelector('textarea')?.value.includes('(copy)'),
+  )
+  await p.reload()
+  await images.nth(1).waitFor()
+  assert.equal(await images.first().getAttribute('alt'), 'আমার মনের খাতা')
+  assert.equal(await frames.first().getAttribute('data-align'), 'right')
+  assert.equal(await frames.last().getAttribute('data-align'), 'left')
+  await images.nth(1).click()
+  await button('Remove image')
+  await button('Note options')
+  await button('Move to Trash')
+  await p.locator('aside a[href="/trash"]').click()
+  await p
+    .getByRole('article', { name: 'MK45QA — Images (copy)' })
+    .getByText('Restore')
+    .click()
+  await p.getByRole('link', { name: 'All Notes', exact: true }).click()
+  for (const suffix of [' (copy)', '']) {
+    await p.getByText('MK45QA — Images' + suffix, { exact: true }).click()
+    await images.first().waitFor()
+    assert.equal(await images.count(), suffix ? 1 : 2)
+    await images.first().click()
+    assert.equal(await preset.inputValue(), custom)
+    assert.equal(await frames.first().getAttribute('data-align'), 'right')
+    await button('Done')
+  }
+})
+
+test('image write quota failure offers retry without claiming success', async (t) => {
+  const { p, body, button } = await start(t)
+  await p.locator('.create-note').click()
+  await body.fill('Retain this text')
+  await p.evaluate(() => {
+    const prototype = globalThis.IDBObjectStore.prototype
+    const add = prototype.add
+    prototype.add = function () {
+      prototype.add = add
+      throw new globalThis.DOMException('Full', 'QuotaExceededError')
+    }
+  })
+  await p.locator('[type=file]').setInputFiles({
+    name: 'test.png',
+    mimeType: 'image/png',
+    buffer: await p.locator('.return').screenshot(),
+  })
+  await p.getByText('Image not added').waitFor()
+  assert.equal(await body.locator('img').count(), 0)
+  await button('Retry image')
+  await body.locator('.picture img').waitFor()
+  await button('Done')
+  await p.getByText('Retain this text', { exact: true }).waitFor()
+})
