@@ -326,3 +326,82 @@ test('image write quota failure offers retry without claiming success', async (t
   await button('Done')
   await p.getByText('Retain this text', { exact: true }).waitFor()
 })
+
+test('toolbar stays centered above the only divider without changing notebook type', async (t) => {
+  const { p, body, button, key, title } = await start(t)
+  await p.locator('.create-note').click()
+  await title.fill('MK45QA — Editor Layout')
+  await key('Enter')
+  await p.keyboard.insertText('আমার মনের খাতার কিছু কথা')
+  for (const [width, height, size, line] of [
+    [320, 568, 18, 34],
+    [390, 844, 18, 34],
+    [768, 1024, 18.72, 35],
+    [1470, 735, 20.8, 36],
+    [1440, 900, 20.8, 41],
+  ]) {
+    await p.setViewportSize({ width, height })
+    const toolbar = p.locator('.format')
+    await toolbar
+      .locator('.history-tool')
+      .first()
+      .waitFor({ state: width >= 460 ? 'visible' : 'detached' })
+    const rect = await toolbar.boundingBox()
+    const page = await body.boundingBox()
+    assert.ok(Math.abs(rect.x + rect.width / 2 - page.x - page.width / 2) < 1)
+    assert.deepEqual(
+      await body.evaluate((node) => {
+        const css = globalThis.getComputedStyle
+        const style = css(node)
+        const border = (selector) =>
+          css(node.ownerDocument.querySelector(selector)).borderBottomWidth
+        return [
+          style.fontSize,
+          style.lineHeight,
+          style.fontWeight,
+          style.getPropertyValue('--spacing'),
+          border('.byline'),
+          border('.format-strip'),
+        ]
+      }),
+      [size + 'px', line + 'px', '400', line + 'px', '0px', '1px'],
+    )
+    assert.equal(
+      await toolbar.locator('.history-tool').count(),
+      width >= 460 ? 2 : 0,
+    )
+    await button('More formatting')
+    assert.equal(
+      await p.locator(':popover-open button[aria-label=Undo]').count(),
+      width >= 460 ? 0 : 1,
+    )
+    await key('Escape')
+    assert.equal((await toolbar.boundingBox()).x, rect.x)
+  }
+})
+
+test('desktop toolbar and keyboard share checklist history', async (t) => {
+  const { p, button, body, key } = await start(t)
+  await p.locator('.create-note').click()
+  await body.waitFor()
+  const undo = p.getByRole('button', { name: 'Undo', exact: true })
+  assert.ok(await undo.isDisabled())
+  await body.click()
+  await button('Bold')
+  await p.keyboard.insertText('নতুন ডিজাইন তৈরি করা')
+  await button('Checklist')
+  const check = body.locator('input')
+  await check.check()
+  await button('Undo')
+  assert.equal(await check.isChecked(), false)
+  await button('Redo')
+  assert.equal(await check.isChecked(), true)
+  await body.focus()
+  await key('ControlOrMeta+z')
+  assert.equal(await check.isChecked(), false)
+  await key('ControlOrMeta+Shift+z')
+  assert.equal(await check.isChecked(), true)
+  assert.ok(
+    await p.getByRole('button', { name: 'Redo', exact: true }).isDisabled(),
+  )
+})

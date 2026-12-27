@@ -12,6 +12,7 @@ import {
   useOutletContext,
   useParams,
 } from 'react-router-dom'
+import { closeHistory } from '@tiptap/pm/history'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { ArrowLeft, CloudCheck, CloudOff } from 'lucide-react'
 import { BookmarkRibbon } from '../components/layout/Paper'
@@ -202,7 +203,14 @@ function Writing({ initial, creating, repository }) {
         </em>
       </header>
       {editor && <Formatting {...{ editor, pictures, link, setLink }} />}
-      <div className="sheet">
+      <div
+        className="sheet"
+        onClickCapture={(event) => {
+          // Separate a quick check from the preceding list insertion.
+          if (event.target.matches('input[type=checkbox]'))
+            editor.view.dispatch(closeHistory(editor.state.tr))
+        }}
+      >
         <EditorContent editor={editor} className="writing" />
         <img className="art sprig" aria-hidden="true" alt="" src={sprig} />
       </div>
