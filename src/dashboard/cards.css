@@ -116,7 +116,7 @@
 .note .art {
   grid-column: 1/-1;
   width: 100%;
-  height: clamp(74px, 7vw, 122px);
+  height: clamp(70px, 5.4vw, 96px);
   object-fit: contain;
   pointer-events: none;
 }
