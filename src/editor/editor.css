@@ -102,7 +102,10 @@ html:has(.manuscript) {
 .format-strip.paper {
   /* Keep ink and selected-node outlines below the textured paper edge. */
   background-color: var(--background);
-  box-shadow: 3px 0 var(--background), -3px 0 var(--background);
+  box-shadow:
+    3px 0 var(--background),
+    -3px 0 var(--background),
+    0 4px var(--background);
 }
 .format-strip {
   position: sticky;
@@ -133,16 +136,11 @@ html:has(.manuscript) {
   width: 24px;
   height: 24px;
 }
-.format
-  > :is(button:nth-child(4), .history-tool:not(.history-tool + .history-tool)) {
+.format > :is(button:nth-child(4), input[type='file'] + .history-tool) {
   margin-left: 8px;
   position: relative;
 }
-.format
-  > :is(
-    button:nth-child(4),
-    .history-tool:not(.history-tool + .history-tool)
-  )::before {
+.format > :is(button:nth-child(4), input[type='file'] + .history-tool)::before {
   content: '';
   position: absolute;
   left: -5px;
@@ -174,7 +172,7 @@ html:has(.manuscript) {
   box-shadow: -2px 0 var(--line);
 }
 /* Restart the ruling after each block, including variable-height images. */
-.tiptap :is(p, h2, h3),
+.tiptap :is(p, h2, h3):not(dialog *),
 .tiptap::after {
   background: var(--rules);
   line-height: var(--spacing);

@@ -5,15 +5,17 @@ export const ImageFailures = createContext(null)
 
 export function usePictures(editor, repository) {
   const [missing, setMissing] = useState(0)
+  const mounted = useRef(false)
   const [uploads] = useState(() => new Set())
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
       // Undo history ends with this editor. Never prune a key used by a saved or recoverable note.
       for (const id of uploads)
         if (!repository.wasReferenced(id)) discardImage(id)
-    },
-    [uploads, repository],
-  )
+    }
+  }, [uploads, repository])
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   useEffect(() => {
@@ -49,7 +51,8 @@ export function usePictures(editor, repository) {
     try {
       for (; index < files.length; index++) {
         const attrs = await storeImage(files[index])
-        if (editor.isDestroyed) return discardImage(attrs.src)
+        if (!mounted.current || editor.isDestroyed)
+          return discardImage(attrs.src)
         uploads.add(attrs.src)
         editor
           .chain()

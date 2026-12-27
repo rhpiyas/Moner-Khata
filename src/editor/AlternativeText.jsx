@@ -5,12 +5,17 @@ import Modal from '../components/ui/Modal'
 
 export default function AlternativeText({ value, change }) {
   const [draft, setDraft] = useState(null)
-  const close = () => setDraft(null)
+  function close() {
+    setDraft(null)
+  }
   return (
     <>
       <IconButton
         label="Edit alternative text"
-        onClick={() => setDraft(value ?? '')}
+        onClick={(event) => {
+          event.currentTarget.focus({ preventScroll: true })
+          setDraft(value ?? '')
+        }}
       >
         <TextCursorInput />
       </IconButton>
