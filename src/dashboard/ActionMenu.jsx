@@ -42,7 +42,7 @@ export default function ActionMenu({ label, children, icon = <Ellipsis /> }) {
   }
   function keys(e) {
     const menu = e.currentTarget
-    const items = Array.from(menu.children)
+    const items = Array.from(menu.children).filter((item) => !item.disabled)
     const index = items.indexOf(document.activeElement)
     const moves = {
       ArrowDown: index + 1,
@@ -64,6 +64,7 @@ export default function ActionMenu({ label, children, icon = <Ellipsis /> }) {
         type="button"
         className="menu-trigger"
         popoverTarget={id}
+        title={label}
         ref={trigger}
         aria-label={label}
       >

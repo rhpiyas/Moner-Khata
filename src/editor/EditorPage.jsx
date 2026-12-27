@@ -16,6 +16,7 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import { ArrowLeft, CloudCheck, CloudOff } from 'lucide-react'
 import { BookmarkRibbon } from '../components/layout/Paper'
 import { Button } from '../components/ui/Actions'
+import Formatting from './Formatting'
 import { extensions } from './extensions'
 import { blankNote } from './document'
 import { createDraft } from './draft'
@@ -135,6 +136,7 @@ function Writing({ initial, creating, repository }) {
               })}
         </em>
       </header>
+      {editor && <Formatting editor={editor} />}
       <EditorContent editor={editor} className="writing" />
       <footer className="paper">
         <em
