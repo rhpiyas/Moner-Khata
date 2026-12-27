@@ -1,11 +1,30 @@
-import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import AuthLayout from '../components/auth/AuthLayout'
+import LoginPage from '../pages/auth/LoginPage'
+import NotesLanding from '../pages/NotesLanding'
+import { authService } from '../services/authService'
 import Preview from '../pages/DesignSystem/Preview'
 import { EmptyState } from '../components/common/Artwork'
 import torn from '../assets/empty-states/not-found.svg'
+
+function GuestRoutes() {
+  return authService?.getSession() ? (
+    <Navigate to="/notes" replace />
+  ) : (
+    <Outlet />
+  )
+}
+
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/design-system" replace />} />
+      <Route path="/notes" element={<NotesLanding />} />
+      <Route element={<GuestRoutes />}>
+        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route element={<AuthLayout />}>
+          <Route path="login" element={<LoginPage />} />
+        </Route>
+      </Route>
       <Route path="/design-system" element={<Preview />} />
       <Route
         path="*"
