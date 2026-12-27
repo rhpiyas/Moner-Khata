@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useSyncExternalStore } from 'react'
 import LinkDialog from './LinkDialog'
 import { useEditorState } from '@tiptap/react'
 import {
@@ -27,19 +27,28 @@ const tools = [
   ['Underline', Underline, 'underline', 'toggleUnderline', 'U'],
   ['Checklist', ListChecks, 'taskList', 'toggleTaskList'],
 ]
+// Nine 44px controls fit once the editor has room for both separators.
+const wide = matchMedia('(min-width: 460px)')
+function subscribe(listener) {
+  wide.addEventListener('change', listener)
+  return () => wide.removeEventListener('change', listener)
+}
+const historyTools = [
+  ['Undo', Undo2, 'undo', 'Z'],
+  ['Redo', Redo2, 'redo', 'Shift+Z'],
+]
 const more = [
   ['Heading 2', Heading2, 'heading', 'toggleHeading', { level: 2 }],
   ['Heading 3', Heading3, 'heading', 'toggleHeading', { level: 3 }],
   ['Normal paragraph', Pilcrow, 'paragraph', 'setParagraph'],
   ['Bullet list', List, 'bulletList', 'toggleBulletList'],
   ['Numbered list', ListOrdered, 'orderedList', 'toggleOrderedList'],
-  ['Undo', Undo2, null, 'undo'],
-  ['Redo', Redo2, null, 'redo'],
   ['Clear formatting', RemoveFormatting, null, 'clearNodes'],
 ]
 
 export default function Formatting({ editor, pictures, link, setLink }) {
   const picker = useRef(null)
+  const direct = useSyncExternalStore(subscribe, () => wide.matches)
   const current = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -57,6 +66,21 @@ export default function Formatting({ editor, pictures, link, setLink }) {
     if (command === 'clearNodes') chain.unsetAllMarks()
     chain[command](attrs).run()
   }
+  const historyButtons = historyTools.map(([label, Icon, command, key]) => (
+    <button
+      type="button"
+      key={command}
+      className={direct ? 'button ghost history-tool' : undefined}
+      title={label + ' (Ctrl/⌘+' + key + ')'}
+      aria-label={label}
+      disabled={!current[command]}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => run(command)}
+    >
+      <Icon />
+      {!direct && label}
+    </button>
+  ))
   return (
     <div className="format-strip paper">
       <div className="format" role="group" aria-label="Text formatting">
@@ -100,6 +124,7 @@ export default function Formatting({ editor, pictures, link, setLink }) {
             e.target.value = ''
           }}
         />
+        {direct && historyButtons}
         <ActionMenu label="More formatting" icon={<ChevronDown />}>
           {more.map(([label, Icon, , command, attrs], i) => (
             <button
@@ -112,6 +137,7 @@ export default function Formatting({ editor, pictures, link, setLink }) {
               {label}
             </button>
           ))}
+          {!direct && historyButtons}
         </ActionMenu>
       </div>
     </div>

@@ -143,11 +143,16 @@
   width: 24px;
   height: 24px;
 }
-.format > button:nth-child(4) {
+.format
+  > :is(button:nth-child(4), .history-tool:not(.history-tool + .history-tool)) {
   margin-left: 8px;
   position: relative;
 }
-.format > button:nth-child(4)::before {
+.format
+  > :is(
+    button:nth-child(4),
+    .history-tool:not(.history-tool + .history-tool)
+  )::before {
   content: '';
   position: absolute;
   left: -5px;
@@ -156,6 +161,9 @@
 }
 .format [aria-pressed='true'] {
   background: var(--secondary);
+}
+.format .history-tool {
+  padding: 0;
 }
 .format button:disabled {
   opacity: 0.5;
@@ -358,7 +366,7 @@
     min-width: 0;
   }
   .format {
-    width: min(100%, 390px);
+    width: min(100%, 438px);
   }
   .manuscript footer {
     gap: 10px;
