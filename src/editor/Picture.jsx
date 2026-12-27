@@ -2,11 +2,23 @@ import { useEffect, useRef } from 'react'
 import { closeHistory } from '@tiptap/pm/history'
 import { Selection } from '@tiptap/pm/state'
 import { NodeViewWrapper } from '@tiptap/react'
-import { Trash2 } from 'lucide-react'
+import { AlignLeft, AlignCenter, AlignRight, Trash2 } from 'lucide-react'
 import { sampleNotes } from '../dashboard/sampleNotes'
 import LocalImage from '../components/common/LocalImage'
 import { IconButton } from '../components/ui/Actions'
 import './picture.css'
+
+const alignments = [
+  ['left', AlignLeft],
+  ['center', AlignCenter],
+  ['right', AlignRight],
+]
+const sizes = [
+  [25, 'Small'],
+  [50, 'Medium'],
+  [75, 'Large'],
+  [100, 'Full'],
+]
 
 export default function Picture({
   node,
@@ -15,10 +27,18 @@ export default function Picture({
   selected,
   getPos,
 }) {
-  const { src, alt, width, height } = node.attrs
+  const { src, alt, width, height, widthPercent, alignment } = node.attrs
   const sample = sampleNotes.find((n) => 'sample:' + n.id === src)
   const frame = useRef(null)
   const tools = useRef(null)
+  function change(attribute, value) {
+    const pos = getPos()
+    if (typeof pos !== 'number' || node.attrs[attribute] === value) return
+    // One attribute transaction per operation, independent of adjacent edits.
+    const tr = closeHistory(editor.state.tr)
+    editor.view.dispatch(tr.setNodeAttribute(pos, attribute, value))
+    editor.view.dispatch(closeHistory(editor.state.tr))
+  }
   function select() {
     const pos = getPos()
     if (typeof pos === 'number') editor.commands.setNodeSelection(pos)
@@ -69,6 +89,35 @@ export default function Picture({
           aria-label="Image controls"
           className="picture-tools paper elevated"
         >
+          {alignments.map(([side, Icon]) => (
+            <IconButton
+              key={side}
+              label={'Align ' + side}
+              aria-pressed={side === alignment}
+              onClick={() => change('alignment', side)}
+            >
+              <Icon />
+            </IconButton>
+          ))}
+          <select
+            aria-label="Image size"
+            title="Image size"
+            value={widthPercent ?? ''}
+            onChange={(e) =>
+              change('widthPercent', Number(e.target.value) || null)
+            }
+          >
+            <option value="">Reset</option>
+            {sizes.map(([value, label]) => (
+              <option key={label} value={value}>
+                {label}
+              </option>
+            ))}
+            {widthPercent &&
+              !sizes.some(([value]) => value === widthPercent) && (
+                <option value={widthPercent}>{widthPercent}%</option>
+              )}
+          </select>
           <IconButton
             label="Remove image"
             onClick={() => {
@@ -84,6 +133,15 @@ export default function Picture({
       <div
         ref={frame}
         className="picture-frame"
+        data-align={alignment}
+        style={{
+          width: widthPercent ? widthPercent + '%' : undefined,
+          maxWidth: sample
+            ? 'min(100%, 480px)'
+            : width > 0
+              ? 'min(100%, ' + Number(width) + 'px)'
+              : undefined,
+        }}
         role="group"
         aria-label="Edit image"
         tabIndex={0}

@@ -46,3 +46,22 @@
 .picture-tools [aria-label='Remove image'] {
   color: var(--danger);
 }
+.picture-frame[data-align='center'] {
+  margin-inline: auto;
+}
+.picture-frame[data-align='right'] {
+  margin-left: auto;
+}
+.picture-tools select {
+  min-width: 0;
+  height: 40px;
+  width: 82px;
+  font: inherit;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.picture-tools .button {
+  flex-shrink: 0;
+}

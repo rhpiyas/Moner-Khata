@@ -85,6 +85,21 @@ export function createRepository(samples, storage = () => localStorage) {
       try {
         const raw = db.getItem(key)
         const n = JSON.parse(raw, (key, value) => {
+          if (
+            value?.type === 'image' &&
+            value.attrs &&
+            typeof value.attrs === 'object'
+          ) {
+            const attrs = value.attrs
+            if (
+              !Number.isFinite(attrs.widthPercent) ||
+              attrs.widthPercent < 1 ||
+              attrs.widthPercent > 100
+            )
+              attrs.widthPercent = null
+            if (!['left', 'center', 'right'].includes(attrs.alignment))
+              attrs.alignment = 'left'
+          }
           if (key === 'marks' && Array.isArray(value))
             return value.map((mark) =>
               mark.type === 'link'

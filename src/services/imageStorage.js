@@ -73,6 +73,7 @@ export async function storeImage(file) {
     width,
     height,
     alt: '',
+    alignment: 'center',
   }
   try {
     await transact('readwrite', (store) => store.add(file, attrs.src))

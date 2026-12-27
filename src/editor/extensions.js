@@ -27,6 +27,14 @@ export const extensions = [
   TaskItem.configure({ nested: true }),
   Placeholder.configure({ placeholder: 'Start writing your thoughts...' }),
   Image.extend({
+    // Intrinsic pixel dimensions and the shared image key never change on resize.
+    addAttributes() {
+      return {
+        ...this.parent(),
+        widthPercent: { default: null },
+        alignment: { default: 'left' },
+      }
+    },
     // Only admit images through our validated blob store, never remote paste URLs.
     parseHTML: () => [],
     renderHTML: ({ node }) => [
