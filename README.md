@@ -2,7 +2,7 @@
 
 মনের কথা, মনের খাতায়।
 
-MonerKhata is a personal journal for writing in English and Bengali. Phase 2.5 refines the frontend-only authentication demo built on the Phase 1 design system. See the [review and browser checks](docs/phase-2.5-review.md) for the responsive layouts, artwork and test results. Start at /login or change the appearance at /design-system.
+MonerKhata is a personal journal for writing in English and Bengali. Phase 3 adds a [dashboard](docs/dashboard.md) with bilingual search, pinned notes, Favorites and Trash. Sign in at /login to open /notes. Change Paper, Dark or System appearance at /design-system.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ Open the URL printed by Vite. Use `demo@monerkhata.test` with `Demo1234` or try 
 | Script | Purpose |
 | --- | --- |
 | npm run dev | Run Vite with hot reload |
-| npm test | Run Node validation and mock service tests |
+| npm test | Run Node validation, mock service and notes tests |
 | npm run lint | Check JavaScript, JSX, Hooks and component exports |
 | npm run build | Build the static bundle in dist/ |
 | npm run preview | Serve the latest build locally |
@@ -36,6 +36,7 @@ React and JSX run on Vite. React Router handles navigation, Lucide React supplie
 | src/pages/auth/ and src/components/auth/ | Five screens, journal spread and shared controls |
 | src/services/, src/utils/ and src/constants/ | Authentication adapter, mock service, validation and limits |
 | src/styles/ | Reset, tokens, themes, typography, utilities and motion |
+| src/dashboard/ | Signed-in layout, sample notes, collection logic and controls |
 | src/routes/ | Route table |
 | src/pages/DesignSystem/ | Removable preview and examples |
 | docs/ | [Reference analysis](docs/design-reference.md), [design guide](docs/design-system.md) and [asset catalog](docs/assets.md) |
@@ -45,8 +46,6 @@ React and JSX run on Vite. React Router handles navigation, Lucide React supplie
 
 Authentication is currently a frontend-only simulation. No real accounts, passwords or verification emails are managed by a backend.
 
-The development server enables mock authentication. Production builds disable it. The /notes page only confirms sign-in and provides logout. Use sample data. The preview remains available for testing Paper, Dark and System preferences.
+The development server enables mock authentication. Production builds disable it. All notes use temporary in-memory mock data. Refreshing or signing out resets the samples. The browser remembers your Grid or List preference.
 
-The dashboard, editor, note storage, favorites, trash, profile and settings remain future work. A later backend phase can replace the auth service with Supabase Auth. No Supabase client, database or email service is installed. Remove or restrict the preview before public release.
-
-Planned writing and library routes are /notes, /notes/new, /notes/:noteId, /favorites and /trash. Personalization will use /profile and /settings. Alongside authService, the planned interfaces are noteService for editing, search, pins, favorites and trash, profileService for identity and preferences, and storageService for attachments. Rich text, images, auto-save, sharing and realtime updates remain future work.
+New Note and individual notes open previews until the Phase 4 rich text editor arrives. Phase 5 will add persistence. Profile and Settings are placeholders for Phase 6. Supabase integration comes later. Remove or restrict the design preview before public release.

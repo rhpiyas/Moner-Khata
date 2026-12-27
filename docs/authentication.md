@@ -1,4 +1,4 @@
-# Authentication · Phase 2.5
+# Authentication
 
 Authentication is currently a frontend-only simulation. No real accounts, passwords or verification emails are managed by a backend.
 
@@ -8,13 +8,13 @@ Run `npm run dev` and open the address Vite prints. Use sample data throughout. 
 
 | Route | Behavior |
 | --- | --- |
-| `/` | Opens Login for guests or the temporary landing for a restored demo session |
+| `/` | Opens Login for guests or All Notes for a restored demo session |
 | `/login` | Checks the demo login and opens `/notes` |
 | `/signup` | Validates name, email and matching passwords, then starts signup verification |
 | `/verify-email` | Requires an active signup or recovery challenge, otherwise returns to Login |
 | `/forgot-password` | Starts recovery verification for any syntactically valid email, with no account lookup |
 | `/reset-password` | Requires verified recovery. Otherwise resumes a pending recovery challenge or opens Forgot Password |
-| `/notes` | Shows a temporary signed-in message and Logout. Guests return to Login |
+| `/notes` | Opens the [dashboard](dashboard.md) with Log out in the account menu. Guests return to Login |
 | `/design-system` | Keeps the Phase 1 preview and appearance selector available |
 
 ### Sign up or recover access
@@ -29,7 +29,7 @@ A challenge lasts **five minutes**. Resend unlocks after **60 seconds**, invalid
 ## State and limitations
 
 - `monerkhata.mock.session` contains only an active flag. Login uses sessionStorage by default or localStorage with **Remember me**. Logout clears both flags and temporary flow state in the current tab. The theme preference is independent.
-- `monerkhata.mock.verification` in sessionStorage contains the masked address, purpose, demo code and timestamps. `monerkhata.mock.recovery` holds a reset deadline. Use the same tab and origin to continue a flow.
+- `monerkhata.mock.verification` in sessionStorage contains the masked address, purpose, optional signup name, demo code and timestamps. After signup verification, the tab retains the name in `monerkhata.mock.displayName` until logout. `monerkhata.mock.recovery` holds a reset deadline. Use the same tab and origin to continue a flow.
 - Browser storage must be available. The demo stores no submitted passwords, real tokens or credential database. Browser password managers are separate from the app.
 - All checks run on the client. Anyone can alter local storage or the clock. Route guards only control the demonstration and cannot protect data. The mock is enabled by the development entry in `src/services/authService.js`. Run `VITE_MOCK_AUTH=false npm run dev` to disable it. Production builds and `npm run preview` disable mock actions and the code helper.
 
