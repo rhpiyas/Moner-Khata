@@ -1,4 +1,5 @@
 .note {
+  container: card / inline-size;
   --pad: clamp(16px, 1.25vw, 22px);
   min-width: 0;
   overflow-wrap: anywhere;
@@ -28,6 +29,10 @@
   font-size: clamp(1.2rem, 1.65vw, 1.65rem);
   line-height: 1.4;
   align-self: center;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .note-open {
   display: grid;

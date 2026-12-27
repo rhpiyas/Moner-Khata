@@ -97,7 +97,9 @@ export default function NoteCard({ note, act }) {
   return (
     <article aria-label={title} className="note">
       <PaperCard
-        padding={pinned ? '28px var(--pad) var(--pad)' : 'var(--pad)'}
+        padding={pinned
+          ? 'var(--header-pad, 28px) var(--pad) var(--pad)'
+          : 'var(--header-pad, var(--pad)) var(--pad) var(--pad)'}
         ribbon={pinned}
       >
         {note.deletedAt ? (
