@@ -77,8 +77,26 @@
   text-underline-offset: 0.2em;
 }
 .login-options input {
+  appearance: none;
+  border: 1.5px solid var(--text);
+  border-radius: 0.2em;
   width: 1.1em;
   height: 1.1em;
+}
+.login-options input:checked::before {
+  content: '';
+  display: block;
+  width: 40%;
+  height: 70%;
+  margin: 5% auto;
+  border: solid var(--on-primary);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+@media (forced-colors: active) {
+  .login-options input {
+    appearance: auto;
+  }
 }
 .session {
   min-height: 100dvh;
@@ -147,5 +165,20 @@
 @media (min-width: 851px) {
   .forgot-form {
     padding-top: 6svh;
+  }
+}
+@media (max-width: 850px) {
+  .auth-form .primary {
+    min-height: 48px;
+  }
+  .signup-form {
+    gap: 6px;
+    font-size: 1rem;
+  }
+  .signup-form .primary {
+    margin-top: 6px;
+  }
+  .signup-form .entry {
+    --field-height: 46px;
   }
 }

@@ -19,7 +19,9 @@
   font-size: clamp(1.95rem, 3.52vw, 3.7rem);
 }
 .auth-journal {
-  width: min(98%, 78svh, 830px);
+  width: min(96%, 78svh, 830px);
+  position: relative;
+  left: 2%;
   aspect-ratio: 530/394;
 }
 .auth-cover p {
@@ -38,6 +40,10 @@
   right: 1.4vw;
   width: min(10vw, 15svh, 160px);
   pointer-events: none;
+}
+.auth-book:has(.signup-form, .auth-form [role='alert']) .auth-leaf {
+  width: min(6vw, 7svh);
+  bottom: 4px;
 }
 .auth-page {
   position: relative;
@@ -58,13 +64,17 @@
     box-shadow: none;
     border: none;
     padding: max(2.5svh, env(safe-area-inset-top)) var(--s4) 0;
-    gap: clamp(4px, 1.2svh, 14px);
+    gap: clamp(4px, 0.8svh, 10px);
   }
   .auth-cover .brand {
     font-size: clamp(1.32rem, 7.2vw, 2.3rem);
   }
   .auth-journal {
-    width: min(86%, 30svh, 340px);
+    width: min(86%, 28svh, 320px);
+    margin-bottom: -1.5svh;
+  }
+  .auth-book:has(.auth-back) .auth-journal {
+    width: min(70%, 22svh, 280px);
   }
   .auth-cover p {
     font-size: clamp(1.22rem, 6vw, 1.8rem);
