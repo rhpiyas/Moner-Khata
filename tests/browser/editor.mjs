@@ -177,3 +177,51 @@ test('touch focus and first checklist tap work on notes ending in non-text block
   await p.locator('footer .primary').tap()
   await p.locator('.note-open[href="/notes/weekly"] .check-mark svg').waitFor()
 })
+
+test('mobile timestamps leave each action hit target clear', async (t) => {
+  const { p, title } = await start(t, true)
+  await p.locator('.create-note').tap()
+  const buttons = p.locator('.editor-actions > button')
+  await buttons.first().waitFor()
+  const menu = p.locator('.editor-actions :popover-open')
+  for (const width of [320, 390]) {
+    await p.setViewportSize({ width, height: width === 320 ? 568 : 844 })
+    for (const text of ['', 'MK45QA', 'আমার মনের খাতার কিছু কথা '.repeat(3)]) {
+      if (text) await title.fill(text)
+      await p.evaluate(() => globalThis.scrollTo(0, 0))
+      const hits = await buttons.evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const { x, y, width, height } = node.getBoundingClientRect()
+          return (
+            width >= 40 &&
+            node.contains(
+              node.ownerDocument.elementFromPoint(
+                x + width / 2,
+                y + height / 2,
+              ),
+            )
+          )
+        }),
+      )
+      assert.deepEqual(hits, [true, true, true])
+      for (const i of [1, 0]) {
+        const action = buttons.nth(i)
+        for (const value of ['true', 'false']) {
+          await action.tap()
+          assert.equal(await action.getAttribute('aria-pressed'), value)
+        }
+      }
+      await buttons.last().tap()
+      await menu.waitFor()
+      const box = await menu.boundingBox()
+      assert.ok(box.x >= 0 && box.x + box.width <= width)
+      await p.touchscreen.tap(4, 4)
+      await menu.waitFor({ state: 'hidden' })
+      await buttons.last().tap()
+      await menu.waitFor()
+      await p.keyboard.press('Escape')
+      assert.ok(await buttons.last().evaluate((n) => n.matches(':focus')))
+      if (text) await p.waitForURL(/notes\/[\da-f-]{36}$/)
+    }
+  }
+})
