@@ -286,3 +286,161 @@
 .editor-actions .notice {
   font-size: 1rem;
 }
+.manuscript footer {
+  flex-wrap: wrap;
+}
+.manuscript footer .image-error {
+  width: 100%;
+}
+.byline textarea::placeholder {
+  color: var(--muted);
+}
+.byline textarea:focus-visible {
+  outline: none;
+  box-shadow: 0 1px var(--outline);
+}
+.manuscript [role='status'] {
+  transition: color var(--fast);
+}
+@media (min-width: 1024px) and (max-height: 820px) {
+  .byline {
+    margin-top: 14px;
+    padding-bottom: 7px;
+  }
+  .writing .tiptap {
+    --spacing: 36px;
+  }
+  .tiptap::after {
+    min-height: 88px;
+  }
+  .sprig {
+    width: 82px;
+    bottom: 4px;
+  }
+  .format-strip {
+    padding-block: 9px;
+  }
+}
+@media (max-width: 1023px) {
+  .manuscript {
+    min-height: calc(100dvh - 72px - max(6px, env(safe-area-inset-top)));
+    --title: clamp(1.7rem, 5vw, 2.4rem);
+  }
+  .byline {
+    margin-top: 15px;
+    gap: 4px 10px;
+  }
+  .editor-actions {
+    padding: 0;
+    gap: 0;
+  }
+  .editor-actions > button .lucide {
+    width: 22px;
+    height: 22px;
+  }
+  .writing .tiptap {
+    --spacing: 35px;
+    font-size: 1.17rem;
+    min-height: 200px;
+  }
+  .format > button .lucide {
+    width: 21px;
+    height: 21px;
+  }
+  .format > button {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .format {
+    width: min(100%, 390px);
+  }
+  .manuscript footer {
+    gap: 10px;
+    justify-content: space-between;
+  }
+  .manuscript footer .primary {
+    padding-inline: 24px;
+  }
+}
+@media (max-width: 600px) {
+  .byline {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-bottom: 6px;
+    margin-top: 8px;
+  }
+  .byline textarea {
+    grid-column: 2;
+  }
+  .byline em {
+    font-size: 1rem;
+    align-self: center;
+  }
+  .editor-actions {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .byline em {
+    grid-row: 2;
+    grid-column: 2;
+    padding-right: 124px;
+  }
+  .editor-actions > button {
+    width: 40px;
+  }
+  .format-strip {
+    padding-block: 8px;
+  }
+  .format > button {
+    min-height: 40px;
+  }
+  .format > button .lucide {
+    width: 19px;
+    height: 19px;
+  }
+  .writing .tiptap {
+    font-size: 1.125rem;
+    --spacing: 34px;
+  }
+  .tiptap::after {
+    min-height: 86px;
+  }
+  .sprig {
+    width: 76px;
+    bottom: 5px;
+  }
+  .manuscript footer {
+    font-size: 1rem;
+    gap: 6px;
+    padding-top: 8px;
+  }
+  .manuscript footer .button {
+    padding-inline: 14px;
+  }
+  .manuscript footer .primary {
+    padding-inline: 20px;
+  }
+}
+@media (max-width: 359px) {
+  .byline em {
+    font-size: 0.9rem;
+  }
+  .editor-actions > button {
+    width: 36px;
+  }
+  .byline em {
+    padding-right: 110px;
+  }
+  .manuscript footer .button {
+    padding-inline: 10px;
+  }
+}
+@media (max-height: 450px) {
+  .manuscript footer {
+    position: static;
+  }
+  .format-strip {
+    padding-block: 3px;
+  }
+}
