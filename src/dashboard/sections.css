@@ -31,6 +31,24 @@
 @container collection (325px < width <= 840px) {
   .grid .pinned > .note:last-child:nth-child(odd) {
     grid-column: 1 / -1;
+
+    & .panel {
+      min-height: 0;
+      --header-pad: 26px;
+    }
+    & .note-body p {
+      -webkit-line-clamp: 4;
+    }
+    & .note-open:has(.art) .note-body {
+      margin-right: 44%;
+    }
+    & .note-open .art {
+      grid-row: 2;
+      align-self: center;
+      justify-self: end;
+      width: 41%;
+      height: clamp(62px, 18cqi, 100px);
+    }
   }
 }
 @container collection (max-width:325px) {
