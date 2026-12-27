@@ -59,15 +59,26 @@ function Workspace() {
   const [repository] = useState(() => createRepository(sampleNotes))
   const notes = useSyncExternalStore(repository.subscribe, repository.read)
   const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    if (!repository.failed.size) return
+    const warn = (event) => {
+      if (!repository.failed.size) return
+      event.preventDefault()
+      event.returnValue = true
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [repository, notes])
   const main = useRef(null)
   const previous = useRef(null)
+  const [collections] = useState(() => new Map())
   useLayoutEffect(() => {
     const promoted =
       previous.current === '/notes/new' && pathname.startsWith('/notes/')
     previous.current = pathname
     if (promoted) return
     main.current.focus({ preventScroll: true })
-    window.scrollTo(0, 0)
+    window.scrollTo(0, collections.get(pathname)?.scroll ?? 0)
   }, [pathname])
   return (
     <div className="workspace">
@@ -77,7 +88,7 @@ function Workspace() {
       <MobileHeader />
       <main ref={main} tabIndex={-1}>
         {repository.warning && <p role="alert">{repository.warning}</p>}
-        <Outlet context={{ notes, repository }} />
+        <Outlet context={{ notes, repository, collections }} />
       </main>
     </div>
   )

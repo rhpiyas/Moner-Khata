@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useLayoutEffect } from 'react'
 import {
   useLocation,
   useOutletContext,
@@ -21,8 +21,15 @@ function initialMode() {
   }
 }
 export default function Library({ scope }) {
-  const { notes, repository } = useOutletContext()
-  const [query, setQuery] = useState('')
+  const { notes, repository, collections } = useOutletContext()
+  const path = '/' + scope
+  const [query, setQuery] = useState(() => collections.get(path)?.query ?? '')
+  useLayoutEffect(
+    () => () => {
+      collections.set(path, { query, scroll: window.scrollY })
+    },
+    [collections, path, query],
+  )
   const [mode, select] = useState(initialMode)
   const { state } = useLocation()
   const [notice, notify] = useState(() => {

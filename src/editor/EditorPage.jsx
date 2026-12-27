@@ -83,6 +83,31 @@ function Writing({ initial, creating, repository }) {
   const pictures = usePictures(editor)
   useLayoutEffect(() => draft.bind(), [draft])
   useEffect(() => {
+    // Sidebar navigation happens outside the editor route. Keep failed edits open.
+    function beforeLeave(event) {
+      if (
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return
+      if (
+        !event.target.closest(
+          '.workspace nav a, .mobile-bar a, .account-line .action-menu button, .mobile-bar > .action-menu button',
+        )
+      )
+        return
+      if (pictures.pending || !draft.flush()) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+    }
+    document.addEventListener('click', beforeLeave, true)
+    return () => document.removeEventListener('click', beforeLeave, true)
+  }, [draft, pictures.pending])
+  useEffect(() => {
     if (creating && status === 'Saved' && !leaving.current)
       navigate('/notes/' + note.id, { replace: true, state })
   }, [creating, navigate, note.id, state, status])
