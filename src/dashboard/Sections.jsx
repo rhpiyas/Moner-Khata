@@ -4,19 +4,19 @@ import NoteCard from './NoteCard'
 import { groupNotes } from './notes'
 import './sections.css'
 
-function Section({ notes, heading, act }) {
+function Section({ notes, heading, act, pinned = false }) {
   if (!notes.length) return null
   return (
     <section className="note-section">
       {heading && (
         <Divider>
           <h2>
-            {heading === 'Pinned' && <Pin fill="currentColor" />}
+            {pinned && <Pin fill="currentColor" />}
             {heading}
           </h2>
         </Divider>
       )}
-      <div className="note-set">
+      <div className={pinned ? 'note-set pinned' : 'note-set'}>
         {notes.map((note) => (
           <NoteCard key={note.id} note={note} act={act} />
         ))}
@@ -28,8 +28,8 @@ function Section({ notes, heading, act }) {
 export default function Sections({ scope, notes, act, mode }) {
   const { pinned, others } = groupNotes(scope, notes)
   return (
-    <div key={mode} className={'collections fade ' + mode}>
-      <Section notes={pinned} heading="Pinned" act={act} />
+    <div className={'collections fade ' + mode}>
+      <Section pinned notes={pinned} heading="Pinned" act={act} />
       <Section
         notes={others}
         heading={pinned.length ? 'Other notes' : null}
