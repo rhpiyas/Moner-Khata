@@ -8,7 +8,7 @@ export default function LocalImage(props) {
   )
 }
 
-function ImageAttempt({ id, alt = '', retry, ...props }) {
+function ImageAttempt({ id, alt = '', retry, reportMissing, ...props }) {
   const [src, setSrc] = useState()
   useEffect(() => {
     let active = true,
@@ -27,8 +27,13 @@ function ImageAttempt({ id, alt = '', retry, ...props }) {
       if (url) URL.revokeObjectURL(url)
     }
   }, [id])
+  useEffect(() => {
+    if (!reportMissing || src !== null) return
+    reportMissing((count) => count + 1)
+    return () => reportMissing((count) => count - 1)
+  }, [src, reportMissing])
   if (src === null)
-    return props.className ? (
+    return !reportMissing ? (
       <span className="muted art">Image unavailable</span>
     ) : (
       <button

@@ -18,7 +18,7 @@ import { ArrowLeft, CloudCheck, CloudOff } from 'lucide-react'
 import { BookmarkRibbon } from '../components/layout/Paper'
 import { Button } from '../components/ui/Actions'
 import sprig from '../assets/illustrations/editor-sprig.svg'
-import { usePictures } from './usePictures'
+import { ImageFailures, usePictures } from './usePictures'
 import NoteActions from './NoteActions'
 import Formatting from './Formatting'
 import { extensions, checkDocument, cleanPaste } from './extensions'
@@ -146,7 +146,9 @@ function Writing({ initial, creating, repository }) {
     ? 'Storing image…'
     : pictures.error
       ? 'Image not added'
-      : null
+      : pictures.missing
+        ? 'Image unavailable'
+        : null
   return (
     <section
       className="manuscript fade"
@@ -211,7 +213,9 @@ function Writing({ initial, creating, repository }) {
             editor.view.dispatch(closeHistory(editor.state.tr))
         }}
       >
-        <EditorContent editor={editor} className="writing" />
+        <ImageFailures.Provider value={pictures.setMissing}>
+          <EditorContent editor={editor} className="writing" />
+        </ImageFailures.Provider>
         <img className="art sprig" aria-hidden="true" alt="" src={sprig} />
       </div>
       <footer className="paper">
@@ -228,7 +232,11 @@ function Writing({ initial, creating, repository }) {
               : undefined
           }
         >
-          {failed || pictures.error ? <CloudOff /> : <CloudCheck />}
+          {failed || pictures.error || pictures.missing ? (
+            <CloudOff />
+          ) : (
+            <CloudCheck />
+          )}
           {failed ? status : (imageStatus ?? status)}
         </em>
         {pictures.retry && (

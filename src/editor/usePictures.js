@@ -1,7 +1,10 @@
-import { useRef, useEffect, useState } from 'react'
+import { createContext, useRef, useEffect, useState } from 'react'
 import { discardImage, storeImage } from '../services/imageStorage'
 
+export const ImageFailures = createContext(null)
+
 export function usePictures(editor, repository) {
+  const [missing, setMissing] = useState(0)
   const [uploads] = useState(() => new Set())
   useEffect(
     () => () => {
@@ -69,6 +72,8 @@ export function usePictures(editor, repository) {
     insert(Array.from(event.clipboardData.files))
   }
   return {
+    missing,
+    setMissing,
     insert,
     paste,
     pending,

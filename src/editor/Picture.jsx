@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { ImageFailures } from './usePictures'
+import { useContext, useEffect, useRef } from 'react'
 import AlternativeText from './AlternativeText'
 import ResizeHandle from './ResizeHandle'
 import { closeHistory } from '@tiptap/pm/history'
@@ -30,6 +31,7 @@ export default function Picture({
   getPos,
 }) {
   const { src, alt, width, height, widthPercent, alignment } = node.attrs
+  const reportMissing = useContext(ImageFailures)
   const sample = sampleNotes.find((n) => 'sample:' + n.id === src)
   const frame = useRef(null)
   const tools = useRef(null)
@@ -151,8 +153,11 @@ export default function Picture({
         role="group"
         aria-label="Edit image"
         tabIndex={0}
-        onClick={select}
+        onClick={(event) => {
+          if (!event.target.closest('button')) select()
+        }}
         onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
             select()
@@ -167,6 +172,7 @@ export default function Picture({
         ) : (
           <LocalImage
             key={src}
+            reportMissing={reportMissing}
             id={src}
             alt={alt}
             width={Number(width) || undefined}
