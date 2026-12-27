@@ -365,12 +365,14 @@
 }
 @media (max-width: 600px) {
   .byline {
-    grid-template-columns: auto minmax(0, 1fr);
+    /* Separate tracks keep even wrapped metadata out of the touch targets. */
+    grid-template-columns: auto minmax(0, 1fr) max-content;
     padding-bottom: 6px;
     margin-top: 8px;
   }
   .byline textarea {
-    grid-column: 2;
+    grid-column: 2 / -1;
+    min-width: 0;
   }
   .byline em {
     font-size: 1rem;
@@ -378,16 +380,16 @@
   }
   .editor-actions {
     grid-row: 2;
-    grid-column: 2;
-    justify-self: end;
+    grid-column: 3;
   }
   .byline em {
     grid-row: 2;
     grid-column: 2;
-    padding-right: 124px;
+    overflow-wrap: anywhere;
   }
   .editor-actions > button {
     width: 40px;
+    min-height: 44px;
   }
   .format-strip {
     padding-block: 8px;
@@ -425,12 +427,6 @@
 @media (max-width: 359px) {
   .byline em {
     font-size: 0.9rem;
-  }
-  .editor-actions > button {
-    width: 36px;
-  }
-  .byline em {
-    padding-right: 110px;
   }
   .manuscript footer .button {
     padding-inline: 10px;
