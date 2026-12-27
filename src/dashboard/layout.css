@@ -1,0 +1,72 @@
+.workspace main {
+  width: 100%;
+  max-width: 1400px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: var(--s6) clamp(16px, 2.2vw, 44px) 110px;
+}
+.workspace main:focus {
+  outline: none;
+}
+.workspace aside {
+  display: none;
+}
+.mobile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(10px, env(safe-area-inset-top)) 12px 10px;
+}
+.mobile-bar > a {
+  text-decoration: none;
+}
+.mobile-bar .brand {
+  font-size: clamp(1.15rem, 5.6vw, 1.6rem);
+}
+.drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(92vw, 330px);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: var(--sidebar-bg);
+  color: var(--text);
+}
+.drawer[open] {
+  animation: drawer-in var(--normal) var(--ease);
+}
+.drawer::backdrop {
+  background: var(--veil);
+}
+.drawer > .icon-button {
+  position: absolute;
+  right: 0;
+  top: env(safe-area-inset-top);
+  z-index: 1;
+}
+.drawer .journal-nav {
+  padding-top: max(42px, env(safe-area-inset-top));
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@media (min-width: 1024px) {
+  .workspace {
+    display: grid;
+    grid-template-columns: var(--sidebar) minmax(0, 1fr);
+  }
+  .workspace aside {
+    display: block;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+  .mobile-bar {
+    display: none;
+  }
+}

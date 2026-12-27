@@ -1,0 +1,76 @@
+import { useState, useRef, useLayoutEffect } from 'react'
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Menu, X } from 'lucide-react'
+import Sidebar, { ProfileMenu } from './Sidebar'
+import BrandLogo from '../components/common/BrandLogo'
+import { IconButton } from '../components/ui/Actions'
+import { authService } from '../services/authService'
+import { sampleNotes } from './sampleNotes'
+import './layout.css'
+
+function MobileHeader() {
+  const drawer = useRef(null)
+  useLayoutEffect(() => {
+    const dialog = drawer.current
+    const desktop = matchMedia('(min-width: 1024px)')
+    const close = () => dialog.close()
+    desktop.addEventListener('change', close)
+    return () => desktop.removeEventListener('change', close)
+  }, [])
+  return (
+    <header className="mobile-bar paper">
+      <IconButton
+        label="Open navigation"
+        aria-haspopup="dialog"
+        onClick={() => drawer.current.showModal()}
+      >
+        <Menu />
+      </IconButton>
+      <Link to="/notes">
+        <BrandLogo variant="compact" />
+      </Link>
+      <ProfileMenu compact />
+      <dialog
+        className="drawer"
+        ref={drawer}
+        aria-label="Navigation"
+        onClick={(e) => {
+          if (e.target === drawer.current || e.target.closest('a'))
+            drawer.current.close()
+        }}
+      >
+        <IconButton
+          label="Close navigation"
+          onClick={() => drawer.current.close()}
+        >
+          <X />
+        </IconButton>
+        <Sidebar />
+      </dialog>
+    </header>
+  )
+}
+export default function AppLayout() {
+  if (!authService?.getSession()) return <Navigate to="/login" replace />
+  return <Workspace />
+}
+function Workspace() {
+  const [notes, setNotes] = useState(sampleNotes)
+  const { pathname } = useLocation()
+  const main = useRef(null)
+  useLayoutEffect(() => {
+    main.current.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return (
+    <div className="workspace">
+      <aside>
+        <Sidebar />
+      </aside>
+      <MobileHeader />
+      <main ref={main} tabIndex={-1}>
+        <Outlet context={{ notes, setNotes }} />
+      </main>
+    </div>
+  )
+}
