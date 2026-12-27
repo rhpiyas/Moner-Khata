@@ -1,6 +1,14 @@
 import { Link } from 'react-router-dom'
 import { checklistText } from './notes'
-import { Check, Star, Pin, PinOff, Trash2, BookOpen, RotateCcw } from 'lucide-react'
+import {
+  Check,
+  Star,
+  Pin,
+  PinOff,
+  Trash2,
+  BookOpen,
+  RotateCcw,
+} from 'lucide-react'
 import { PaperCard } from '../components/layout/Paper'
 import { DecorativeIllustration } from '../components/common/Artwork'
 import { IconButton, Button } from '../components/ui/Actions'
@@ -13,21 +21,33 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
 })
 
+const previewLimit = 3
+
 function ChecklistPreview({ items }) {
+  const remaining = items.length - previewLimit
   return (
-    <ul className="checklist" role="list">
-      {items.map((item, index) => (
-        <li key={item.id ?? index}>
-          <span className="check-mark" aria-hidden="true">
-            {item.checked && <Check strokeWidth={3} />}
-          </span>
-          <span>
-            <span className="sr-only">{item.checked ? 'Completed' : 'Pending'} </span>
-            {checklistText(item)}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="checklist" role="list">
+        {items.slice(0, previewLimit).map((item, index) => (
+          <li key={item.id ?? index}>
+            <span className="check-mark" aria-hidden="true">
+              {item.checked && <Check strokeWidth={3} />}
+            </span>
+            <span>
+              <span className="sr-only">
+                {item.checked ? 'Completed' : 'Pending'}{' '}
+              </span>
+              {checklistText(item)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {remaining > 0 && (
+        <span className="muted">
+          +{remaining} more {remaining === 1 ? 'item' : 'items'}
+        </span>
+      )}
+    </>
   )
 }
 
@@ -97,9 +117,11 @@ export default function NoteCard({ note, act }) {
   return (
     <article aria-label={title} className="note">
       <PaperCard
-        padding={pinned
-          ? 'var(--header-pad, 28px) var(--pad) var(--pad)'
-          : 'var(--header-pad, var(--pad)) var(--pad) var(--pad)'}
+        padding={
+          pinned
+            ? 'var(--header-pad, 28px) var(--pad) var(--pad)'
+            : 'var(--header-pad, var(--pad)) var(--pad) var(--pad)'
+        }
         ribbon={pinned}
       >
         {note.deletedAt ? (

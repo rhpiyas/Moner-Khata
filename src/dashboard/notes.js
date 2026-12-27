@@ -17,9 +17,11 @@ export function selectNotes(notes, scope, query = '') {
         return false
       return (
         !term ||
-        [note.title || 'Untitled note', note.content, ...note.checklist.map(checklistText)].some(
-          (value) => normalize(value).includes(term),
-        )
+        [
+          note.title || 'Untitled note',
+          note.content,
+          ...note.checklist.map(checklistText),
+        ].some((value) => normalize(value).includes(term))
       )
     })
     .sort((a, b) => b[date].localeCompare(a[date]))

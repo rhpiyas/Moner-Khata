@@ -18,7 +18,9 @@ export default function Placeholder({ title }) {
               (note ? note.title || 'Untitled note' : 'Note unavailable')}
           </h1>
           {note && (
-            <p lang={note.lang}>{note.content || note.checklist.map(checklistText).join(' · ')}</p>
+            <p lang={note.lang}>
+              {note.content || note.checklist.map(checklistText).join(' · ')}
+            </p>
           )}
           <p className="muted">
             {noteId || title === 'New Note'
