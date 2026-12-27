@@ -1,5 +1,9 @@
 import { useState, useEffect } from 'react'
-import { useOutletContext, useSearchParams } from 'react-router-dom'
+import {
+  useLocation,
+  useOutletContext,
+  useSearchParams,
+} from 'react-router-dom'
 import Toolbar from './Toolbar'
 import Sections from './Sections'
 import CollectionState from './CollectionState'
@@ -20,7 +24,11 @@ export default function Library({ scope }) {
   const { notes, repository } = useOutletContext()
   const [query, setQuery] = useState('')
   const [mode, select] = useState(initialMode)
-  const [notice, notify] = useState(null)
+  const { state } = useLocation()
+  const [notice, notify] = useState(() => {
+    const undo = notes.find((n) => n.id === state?.undo && n.deletedAt)
+    return undo ? { message: 'Note moved to trash', undo } : null
+  })
   const [params] = useSearchParams()
   const preview = import.meta.env.DEV && params.has('skeleton')
   const results = selectNotes(notes, scope, query)
@@ -49,7 +57,8 @@ export default function Library({ scope }) {
       restore: 'Note restored',
     }
     const time = new Date().toISOString()
-    repository.save(changeNote([note], note.id, action, time)[0])
+    if (!repository.save(changeNote([note], note.id, action, time)[0]))
+      return notify({ message: 'Could not save on this device' })
     notify({
       message: messages[action],
       undo: action === 'trash' ? note : null,

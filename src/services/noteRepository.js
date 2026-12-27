@@ -128,6 +128,7 @@ export function createRepository(samples, storage = () => localStorage) {
         revisions.set(id, raw)
         failed.delete(id)
       } catch {
+        if (deletedAt && !records.get(id)?.deletedAt) return false
         failed.add(id)
       }
       records.set(id, n)

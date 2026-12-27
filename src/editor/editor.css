@@ -267,3 +267,22 @@
   background: none;
   text-align: left;
 }
+.editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+}
+.editor-actions > button .lucide {
+  width: 26px;
+  height: 26px;
+  transition:
+    fill var(--fast),
+    transform var(--fast);
+}
+.editor-actions [aria-pressed='true'] .lucide-pin {
+  transform: rotate(35deg);
+}
+.editor-actions .notice {
+  font-size: 1rem;
+}

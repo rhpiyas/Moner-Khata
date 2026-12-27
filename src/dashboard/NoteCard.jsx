@@ -1,5 +1,5 @@
 import LocalImage from '../components/common/LocalImage'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { checklistText } from './notes'
 import {
   Check,
@@ -53,6 +53,7 @@ function ChecklistPreview({ items }) {
 }
 
 function Actions({ note, act }) {
+  const { pathname } = useLocation()
   const label = note.isFavorite ? 'Remove from favorites' : 'Add to favorites'
   return (
     <div className="note-actions">
@@ -64,7 +65,7 @@ function Actions({ note, act }) {
         <Star fill={note.isFavorite ? 'var(--star)' : 'none'} />
       </IconButton>
       <ActionMenu label="Open note actions">
-        <Link to={'/notes/' + note.id}>
+        <Link state={{ from: pathname }} to={'/notes/' + note.id}>
           <BookOpen />
           Open note
         </Link>
@@ -95,6 +96,7 @@ function Actions({ note, act }) {
 }
 
 export default function NoteCard({ note, act }) {
+  const { pathname } = useLocation()
   const date = note.deletedAt || note.updatedAt
   const title = note.title.trim() || 'Untitled note'
   const pinned = !note.deletedAt && note.isPinned
@@ -145,6 +147,7 @@ export default function NoteCard({ note, act }) {
             <Link
               className="note-open"
               aria-label={title}
+              state={{ from: pathname }}
               to={'/notes/' + note.id}
               draggable={false}
               onClick={(event) => {

@@ -19,6 +19,7 @@ import { Button } from '../components/ui/Actions'
 import { DecorativeIllustration } from '../components/common/Artwork'
 import sprig from '../assets/illustrations/decorative-leaf.svg'
 import { usePictures } from './usePictures'
+import NoteActions from './NoteActions'
 import Formatting from './Formatting'
 import { extensions } from './extensions'
 import { blankNote } from './document'
@@ -95,12 +96,14 @@ function Writing({ initial, creating, repository }) {
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
   }, [note.title])
-  function done() {
-    if (pictures.pending || leaving.current || !draft.flush()) return
+  function leave(path, undo) {
+    if (leaving.current) return
     leaving.current = true
-    navigate(state?.from === '/favorites' ? '/favorites' : '/notes', {
-      replace: true,
-    })
+    const from = state?.from === '/favorites' ? '/favorites' : '/notes'
+    navigate(path || from, { replace: true, state: path ? { from } : { undo } })
+  }
+  function done() {
+    if (!pictures.pending && draft.flush()) leave()
   }
   const failed = status === 'Save failed'
   return (
@@ -142,6 +145,10 @@ function Writing({ initial, creating, repository }) {
               editor?.commands.focus('start')
             }
           }}
+        />
+        <NoteActions
+          {...{ draft, note, repository, leave }}
+          pending={pictures.pending}
         />
         <em>
           {creating

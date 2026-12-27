@@ -84,6 +84,7 @@ export default function Toolbar({
         {scope !== 'trash' && (
           <Link
             ref={create}
+            state={{ from: '/' + scope }}
             to="/notes/new"
             className="button primary create-note"
             aria-label="Create new note"
