@@ -1,20 +1,37 @@
+.verification {
+  --otp-gap: clamp(14px, 3svh, 32px);
+  gap: var(--otp-gap);
+}
+.verification header strong {
+  font-weight: 600;
+}
+.otp-entry {
+  display: grid;
+  gap: var(--s1);
+  grid-template-rows: auto minmax(calc(var(--auth-hint) * 1.25), auto);
+  margin-bottom: calc(8px - var(--otp-gap));
+}
 .otp-slots {
   display: grid;
   grid-template-columns: repeat(var(--digits), minmax(0, 1fr));
-  gap: clamp(6px, 1.36vw, 20px);
+  gap: clamp(6px, 1.2vw, 18px);
 }
 .otp-slots input {
   width: 100%;
-  min-height: 44px;
   aspect-ratio: 1;
+  min-height: 44px;
+  max-height: 4.75rem;
+  padding: 0;
   text-align: center;
+  font-size: clamp(1.5rem, 2.4vw, 2.125rem);
+  font-variant-numeric: tabular-nums;
   border: 1px solid var(--outline);
-  border-radius: 0.32em;
-  font-size: 1.6em;
+  border-radius: var(--radius);
   background: color-mix(in srgb, var(--card) 40%, transparent);
   transition:
     background-color var(--fast),
-    border-color var(--fast);
+    border-color var(--fast),
+    box-shadow var(--fast);
 }
 .otp-slots input[value]:not([value='']) {
   background: color-mix(in srgb, var(--secondary) 32%, transparent);
@@ -25,14 +42,22 @@
 .otp-slots input:focus {
   outline: 2px solid var(--primary);
   outline-offset: 0;
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
-.verification {
-  gap: clamp(18px, 3.4svh, 42px);
+.otp-expiry,
+.verification .resend {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--auth-secondary);
+}
+.otp-expiry {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
 }
 .verification .resend {
   justify-self: center;
   color: var(--primary);
-  margin-top: -0.6em;
+  margin-top: calc(var(--otp-gap) / -2);
 }
 .verification .resend:disabled {
   color: var(--muted);
@@ -42,15 +67,19 @@
 .demo-code {
   color: var(--muted);
   width: fit-content;
+  max-width: 100%;
   margin: var(--s2) auto 0;
   padding-inline: var(--s3);
   border-top: 1px dashed var(--border);
   text-align: center;
+  font-size: var(--auth-hint);
 }
 .demo-code summary {
   cursor: pointer;
-  padding: var(--s2);
+  align-content: center;
+  min-height: 44px;
 }
 .demo-code strong {
   user-select: all;
+  font-size: var(--auth-secondary);
 }

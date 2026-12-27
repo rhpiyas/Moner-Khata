@@ -44,7 +44,7 @@ export default function OTPInput({
   }
 
   return (
-    <div>
+    <div className="otp-entry">
       <div
         className="otp-slots"
         role="group"
@@ -58,6 +58,7 @@ export default function OTPInput({
             value={digit}
             type="text"
             inputMode="numeric"
+            pattern="[0-9]*"
             autoComplete={index === 0 ? 'one-time-code' : 'off'}
             aria-label={`Digit ${index + 1} of ${OTP_LENGTH}`}
             aria-invalid={!!error}

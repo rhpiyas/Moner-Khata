@@ -92,8 +92,8 @@ function Verification({ initial }) {
             expires ? error : 'This code has expired. Please request a new one.'
           }
         />
-        <p className="row">
-          <Clock /> Code expires in {format(expires)}
+        <p className="otp-expiry">
+          <Clock aria-hidden="true" /> Code expires in {format(expires)}
         </p>
         <Button
           type="submit"
