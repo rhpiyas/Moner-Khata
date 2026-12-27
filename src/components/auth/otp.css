@@ -1,0 +1,28 @@
+.otp-slots {
+  display: grid;
+  grid-template-columns: repeat(var(--digits), minmax(0, 1fr));
+  gap: clamp(6px, 1.36vw, 20px);
+}
+.otp-slots input {
+  width: 100%;
+  min-height: 44px;
+  aspect-ratio: 1;
+  text-align: center;
+  border: 1px solid var(--outline);
+  border-radius: 0.32em;
+  font-size: 1.6em;
+  background: color-mix(in srgb, var(--card) 40%, transparent);
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
+}
+.otp-slots input[value]:not([value='']) {
+  background: color-mix(in srgb, var(--secondary) 32%, transparent);
+}
+.otp-slots input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.otp-slots input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 0;
+}
