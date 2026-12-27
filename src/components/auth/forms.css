@@ -141,3 +141,11 @@
     margin-bottom: var(--s3);
   }
 }
+.forgot-form {
+  gap: clamp(24px, 5.4svh, 60px);
+}
+@media (min-width: 851px) {
+  .forgot-form {
+    padding-top: 6svh;
+  }
+}
