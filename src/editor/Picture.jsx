@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import ResizeHandle from './ResizeHandle'
 import { closeHistory } from '@tiptap/pm/history'
 import { Selection } from '@tiptap/pm/state'
 import { NodeViewWrapper } from '@tiptap/react'
@@ -56,7 +57,8 @@ export default function Picture({
       if (
         escape
           ? event.key !== 'Escape' || event.target.closest('dialog')
-          : parent.contains(event.target)
+          : parent.contains(event.target) ||
+            event.target.closest('.history-tool')
       )
         return
       const pos = getPos()
@@ -72,10 +74,10 @@ export default function Picture({
       )
       if (escape) frame.current?.focus({ preventScroll: true })
     }
-    document.addEventListener('pointerdown', dismiss, true)
+    document.addEventListener('click', dismiss, true)
     document.addEventListener('keydown', dismiss, true)
     return () => {
-      document.removeEventListener('pointerdown', dismiss, true)
+      document.removeEventListener('click', dismiss, true)
       document.removeEventListener('keydown', dismiss, true)
     }
   }, [selected, editor, getPos, node.nodeSize])
@@ -166,6 +168,9 @@ export default function Picture({
             width={Number(width) || undefined}
             height={Number(height) || undefined}
           />
+        )}
+        {selected && (
+          <ResizeHandle alignment={alignment} commit={change} />
         )}
       </div>
     </NodeViewWrapper>

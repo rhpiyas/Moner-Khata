@@ -65,3 +65,33 @@
 .picture-tools .button {
   flex-shrink: 0;
 }
+
+.resize-corner {
+  position: absolute;
+  right: -11px;
+  bottom: -11px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.resize-corner::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--primary);
+  background: var(--card);
+  border-radius: 3px;
+}
+[data-align='right'] .resize-corner {
+  right: auto;
+  left: -11px;
+  cursor: nesw-resize;
+}
+@media (max-width: 700px) {
+  .resize-corner {
+    display: none;
+  }
+}
