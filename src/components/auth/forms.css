@@ -103,3 +103,15 @@
     gap: 6px;
   }
 }
+.signup-form {
+  --field-height: clamp(46px, 5.9svh, 62px);
+  gap: clamp(8px, 1.25svh, 18px);
+  font-size: clamp(1.05rem, 1.85vw, 1.65rem);
+}
+.signup-form .field {
+  gap: 2px;
+}
+.signup-form .primary {
+  margin-top: var(--s3);
+  min-height: clamp(48px, 7svh, 72px);
+}

@@ -40,6 +40,8 @@ export function TextArea(props) {
 }
 export function PasswordInput(props) {
   const [visible, show] = useState(false)
+  const name =
+    typeof props.label === 'string' ? props.label.toLowerCase() : 'password'
   return (
     <TextInput
       {...props}
@@ -47,7 +49,7 @@ export function PasswordInput(props) {
       trailing={
         <IconButton
           disabled={props.disabled}
-          label={visible ? 'Hide password' : 'Show password'}
+          label={(visible ? 'Hide ' : 'Show ') + name}
           onClick={() => show(!visible)}
         >
           {visible ? <EyeOff /> : <Eye />}

@@ -1,6 +1,7 @@
 import { Link, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import AuthLayout from '../components/auth/AuthLayout'
 import LoginPage from '../pages/auth/LoginPage'
+import SignupPage from '../pages/auth/SignupPage'
 import NotesLanding from '../pages/NotesLanding'
 import { authService } from '../services/authService'
 import Preview from '../pages/DesignSystem/Preview'
@@ -23,6 +24,7 @@ export default function AppRoutes() {
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route element={<AuthLayout />}>
           <Route path="login" element={<LoginPage />} />
+          <Route path="signup" element={<SignupPage />} />
         </Route>
       </Route>
       <Route path="/design-system" element={<Preview />} />
