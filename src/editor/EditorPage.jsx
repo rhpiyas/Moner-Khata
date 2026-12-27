@@ -18,6 +18,7 @@ import { BookmarkRibbon } from '../components/layout/Paper'
 import { Button } from '../components/ui/Actions'
 import { DecorativeIllustration } from '../components/common/Artwork'
 import sprig from '../assets/illustrations/decorative-leaf.svg'
+import { usePictures } from './usePictures'
 import Formatting from './Formatting'
 import { extensions } from './extensions'
 import { blankNote } from './document'
@@ -52,11 +53,23 @@ function Writing({ initial, creating, repository }) {
   const { state } = useLocation()
   const title = useRef(null)
   const leaving = useRef(false)
+  const [link, setLink] = useState(false)
   const editor = useEditor({
     extensions,
     content: initial.doc,
     shouldRerenderOnTransaction: false,
     editorProps: {
+      handleKeyDown(view, event) {
+        if (
+          !event.isComposing &&
+          (event.ctrlKey || event.metaKey) &&
+          event.key.toLowerCase() === 'k'
+        ) {
+          setLink(true)
+          return true
+        }
+        return false
+      },
       attributes: {
         role: 'textbox',
         'aria-label': 'Note body',
@@ -66,6 +79,7 @@ function Writing({ initial, creating, repository }) {
     },
     onUpdate: ({ editor }) => draft.change({}, editor.state.doc),
   })
+  const pictures = usePictures(editor)
   useLayoutEffect(() => draft.bind(), [draft])
   useEffect(() => {
     if (creating && status === 'Saved' && !leaving.current)
@@ -82,7 +96,7 @@ function Writing({ initial, creating, repository }) {
     return () => window.removeEventListener('resize', fit)
   }, [note.title])
   function done() {
-    if (leaving.current || !draft.flush()) return
+    if (pictures.pending || leaving.current || !draft.flush()) return
     leaving.current = true
     navigate(state?.from === '/favorites' ? '/favorites' : '/notes', {
       replace: true,
@@ -92,6 +106,7 @@ function Writing({ initial, creating, repository }) {
   return (
     <section
       className="manuscript fade"
+      onPasteCapture={pictures.paste}
       onKeyDown={(e) => {
         if (
           (e.ctrlKey || e.metaKey) &&
@@ -139,25 +154,32 @@ function Writing({ initial, creating, repository }) {
               })}
         </em>
       </header>
-      {editor && <Formatting editor={editor} />}
+      {editor && <Formatting {...{ editor, pictures, link, setLink }} />}
       <div className="sheet">
         <EditorContent editor={editor} className="writing" />
         <DecorativeIllustration className="sprig" src={sprig} />
       </div>
       <footer className="paper">
+        {pictures.error && (
+          <button className="image-error" role="alert" onClick={pictures.clear}>
+            {pictures.error} ×
+          </button>
+        )}
         <em
           role="status"
           title={status === 'Saved' ? 'Saved on this device' : undefined}
         >
           {failed ? <CloudOff /> : <CloudCheck />}
-          {status}
+          {pictures.pending ? 'Storing image…' : status}
         </em>
         {failed && (
           <Button variant="outline" onClick={draft.flush}>
             Retry
           </Button>
         )}
-        <Button onClick={done}>Done</Button>
+        <Button disabled={pictures.pending} onClick={done}>
+          Done
+        </Button>
       </footer>
     </section>
   )

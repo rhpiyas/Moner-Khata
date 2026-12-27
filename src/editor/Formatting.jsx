@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useRef } from 'react'
 import LinkDialog from './LinkDialog'
 import { useEditorState } from '@tiptap/react'
 import {
+  ImagePlus,
   Link2,
   Bold,
   Italic,
@@ -37,23 +38,8 @@ const more = [
   ['Clear formatting', RemoveFormatting, null, 'clearNodes'],
 ]
 
-export default function Formatting({ editor }) {
-  const [link, setLink] = useState(false)
-  useEffect(() => {
-    const dom = editor.view.dom
-    function shortcut(event) {
-      if (
-        event.isComposing ||
-        !(event.ctrlKey || event.metaKey) ||
-        event.key.toLowerCase() !== 'k'
-      )
-        return
-      event.preventDefault()
-      setLink(true)
-    }
-    dom.addEventListener('keydown', shortcut, true)
-    return () => dom.removeEventListener('keydown', shortcut, true)
-  }, [editor])
+export default function Formatting({ editor, pictures, link, setLink }) {
+  const picker = useRef(null)
   const current = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -95,6 +81,25 @@ export default function Formatting({ editor }) {
           <Link2 />
         </IconButton>
         {link && <LinkDialog editor={editor} close={() => setLink(false)} />}
+        <IconButton
+          label="Insert image"
+          disabled={pictures.pending}
+          onClick={() => picker.current.click()}
+        >
+          <ImagePlus />
+        </IconButton>
+        <input
+          hidden
+          ref={picker}
+          type="file"
+          multiple
+          accept="image/jpeg,image/png,image/webp"
+          aria-label="Choose images"
+          onChange={(e) => {
+            pictures.insert(Array.from(e.target.files))
+            e.target.value = ''
+          }}
+        />
         <ActionMenu label="More formatting" icon={<ChevronDown />}>
           {more.map(([label, Icon, , command, attrs], i) => (
             <button

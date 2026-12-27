@@ -28,6 +28,11 @@ export const extensions = [
   Image.extend({
     // Only admit images through our validated blob store, never remote paste URLs.
     parseHTML: () => [],
+    renderHTML: ({ node }) => [
+      'span',
+      { 'data-picture': node.attrs.src },
+      'Image',
+    ],
     addInputRules: () => [],
     addNodeView: () => ReactNodeViewRenderer(Picture),
   }),

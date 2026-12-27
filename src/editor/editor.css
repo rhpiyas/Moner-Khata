@@ -261,3 +261,9 @@
 .link-form [role='alert'] {
   color: var(--danger);
 }
+.image-error {
+  color: var(--danger);
+  border: none;
+  background: none;
+  text-align: left;
+}
