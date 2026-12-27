@@ -60,7 +60,7 @@
   min-height: 0;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 4px 16px;
+  gap: 6px 16px;
 }
 .list .note-body {
   grid-column: 1;
