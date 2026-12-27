@@ -85,7 +85,8 @@ function Writing({ initial, creating, repository }) {
         'aria-label': 'Note body',
         'aria-multiline': 'true',
       },
-      scrollMargin: { top: 85, bottom: 100, left: 0, right: 0 },
+      scrollThreshold: { top: 88, bottom: 88, left: 0, right: 0 },
+      scrollMargin: { top: 96, bottom: 104, left: 0, right: 0 },
     },
     onUpdate: ({ editor }) => draft.change({}, editor.state.doc),
   })

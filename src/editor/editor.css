@@ -114,6 +114,14 @@
 .picture .art {
   width: min(480px, 100%);
 }
+html:has(.manuscript) {
+  scroll-padding-block: 94px calc(88px + env(safe-area-inset-bottom));
+}
+.format-strip.paper {
+  /* Keep ink and selected-node outlines below the textured paper edge. */
+  background-color: var(--background);
+  box-shadow: 3px 0 var(--background), -3px 0 var(--background);
+}
 .format-strip {
   position: sticky;
   top: 0;
