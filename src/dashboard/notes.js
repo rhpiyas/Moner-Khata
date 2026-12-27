@@ -1,5 +1,9 @@
 const normalize = (value) => value.trim().normalize().toLowerCase()
 
+export function checklistText(item) {
+  return typeof item === 'string' ? item : item.text
+}
+
 export function selectNotes(notes, scope, query = '') {
   const term = normalize(query)
   const trash = scope === 'trash'
@@ -13,7 +17,7 @@ export function selectNotes(notes, scope, query = '') {
         return false
       return (
         !term ||
-        [note.title || 'Untitled note', note.content, ...note.checklist].some(
+        [note.title || 'Untitled note', note.content, ...note.checklist.map(checklistText)].some(
           (value) => normalize(value).includes(term),
         )
       )

@@ -1,5 +1,6 @@
 import { Link, useParams, useOutletContext } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
+import { checklistText } from './notes'
 import { PaperCard } from '../components/layout/Paper'
 export default function Placeholder({ title }) {
   const { noteId } = useParams()
@@ -17,7 +18,7 @@ export default function Placeholder({ title }) {
               (note ? note.title || 'Untitled note' : 'Note unavailable')}
           </h1>
           {note && (
-            <p lang={note.lang}>{note.content || note.checklist.join(' · ')}</p>
+            <p lang={note.lang}>{note.content || note.checklist.map(checklistText).join(' · ')}</p>
           )}
           <p className="muted">
             {noteId || title === 'New Note'

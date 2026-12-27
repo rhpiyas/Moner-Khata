@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { Star, Pin, PinOff, Trash2, BookOpen, RotateCcw } from 'lucide-react'
+import { checklistText } from './notes'
+import { Check, Star, Pin, PinOff, Trash2, BookOpen, RotateCcw } from 'lucide-react'
 import { PaperCard } from '../components/layout/Paper'
 import { DecorativeIllustration } from '../components/common/Artwork'
 import { IconButton, Button } from '../components/ui/Actions'
@@ -11,6 +12,24 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   year: 'numeric',
 })
+
+function ChecklistPreview({ items }) {
+  return (
+    <ul className="checklist" role="list">
+      {items.map((item, index) => (
+        <li key={item.id ?? index}>
+          <span className="check-mark" aria-hidden="true">
+            {item.checked && <Check strokeWidth={3} />}
+          </span>
+          <span>
+            <span className="sr-only">{item.checked ? 'Completed' : 'Pending'} </span>
+            {checklistText(item)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 function Actions({ note, act }) {
   const label = note.isFavorite ? 'Remove from favorites' : 'Add to favorites'
@@ -63,11 +82,7 @@ export default function NoteCard({ note, act }) {
       <h3 lang={note.lang}>{title}</h3>
       <div className="note-body" lang={note.lang}>
         {note.checklist.length ? (
-          <ul>
-            {note.checklist.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
+          <ChecklistPreview items={note.checklist} />
         ) : (
           <p>{note.content}</p>
         )}
