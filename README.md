@@ -2,7 +2,7 @@
 
 মনের কথা, মনের খাতায়।
 
-MonerKhata is a personal journal for writing in English and Bengali. Phase 1 establishes the frontend design system for a full-stack learning project. The temporary [Design System Preview](http://localhost:5173/design-system) is the only application screen. The root redirects there and unknown routes show a torn-page illustration.
+MonerKhata is a personal journal for writing in English and Bengali. Phase 2 adds a frontend-only authentication demo to the Phase 1 design system. Start at /login or change the appearance at /design-system.
 
 ## Run locally
 
@@ -13,11 +13,12 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite and visit /design-system. If dependencies are already installed, only the second command is needed. No environment variables or external accounts are required.
+Open the URL printed by Vite. Use `demo@monerkhata.test` with `Demo1234` or try Sign Up with sample data. Expand **Demo verification code** on the verification page. See the [authentication guide](docs/authentication.md) for recovery and session behavior. If dependencies are already installed, only the second command is needed. No environment variables or external accounts are required.
 
 | Script | Purpose |
 | --- | --- |
 | npm run dev | Run Vite with hot reload |
+| npm test | Run Node validation and mock service tests |
 | npm run lint | Check JavaScript, JSX, Hooks and component exports |
 | npm run build | Build the static bundle in dist/ |
 | npm run preview | Serve the latest build locally |
@@ -31,7 +32,9 @@ React and JSX run on Vite. React Router handles navigation, Lucide React supplie
 | public/ | Browser icons and font licenses |
 | src/assets/ | Branding, textures, illustrations, demo and empty-state artwork |
 | src/components/ | Common branding, layout surfaces and reusable UI controls |
-| src/context/ and src/hooks/ | Theme provider and consumer hook |
+| src/context/ and src/hooks/ | Theme provider, validation, request and countdown hooks |
+| src/pages/auth/ and src/components/auth/ | Five screens, journal spread and shared controls |
+| src/services/, src/utils/ and src/constants/ | Authentication adapter, mock service, validation and limits |
 | src/styles/ | Reset, tokens, themes, typography, utilities and motion |
 | src/routes/ | Route table |
 | src/pages/DesignSystem/ | Removable preview and examples |
@@ -40,8 +43,10 @@ React and JSX run on Vite. React Router handles navigation, Lucide React supplie
 
 ## Scope and future work
 
-Only the appearance preference persists. Form examples and sample cards are local demonstrations. Use sample values. No accounts, authentication, note storage, email delivery, database or backend exist yet.
+Authentication is currently a frontend-only simulation. No real accounts, passwords or verification emails are managed by a backend.
 
-Planned account routes are /login, /signup, /verify-email, /forgot-password and /reset-password. Future writing and library routes are /notes, /notes/new, /notes/:noteId, /favorites and /trash. Personalization will use /profile and /settings.
+The development server enables mock authentication. Production builds disable it. The /notes page only confirms sign-in and provides logout. Use sample data. The preview remains available for testing Paper, Dark and System preferences.
 
-In later frontend phases, introduce src/services/ with mock data and local storage behind four interfaces. Use authService for sessions, verification and recovery, noteService for editing, search, pins, favorites and trash, profileService for identity and preferences, and storageService for attachments. Connect those interfaces manually to Supabase in a later learning phase. Rich text, images, auto-save, sharing and realtime updates remain future work. Add shared layouts, constants and utilities as actual consumers appear. Remove or restrict the preview before public release.
+The dashboard, editor, note storage, favorites, trash, profile and settings remain future work. A later backend phase can replace the auth service with Supabase Auth. No Supabase client, database or email service is installed. Remove or restrict the preview before public release.
+
+Planned writing and library routes are /notes, /notes/new, /notes/:noteId, /favorites and /trash. Personalization will use /profile and /settings. Alongside authService, the planned interfaces are noteService for editing, search, pins, favorites and trash, profileService for identity and preferences, and storageService for attachments. Rich text, images, auto-save, sharing and realtime updates remain future work.

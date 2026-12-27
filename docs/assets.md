@@ -9,7 +9,7 @@ Original project assets are local. All entries are complete for Phase 1. Paths a
 | public/app-icon.png | 512 × 512 PNG rendered locally from the favicon with Sharp | Fixed for both |
 | src/assets/textures/paper-light.webp | 384px square tile of layered periodic noise in cream tones | Paper |
 | src/assets/textures/paper-dark.webp | 384px square tile with lower grain amplitude over charcoal green | Dark |
-| src/assets/illustrations/auth-journal.svg | Curved mirrored pages, engraved edges, rust bookmark, fountain pen and blossoms | Both |
+| src/assets/illustrations/auth-journal.svg | Curved mirrored pages, engraved edges, rust bookmark, fountain pen and blossoms. Phase 2 adds an arching flowering stem, pen hatching and brass bands | Both |
 | src/assets/illustrations/sidebar-flower.svg | Asymmetric flowering spray using repeated petals and veined leaves | Both |
 | src/assets/illustrations/decorative-leaf.svg | Rotated sprig with curved stems and buds for page corners | Both |
 | src/assets/illustrations/profile-branch.svg | Trailing botanical stem for profile panels | Both |
