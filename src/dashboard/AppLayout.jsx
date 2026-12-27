@@ -60,7 +60,12 @@ function Workspace() {
   const notes = useSyncExternalStore(repository.subscribe, repository.read)
   const { pathname } = useLocation()
   const main = useRef(null)
+  const previous = useRef(null)
   useLayoutEffect(() => {
+    const promoted =
+      previous.current === '/notes/new' && pathname.startsWith('/notes/')
+    previous.current = pathname
+    if (promoted) return
     main.current.focus({ preventScroll: true })
     window.scrollTo(0, 0)
   }, [pathname])

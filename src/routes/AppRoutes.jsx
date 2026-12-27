@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Link, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import AuthLayout from '../components/auth/AuthLayout'
 import LoginPage from '../pages/auth/LoginPage'
@@ -12,6 +13,8 @@ import { authService } from '../services/authService'
 import Preview from '../pages/DesignSystem/Preview'
 import { EmptyState } from '../components/common/Artwork'
 import torn from '../assets/empty-states/not-found.svg'
+
+const EditorPage = lazy(() => import('../editor/EditorPage'))
 
 function GuestRoutes() {
   return authService?.getSession() ? (
@@ -32,8 +35,14 @@ export default function AppRoutes() {
             element={<Library key={scope} scope={scope} />}
           />
         ))}
-        <Route path="/notes/new" element={<Placeholder title="New Note" />} />
-        <Route path="/notes/:noteId" element={<Placeholder />} />
+        <Route
+          path="/notes/:noteId"
+          element={
+            <Suspense fallback={<p role="status">Opening note…</p>}>
+              <EditorPage />
+            </Suspense>
+          }
+        />
         <Route path="/profile" element={<Placeholder title="My Profile" />} />
         <Route path="/settings" element={<Placeholder title="Settings" />} />
       </Route>
