@@ -137,11 +137,48 @@
   font-size: var(--small);
   color: var(--muted);
 }
-.note .panel > .button {
+.trash-actions {
+  display: flex;
+  align-items: center;
   grid-column: 1/-1;
   border-top: 1px solid var(--border);
-  border-radius: 0;
-  margin-top: 8px;
+  margin: 10px 0 -8px;
+  padding-top: 4px;
+}
+.trash-actions .button {
+  padding-inline: 4px;
+  flex: 1 0 auto;
+  font-weight: 500;
+}
+.trash-actions button:last-child {
+  color: var(--danger);
+}
+.trash-actions button + button:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  height: 1.4em;
+  border-left: 1px solid var(--border);
+}
+.trash-actions button + button {
+  position: relative;
+}
+.trash time {
+  font-style: italic;
+}
+.trash .grid .panel {
+  min-height: clamp(260px, 23vw, 370px);
+}
+@container card (max-width:280px) {
+  .trash-actions {
+    flex-direction: column;
+  }
+  .trash-actions .button {
+    width: 100%;
+  }
+  .trash-actions button + button:before {
+    display: none;
+  }
 }
 .note .panel:not(:has(.note-actions)) h3 {
   grid-column: 1/-1;

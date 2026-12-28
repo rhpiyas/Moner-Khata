@@ -165,10 +165,15 @@ export default function NoteCard({ note, act }) {
           </>
         )}
         {note.deletedAt && (
-          <Button variant="ghost" onClick={() => act(note, 'restore')}>
-            <RotateCcw />
-            Restore
-          </Button>
+          <div className="trash-actions">
+            <Button variant="ghost" onClick={() => act(note, 'restore')}>
+              <RotateCcw />
+              Restore
+            </Button>
+            <Button variant="ghost" onClick={() => act(note, 'delete')}>
+              Delete Forever
+            </Button>
+          </div>
         )}
       </PaperCard>
     </article>

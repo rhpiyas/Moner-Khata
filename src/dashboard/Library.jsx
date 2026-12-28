@@ -5,6 +5,7 @@ import {
   useSearchParams,
 } from 'react-router-dom'
 import { duplicate } from '../editor/document'
+import TrashDialog from './TrashDialog'
 import Toolbar from './Toolbar'
 import Sections from './Sections'
 import CollectionState from './CollectionState'
@@ -76,7 +77,9 @@ export default function Library({ scope }) {
     const timer = setTimeout(() => notify(null), notice.undo ? 6500 : 2800)
     return () => clearTimeout(timer)
   }, [notice])
+  const [confirmation, confirm] = useState(null)
   function act(note, action) {
+    if (action === 'delete') return confirm({ targets: [note] })
     if (action === 'duplicate') {
       const saved = repository.save(duplicate(note), { retainDraft: false })
       return notify({
@@ -134,6 +137,13 @@ export default function Library({ scope }) {
         />
       ) : (
         <Sections scope={scope} notes={results} mode={mode} act={act} />
+      )}
+      {confirmation && (
+        <TrashDialog
+          {...confirmation}
+          close={() => confirm(null)}
+          notify={notify}
+        />
       )}
       <div role="status">
         {notice && (
