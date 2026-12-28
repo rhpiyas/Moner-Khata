@@ -16,7 +16,7 @@ export default function Toast({ item, dismiss, onUndo, showTitle, editing }) {
         line.current.style.transform = 'scaleX(' + fraction + ')'
     }
     function sync() {
-      if (document.hidden || hover || focus) {
+      if (document.hidden || hover || focus || item.busy) {
         clock.pause()
         paint(clock.fraction())
       } else
@@ -53,6 +53,7 @@ export default function Toast({ item, dismiss, onUndo, showTitle, editing }) {
       {undo && (
         <Button
           variant="ghost"
+          disabled={item.busy}
           onClick={() => onUndo(item)}
           aria-label={editing ? 'Undo note action' : undefined}
           title={'Undo ' + message}
@@ -60,7 +61,11 @@ export default function Toast({ item, dismiss, onUndo, showTitle, editing }) {
           Undo
         </Button>
       )}
-      <IconButton label="Dismiss notification" onClick={() => dismiss(item)}>
+      <IconButton
+        disabled={item.busy}
+        label="Dismiss notification"
+        onClick={() => dismiss(item)}
+      >
         <X />
       </IconButton>
     </div>

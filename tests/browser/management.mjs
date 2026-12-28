@@ -522,3 +522,25 @@ test('mobile creation follows first and last results and blank drafts', async (t
   await p.getByText('Browse Notes').click()
   await fab.waitFor()
 })
+
+test('failed Undo keeps the stored flag and offers a retry', async (t) => {
+  const p = await start(t, [{ title: 'MK55QA' }])
+  await button(p, 'Add to favorites').click()
+  await p.evaluate(() => {
+    const proto = globalThis.Storage.prototype,
+      save = proto.setItem
+    proto.setItem = function (key, value) {
+      if (key.startsWith('monerkhata.note.v1.')) {
+        proto.setItem = save
+        throw new globalThis.DOMException('Full', 'QuotaExceededError')
+      }
+      return save.call(this, key, value)
+    }
+  })
+  await button(p, 'Undo').click()
+  await p.getByRole('alert').waitFor()
+  await button(p, 'Remove from favorites').waitFor()
+  await button(p, 'Undo').click()
+  await p.reload()
+  await button(p, 'Add to favorites').waitFor()
+})

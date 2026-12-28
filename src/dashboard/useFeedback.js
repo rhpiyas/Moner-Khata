@@ -4,8 +4,9 @@ import { useState, useCallback, useRef } from 'react'
 export function useFeedback(repository, pathname) {
   const [queue, setQueue] = useState([])
   const sequence = useRef(0)
+  const pending = useRef(new Set())
   const dismiss = useCallback(
-    (item) => setQueue((list) => list.filter((n) => n !== item)),
+    (item) => setQueue((list) => list.filter((n) => n.key !== item.key)),
     [],
   )
   function valid(item) {
@@ -61,9 +62,30 @@ export function useFeedback(repository, pathname) {
     return copy
   }
   async function onUndo(item) {
+    if (!item.clock.fraction() || pending.current.has(item.key) || !valid(item))
+      return
+    pending.current.add(item.key)
+    item.clock.pause()
+    setQueue((list) =>
+      list.map((n) => (n.key === item.key ? { ...n, busy: true } : n)),
+    )
+    let saved = false
+    try {
+      saved = await repository.undo(item.undo)
+    } catch {
+      // Treat a rejected write like a failed local save.
+    } finally {
+      pending.current.delete(item.key)
+    }
     dismiss(item)
-    if (!(await repository.undo(item.undo)))
-      notify({ message: 'Unable to save changes', error: true })
+    if (!saved) {
+      notify({
+        message: 'Unable to save changes',
+        error: true,
+        title: item.title,
+        undo: valid(item) ? item.undo : null,
+      })
+    }
   }
   // Undoing a restore must never close a live document with unsaved edits.
   const item = queue.find(
