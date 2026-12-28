@@ -1,4 +1,4 @@
-# Dashboard and editor · Phase 5
+# Dashboard and editor · Phase 5.5
 
 Run `npm run dev`, then sign in with the [demo account](authentication.md). Edits stay in this browser across reloads and sign-outs, shared by all demo sessions on this origin. Use sample data only.
 
@@ -14,7 +14,7 @@ React Router mounts `src/dashboard/AppLayout.jsx` for the signed-in routes. Gues
 | /notes/new and /notes/:noteId | Full-page editor for a blank draft or an active note |
 | /profile and /settings | Phase 6 placeholders |
 
-At 1024px and wider the sidebar stays visible. Below that width the header opens a modal navigation drawer. Escape, the backdrop, a route link or the close button dismisses it. The floating plus opens New Note on All Notes and Favorites. The account menu includes Profile, Settings and Log out.
+At 1024px and wider the sidebar stays visible. Below that width the header opens a modal navigation drawer. Escape, the backdrop, a route link or the close button dismisses it. On mobile the floating plus opens New Note on populated All Notes and Favorites views. Empty views use their illustrated action. Search with no matches offers Clear Search. The account menu includes Profile, Settings and Log out.
 
 Grid uses one, two or three columns based on available space. List condenses previews into rows. The layout preference is saved in localStorage under `monerkhata.viewMode`. Appearance uses the existing Paper, Dark and System preferences at /design-system. Cards, botanical artwork and empty states reuse the [local assets](assets.md). Transitions respect reduced motion.
 
@@ -23,7 +23,13 @@ Grid uses one, two or three columns based on available space. List condenses pre
 - Grid uses one column through 325px of collection width, two through 840px and three above that. In All Notes the last odd visible pin spans a two-column row. Its artwork sits beside the text. Filtering and pin changes use the same rule.
 - Titles wrap to two lines. Below 170px of card width the title moves beneath the controls. Compact cards use 17px icons with separate targets. Compact Favorites controls have 40px targets. Pinned articles include a screen reader description.
 - Grid and List show up to three read-only checklist rows with a remaining count. Strings represent pending tasks. Objects can provide `text`, `checked` and an optional stable `id`. The first-line indicator measures 16px through 660px of collection width and 18px above. A checkmark and accessible status distinguish completion.
-- Below 1024px, the 56px New Note link hides after 28px down and returns after 14px up, within 40px of the top or within 2px of the bottom. Search focus, menus and the drawer temporarily hide it. Hidden links leave the tab order. The 14px slide takes 220ms with motion enabled. Bottom padding includes the safe area.
+- Below 1024px, the 56px New Note link hides after 28px down and returns after 14px up, within 40px of the top or within 2px of the bottom. Search focus, menus and the drawer temporarily hide it. An IntersectionObserver watches the usual bottom-right footprint and shifts the plus inward when it would cover a card control. Hidden links leave the tab order. The 14px slide takes 220ms with motion enabled. Bottom padding includes the safe area.
+
+## Phase 5.5 verification
+
+In Chromium at 320 × 568, the second Favorites menu at (279, 499) and the second All Notes menu at (279, 523) both received the intended hit after the change. The browser tests check the centers of visible card actions through scrolling, sorting and layout changes.
+
+At 1470 × 735 the sample Favorites image row went from 314.9px to 281.2px, matching the Dashboard at the same 349.9px width. At 390 × 844 the first Trash row went from 226.5px to 215.5px with 42px targets. Narrow cards stack Restore and Delete Forever.
 
 ## Phase 3.5 verification
 
@@ -46,7 +52,7 @@ Grid and List geometry checks covered Paper, Dark and System at the sizes above 
 - Pinning moves a note between sections in All Notes. Each section follows the selected sort order. Removing the final pin removes the section headings. The star works independently and changes Favorites immediately.
 - Favorites keeps pins first in one grid or list. Entering the editor from a card preserves the collection, query and scroll position. Title sorting uses Bengali collation, case-insensitive matching and natural numbers. Blank titles go last within their group. Each collection remembers its own order in `monerkhata.sort.<scope>`.
 - Moving a note to Trash sets deletedAt. Restore clears it. Both operations preserve the document, timestamps, pin and favorite flags. Trash has no expiration. Delete Forever targets a single deleted note. Empty Trash covers the full confirmed set, including hidden search results. Cancel or Escape leaves the contents alone.
-- A shared queue shows up to five recent notifications one at a time. Pointer hover and keyboard focus pause dismissal. Undo for pin, star, trash or restore checks the latest action for the field and merges the old value into the current record. Permanent deletion cannot be undone.
+- A shared queue shows up to five recent notifications one at a time. Reversible actions have a thin countdown line. Hover, keyboard focus, hidden tabs and pending Undo writes pause the clock. Queued notices retain their remaining time. Failed Undo can be retried while the original change remains current. Undo for pin, star, trash or restore checks the latest action for the field and merges the old value into the current record. Permanent deletion cannot be undone.
 - Visit /notes?skeleton in development to inspect the loading treatment. Normal sample data loads synchronously.
 
 ## Local editor
