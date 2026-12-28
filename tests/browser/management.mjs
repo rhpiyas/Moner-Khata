@@ -618,3 +618,96 @@ test('long bilingual titles leave both toast controls inside narrow screens', as
     await button(toast, 'Dismiss notification').click()
   }
 })
+
+test('mobile Trash footers preserve long tasks, portrait and landscape documents', async (t) => {
+  const p = await start(t)
+  await p.evaluate(async () => {
+    const { storeImage } = await import('/src/services/imageStorage.js')
+    const { blankNote, migrate } = await import('/src/editor/document.js')
+    const { createRepository } = await import('/src/services/noteRepository.js')
+    const repo = createRepository([])
+    const images = []
+    for (const [width, height] of [
+      [60, 200],
+      [220, 60],
+      [12, 12],
+    ]) {
+      const canvas = globalThis.document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      canvas.getContext('2d').fillRect(0, 0, width, height)
+      const file = await new Promise((resolve) => canvas.toBlob(resolve))
+      images.push({
+        type: 'image',
+        attrs: { ...(await storeImage(file)), widthPercent: 50 },
+      })
+    }
+    for (const i of [0, 1, 2]) {
+      const title = [
+        'আমার মনের খাতায় লেখা কিছু অজানা গল্প এবং ভবিষ্যতের স্বপ্ন',
+        'An unusually long English title for a landscape picture',
+        'Small',
+      ][i]
+      const n = migrate({
+        ...blankNote(),
+        id: 'fixture' + i,
+        title,
+        doc: null,
+        deletedAt: '2026-05-01',
+        content: 'short',
+        checklist: i
+          ? []
+          : [
+              { text: 'বাংলা পরীক্ষার নোট', checked: true },
+              'Read this longer task on a narrow screen',
+            ],
+      })
+      n.doc.content.push(images[i])
+      if (!i) n.doc.content.push(images[1])
+      repo.save(n)
+    }
+  })
+  await p.goto('/trash')
+  await p.locator('.photo').nth(2).waitFor()
+  const read = () =>
+    p.evaluate(() =>
+      JSON.parse(
+        globalThis.localStorage.getItem('monerkhata.note.v1.fixture0'),
+      ),
+    )
+  const saved = await read()
+  for (const [width, height] of [
+    [320, 568],
+    [360, 800],
+    [375, 812],
+    [390, 844],
+    [430, 932],
+    [768, 1024],
+  ]) {
+    await p.setViewportSize({ width, height })
+    assert.ok(
+      await p.locator('.note').evaluateAll((cards) =>
+        cards.every((n) => {
+          const rect = (s) => n.querySelector(s).getBoundingClientRect()
+          const a = rect('.trash-actions button'),
+            b = rect('.trash-actions button:last-child')
+          return (
+            rect('time').bottom <= a.top &&
+            a.height >= 40 &&
+            b.height >= 40 &&
+            (a.right <= b.left || a.bottom <= b.top) &&
+            b.right <= n.getBoundingClientRect().right &&
+            rect('.photo').bottom <= rect('time').top
+          )
+        }),
+      ),
+    )
+    const card = article(p, saved.title)
+    await button(card, 'Delete Forever').click()
+    await button(dialog(p), 'Cancel').click()
+    await card.waitFor()
+  }
+  await button(article(p, saved.title), 'Restore').click()
+  await p.getByText('Note restored', { exact: true }).waitFor()
+  assert.deepEqual(await read(), { ...saved, deletedAt: null })
+})
