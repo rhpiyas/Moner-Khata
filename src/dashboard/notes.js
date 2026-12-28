@@ -1,20 +1,56 @@
-const normalize = (value) => value.trim().normalize().toLowerCase()
+const normalize = (value) =>
+  value.trim().normalize().toLowerCase().replace(/\s+/gu, ' ')
+
+const activeSorts = {
+  updatedAt: 'Last edited',
+  createdAt: 'Date created',
+  title: 'Title A–Z',
+  reverseTitle: 'Title Z–A',
+}
+const trashSorts = {
+  deletedAt: 'Recently deleted',
+  oldest: 'Oldest deleted',
+  ...activeSorts,
+}
+export function sortOptions(scope) {
+  return scope === 'trash' ? trashSorts : activeSorts
+}
+export function validSort(scope, value) {
+  const options = sortOptions(scope)
+  return Object.hasOwn(options, value) ? value : Object.keys(options)[0]
+}
+
+const titles = new Intl.Collator(['bn', 'en'], {
+  numeric: true,
+  sensitivity: 'base',
+})
+function compare(a, b, order) {
+  if (order === 'title' || order === 'reverseTitle') {
+    const left = a.title.trim(),
+      right = b.title.trim()
+    if (!left || !right) return Number(!left) - Number(!right)
+    return titles.compare(left, right) * (order === 'title' ? 1 : -1)
+  }
+  if (order === 'oldest')
+    return Date.parse(a.deletedAt) - Date.parse(b.deletedAt)
+  return Date.parse(b[order]) - Date.parse(a[order])
+}
+
+export function inScope(note, scope) {
+  if (scope === 'trash') return Boolean(note.deletedAt)
+  return !note.deletedAt && (scope !== 'favorites' || note.isFavorite)
+}
 
 export function checklistText(item) {
   return typeof item === 'string' ? item : item.text
 }
 
-export function selectNotes(notes, scope, query = '') {
+export function selectNotes(notes, scope, query = '', sort) {
   const term = normalize(query)
-  const trash = scope === 'trash'
-  const date = trash ? 'deletedAt' : 'updatedAt'
+  const order = validSort(scope, sort)
   return notes
     .filter((note) => {
-      if (
-        Boolean(note.deletedAt) !== trash ||
-        (scope === 'favorites' && !note.isFavorite)
-      )
-        return false
+      if (!inScope(note, scope)) return false
       return (
         !term ||
         [
@@ -24,7 +60,11 @@ export function selectNotes(notes, scope, query = '') {
         ].some((value) => normalize(value).includes(term))
       )
     })
-    .sort((a, b) => b[date].localeCompare(a[date]))
+    .sort((a, b) => {
+      if (scope === 'favorites' && a.isPinned !== b.isPinned)
+        return a.isPinned ? -1 : 1
+      return compare(a, b, order) || a.id.localeCompare(b.id)
+    })
 }
 
 export function changeNote(notes, id, action, time) {

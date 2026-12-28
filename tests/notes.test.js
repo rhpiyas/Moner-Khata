@@ -63,3 +63,78 @@ test('only All Notes splits pins and the last unpin leaves a single collection',
     others: active,
   })
 })
+
+test('natural title ordering keeps pins first in Favorites, blanks last and ties stable', () => {
+  const list = [
+    'Note 10',
+    'note 2',
+    'Note 20',
+    '',
+    'Banana',
+    'Apple',
+    'মনের কথা',
+    'আমার খাতা',
+  ].map((title, i) => ({ ...entry, id: String(i), title, isPinned: i === 4 }))
+  const order = (scope, key) =>
+    selectNotes(list, scope, '', key).map((n) => n.title)
+  assert.deepEqual(order('favorites', 'title'), [
+    'Banana',
+    'আমার খাতা',
+    'মনের কথা',
+    'Apple',
+    'note 2',
+    'Note 10',
+    'Note 20',
+    '',
+  ])
+  assert.deepEqual(order('notes', 'reverseTitle'), [
+    'Note 20',
+    'Note 10',
+    'note 2',
+    'Banana',
+    'Apple',
+    'মনের কথা',
+    'আমার খাতা',
+    '',
+  ])
+  assert.deepEqual(
+    groupNotes('notes', selectNotes(list, 'notes', '', 'title')).pinned,
+    [list[4]],
+  )
+  assert.deepEqual(
+    order('notes', 'oldest'),
+    list.map((n) => n.title),
+  )
+})
+test('dates use instants, independent of pin, timezone or source order in Trash', () => {
+  const list = [
+    {
+      ...entry,
+      createdAt: '2024-01-01',
+      deletedAt: '2025-04-10T00:00:00+06:00',
+      isPinned: true,
+    },
+    {
+      ...entry,
+      id: 'b',
+      createdAt: '2025-01-01',
+      deletedAt: '2025-04-09T22:00:00Z',
+    },
+  ]
+  for (const [key, id] of [
+    ['deletedAt', 'b'],
+    ['oldest', 'a'],
+    ['createdAt', 'b'],
+    ['updatedAt', 'a'],
+    ['unknown', 'b'],
+  ])
+    assert.equal(selectNotes(list, 'trash', '', key)[0].id, id)
+})
+test('mixed language and punctuation are literal across whitespace', () => {
+  const list = [{ ...entry, content: 'আমার\nBook   (2026) [.*]' }]
+  assert.deepEqual(
+    selectNotes(list, 'favorites', ' আমার book (2026) [.*] '),
+    list,
+  )
+  assert.deepEqual(selectNotes(list, 'trash', 'book'), [])
+})
