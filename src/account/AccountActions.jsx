@@ -21,7 +21,12 @@ function PasswordDemo({ close, finish }) {
         (password === current ? 'Choose a different new password.' : undefined),
       confirm: confirmation(confirm, { password }),
     }
-    if (Object.values(issues).some(Boolean)) return set(issues)
+    const invalid = Object.keys(issues).find((key) => issues[key])
+    if (invalid) {
+      set(issues)
+      event.currentTarget.elements.namedItem(invalid).focus()
+      return
+    }
     finish('Demo complete. Your password has not changed.')
   }
   return (
@@ -29,9 +34,13 @@ function PasswordDemo({ close, finish }) {
       open
       title="Change password"
       onClose={close}
-      description="Demo only. Use dummy values. Password checks and changes require a connected account service."
+      description="Demo only. Use dummy values. A server is required to check or change passwords."
     >
-      <form autoComplete="off" className="stack" onSubmit={validate}>
+      <form
+        autoComplete="off"
+        className="stack password-demo"
+        onSubmit={validate}
+      >
         {Object.entries({
           current: 'Current password',
           password: 'New password',

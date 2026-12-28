@@ -208,3 +208,25 @@ button.setting.destructive {
     font-size: 2.25rem;
   }
 }
+@media (max-width: 480px), (max-height: 680px) {
+  dialog.panel:has(.password-demo) {
+    padding: 16px;
+    overflow: auto;
+    max-height: calc(100dvh - 28px);
+  }
+  dialog:has(.password-demo) .stack {
+    gap: 10px;
+  }
+  dialog:has(.password-demo) .row {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  dialog:has(.password-demo) h2 {
+    font-size: 1.2rem;
+  }
+  .password-demo .account-buttons .button {
+    min-width: 0;
+    font-size: 0.96rem;
+    padding-inline: 9px;
+  }
+}
