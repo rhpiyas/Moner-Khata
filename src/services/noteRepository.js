@@ -1,5 +1,6 @@
 import { prunePictures } from './imageCleanup.js'
-import { describe, migrate, safeLink } from '../editor/document.js'
+import { changeNote } from '../dashboard/notes.js'
+import { describe, migrate, safeLink, duplicate } from '../editor/document.js'
 
 const prefix = 'monerkhata.note.v1.'
 const removedKey = 'monerkhata.removed.v1'
@@ -154,6 +155,25 @@ export function createRepository(samples, storage = () => localStorage) {
     listeners = new Set()
   const { records, revisions, warning: initialWarning } = load(samples, storage)
   let warning = initialWarning
+  const actions = new Map()
+  function invalidate(id, next) {
+    const previous = records.get(id)
+    const tokens = actions.get(id)
+    if (!tokens) return
+    if (!next || previous.deletedAt !== next.deletedAt) actions.delete(id)
+    else
+      for (const field of tokens.keys())
+        if (previous[field] !== next[field]) tokens.delete(field)
+  }
+  function canUndo(token) {
+    if (!token) return false
+    const { id, field } = token
+    return (
+      actions.get(id)?.get(field) === token &&
+      !failed.has(id) &&
+      records.get(id)?.[field] === token.expected
+    )
+  }
   function project(note) {
     const { content, checklist, images } = describe(note.doc)
     for (const key of images) referenced.add(key)
@@ -183,6 +203,7 @@ export function createRepository(samples, storage = () => localStorage) {
       )
         continue
       changed = true
+      invalidate(id)
       if (latest.records.has(id))
         records.set(id, project(latest.records.get(id)))
       else records.delete(id)
@@ -220,6 +241,7 @@ export function createRepository(samples, storage = () => localStorage) {
     // and blocks stale autosaves even after its last record has been removed.
     db.setItem(removedKey, JSON.stringify([...removed]))
     for (const id of ids) {
+      invalidate(id)
       records.delete(id)
       revisions.delete(id)
       try {
@@ -265,6 +287,46 @@ export function createRepository(samples, storage = () => localStorage) {
       return () => listeners.delete(fn)
     },
     read: () => snapshot,
+    duplicate(note) {
+      const copy = duplicate(note)
+      return this.save(copy, { retainDraft: false }) ? copy : null
+    },
+    change(id, action) {
+      const current = records.get(id)
+      if (
+        !current ||
+        failed.has(id) ||
+        Boolean(current.deletedAt) !== (action === 'restore')
+      )
+        return null
+      const field = {
+        favorite: 'isFavorite',
+        pin: 'isPinned',
+        trash: 'deletedAt',
+        restore: 'deletedAt',
+      }[action]
+      if (!field) return null
+      const [next] = changeNote([current], id, action, new Date().toISOString())
+      if (!this.save(next, { retainDraft: false })) return null
+      const token = {
+        id,
+        field,
+        previous: current[field],
+        expected: next[field],
+      }
+      if (!actions.has(id)) actions.set(id, new Map())
+      actions.get(id).set(field, token)
+      return token
+    },
+    canUndo,
+    undo(token) {
+      if (!canUndo(token)) return false
+      const { id, field, previous } = token
+      return this.save(
+        { ...records.get(id), [field]: previous },
+        { retainDraft: false },
+      )
+    },
     async deleteForever(confirmed, { all = false } = {}) {
       try {
         const commit = () => purge(confirmed, all)
@@ -320,6 +382,7 @@ export function createRepository(samples, storage = () => localStorage) {
           return false
         failed.add(id)
       }
+      invalidate(id, n)
       records.set(id, n)
       publish()
       return !failed.has(id)
