@@ -9,17 +9,17 @@ import { Button } from '../components/ui/Actions'
 import './feedback.css'
 
 const titles = { notes: 'All Notes', favorites: 'Favorites', trash: 'Trash' }
-const preference = 'monerkhata.viewMode'
-function initialMode() {
-  try {
-    return localStorage.getItem(preference) === 'list' ? 'list' : 'grid'
-  } catch {
-    return 'grid'
-  }
-}
 export default function Library({ scope }) {
-  const { notes, repository, collections, notify, change, duplicate } =
-    useOutletContext()
+  const {
+    mode,
+    setMode,
+    notes,
+    repository,
+    collections,
+    notify,
+    change,
+    duplicate,
+  } = useOutletContext()
   // Keep the editor's own revision until its pending draft has flushed.
   useLayoutEffect(() => repository.watch(), [repository])
   const path = '/' + scope
@@ -30,7 +30,6 @@ export default function Library({ scope }) {
     },
     [collections, path, query],
   )
-  const [mode, select] = useState(initialMode)
   const [params] = useSearchParams()
   const preview = import.meta.env.DEV && params.has('skeleton')
   const sortKey = 'monerkhata.sort.' + scope
@@ -56,14 +55,6 @@ export default function Library({ scope }) {
   const trash = scope === 'trash' ? notes.filter((n) => n.deletedAt) : []
   const empty =
     query.trim() && notes.some((n) => inScope(n, scope)) ? 'search' : scope
-  function setMode(value) {
-    select(value)
-    try {
-      localStorage.setItem(preference, value)
-    } catch {
-      /* Keep the preference in memory. */
-    }
-  }
   const [confirmation, confirm] = useState(null)
   function act(note, action) {
     if (action === 'delete') return confirm({ targets: [note] })

@@ -1,5 +1,6 @@
 import { useFeedback } from './useFeedback'
 import { Account, useProfile } from '../account/useAccount'
+import { usePreferences } from '../hooks/usePreferences'
 import Toast from './Toast'
 import { protectPictures } from '../services/imageCleanup'
 import { createRepository } from '../services/noteRepository'
@@ -61,6 +62,7 @@ export default function AppLayout() {
 }
 function Workspace() {
   const account = useProfile()
+  const preferences = usePreferences()
   const [repository] = useState(() => createRepository(sampleNotes))
   const notes = useSyncExternalStore(repository.subscribe, repository.read)
   const { pathname } = useLocation()
@@ -98,7 +100,15 @@ function Workspace() {
         <MobileHeader />
         <main ref={main} tabIndex={-1}>
           {repository.warning && <p role="alert">{repository.warning}</p>}
-          <Outlet context={{ notes, repository, collections, ...feedback }} />
+          <Outlet
+            context={{
+              notes,
+              repository,
+              collections,
+              ...feedback,
+              ...preferences,
+            }}
+          />
         </main>
         {toast.item && <Toast key={toast.item.key} {...toast} />}
       </div>
