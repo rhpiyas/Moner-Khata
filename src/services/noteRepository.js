@@ -55,30 +55,13 @@ function valid(node, depth = 0) {
   )
 }
 
-// One synchronous write per changed document also works during pagehide.
-export function createRepository(samples, storage = () => localStorage) {
-  const referenced = new Set()
-  const art = new Map(
-    samples.filter((n) => n.image).map((n) => ['sample:' + n.id, n.image]),
-  )
-  const records = new Map(samples.map((n) => [n.id, project(migrate(n))]))
-  const revisions = new Map(),
-    failed = new Set(),
-    listeners = new Set()
+function load(samples, storage) {
+  const records = new Map(),
+    revisions = new Map()
   let warning = ''
-  function project(note) {
-    const { content, checklist, images } = describe(note.doc)
-    for (const key of images) referenced.add(key)
-    return {
-      ...note,
-      content,
-      checklist,
-      image: art.get(images[0]),
-      imageKey: images[0],
-    }
-  }
   try {
     const db = storage()
+    for (const sample of samples) records.set(sample.id, migrate(sample))
     for (let i = 0; i < db.length; i++) {
       const key = db.key(i)
       if (!key?.startsWith(prefix)) continue
@@ -131,7 +114,7 @@ export function createRepository(samples, storage = () => localStorage) {
           )
         )
           throw Error()
-        records.set(n.id, project(n))
+        records.set(n.id, n)
         revisions.set(n.id, raw)
       } catch {
         records.delete(key.slice(prefix.length))
@@ -140,12 +123,78 @@ export function createRepository(samples, storage = () => localStorage) {
       }
     }
   } catch {
+    records.clear()
     warning =
       'Device storage is unavailable. Keep this page open until you can save.'
   }
+  return { records, revisions, warning }
+}
+
+// One synchronous write per changed document also works during pagehide.
+export function createRepository(samples, storage = () => localStorage) {
+  const referenced = new Set()
+  const art = new Map(
+    samples.filter((n) => n.image).map((n) => ['sample:' + n.id, n.image]),
+  )
+  const failed = new Set(),
+    listeners = new Set()
+  const { records, revisions, warning: initialWarning } = load(samples, storage)
+  let warning = initialWarning
+  function project(note) {
+    const { content, checklist, images } = describe(note.doc)
+    for (const key of images) referenced.add(key)
+    return {
+      ...note,
+      content,
+      checklist,
+      image: art.get(images[0]),
+      imageKey: images[0],
+    }
+  }
+  for (const [id, n] of records) records.set(id, project(n))
+  function publish() {
+    snapshot = [...records.values()]
+    listeners.forEach((fn) => fn())
+  }
+  function refresh() {
+    const latest = load(samples, storage)
+    let changed = warning !== latest.warning
+    warning = latest.warning
+    for (const id of new Set([...records.keys(), ...latest.records.keys()])) {
+      if (failed.has(id)) continue
+      const raw = latest.revisions.get(id)
+      if (
+        raw === revisions.get(id) &&
+        records.has(id) === latest.records.has(id)
+      )
+        continue
+      changed = true
+      if (latest.records.has(id))
+        records.set(id, project(latest.records.get(id)))
+      else records.delete(id)
+      if (raw === undefined) revisions.delete(id)
+      else revisions.set(id, raw)
+    }
+    if (changed) publish()
+  }
   let snapshot = [...records.values()]
   return {
-    warning,
+    get warning() {
+      return warning
+    },
+    watch() {
+      function sync(event) {
+        if (!event.key || event.key.startsWith(prefix)) refresh()
+      }
+      window.addEventListener('storage', sync)
+      window.addEventListener('pageshow', refresh)
+      refresh()
+      return () => {
+        window.removeEventListener('storage', sync)
+        window.removeEventListener('pageshow', refresh)
+      }
+    },
+    refresh,
     wasReferenced: (key) => referenced.has(key),
     failed,
     subscribe(fn) {
@@ -154,7 +203,14 @@ export function createRepository(samples, storage = () => localStorage) {
     },
     read: () => snapshot,
     save(note, { retainDraft = true } = {}) {
-      const n = project(note)
+      if (!note?.id || !/^[\w-]+$/.test(note.id) || note.id === 'new')
+        return false
+      let n
+      try {
+        n = project(note)
+      } catch {
+        return false
+      }
       const {
         id,
         title,
@@ -191,8 +247,7 @@ export function createRepository(samples, storage = () => localStorage) {
         failed.add(id)
       }
       records.set(id, n)
-      snapshot = [...records.values()]
-      listeners.forEach((fn) => fn())
+      publish()
       return !failed.has(id)
     },
   }

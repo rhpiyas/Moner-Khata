@@ -23,6 +23,8 @@ function initialMode() {
 }
 export default function Library({ scope }) {
   const { notes, repository, collections } = useOutletContext()
+  // Keep the editor's own revision until its pending draft has flushed.
+  useLayoutEffect(() => repository.watch(), [repository])
   const path = '/' + scope
   const [query, setQuery] = useState(() => collections.get(path)?.query ?? '')
   useLayoutEffect(

@@ -126,3 +126,30 @@ test('invalid links and unreadable stored data are rejected without destructive 
   assert.equal(repo.read().length, 0)
   assert.equal(db.getItem(key), 'bad')
 })
+
+test('refresh reconciles tabs and failed card actions leave the stored state intact', () => {
+  const db = database()
+  const original = blankNote(),
+    first = createRepository([original], () => db),
+    second = createRepository([original], () => db)
+  const updated = { ...original, isFavorite: true, deletedAt: '2026-05-01' }
+  assert.ok(first.save(updated))
+  assert.equal(
+    second.save({ ...original, title: 'old' }, { retainDraft: false }),
+    false,
+  )
+  second.refresh()
+  const current = second.read()[0]
+  assert.equal(current.isFavorite, true)
+  assert.equal(current.deletedAt, updated.deletedAt)
+  db.setItem = () => {
+    throw Error('quota')
+  }
+  assert.equal(
+    second.save({ ...current, deletedAt: null }, { retainDraft: false }),
+    false,
+  )
+  assert.equal(second.read()[0], current)
+  assert.equal(second.failed.size, 0)
+  assert.equal(second.save({ ...current, id: '' }), false)
+})
