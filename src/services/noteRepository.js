@@ -151,7 +151,7 @@ export function createRepository(samples, storage = () => localStorage) {
   const art = new Map(
     samples.filter((n) => n.image).map((n) => ['sample:' + n.id, n.image]),
   )
-  const failed = new Set(),
+  const failed = new Map(),
     listeners = new Set()
   const { records, revisions, warning: initialWarning } = load(samples, storage)
   let warning = initialWarning
@@ -195,7 +195,6 @@ export function createRepository(samples, storage = () => localStorage) {
     let changed = warning !== latest.warning
     warning = latest.warning
     for (const id of new Set([...records.keys(), ...latest.records.keys()])) {
-      if (failed.has(id)) continue
       const raw = latest.revisions.get(id)
       if (
         raw === revisions.get(id) &&
@@ -287,9 +286,14 @@ export function createRepository(samples, storage = () => localStorage) {
       return () => listeners.delete(fn)
     },
     read: () => snapshot,
-    duplicate(note) {
+    duplicate(note, { recover = false } = {}) {
       const copy = duplicate(note)
-      return this.save(copy, { retainDraft: false }) ? copy : null
+      if (!this.save(copy, { retainDraft: false })) return null
+      if (recover && failed.delete(note.id)) {
+        refresh()
+        publish()
+      }
+      return copy
     },
     change(id, action) {
       const current = records.get(id)
@@ -372,20 +376,29 @@ export function createRepository(samples, storage = () => localStorage) {
           lang,
         })
         const previous = db.getItem(prefix + id)
-        if (previous !== (revisions.get(id) ?? null))
-          throw Error('Changed in another tab')
+        const base = failed.has(id)
+          ? failed.get(id).revision
+          : revisions.get(id)
+        if (previous !== (base ?? null)) throw Error('Changed in another tab')
         if (raw !== previous) db.setItem(prefix + id, raw)
         revisions.set(id, raw)
         failed.delete(id)
       } catch {
         if (!retainDraft || (deletedAt && !records.get(id)?.deletedAt))
           return false
-        failed.add(id)
+        // A failed draft is recoverable, never a replacement for a deleted
+        // or externally edited record. Retries retain their original revision.
+        const revision = failed.has(id)
+          ? failed.get(id).revision
+          : revisions.get(id)
+        failed.set(id, { note: n, revision })
+        publish()
+        return false
       }
       invalidate(id, n)
       records.set(id, n)
       publish()
-      return !failed.has(id)
+      return true
     },
   }
 }

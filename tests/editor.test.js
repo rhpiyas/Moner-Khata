@@ -265,3 +265,37 @@ test('property undo preserves later content, detects repeated flag cycles and ex
   assert.ok(!repo.undo(removed))
   assert.deepEqual(repo.read(), [])
 })
+
+test('a stale autosave stays recoverable without reviving a deleted note or overriding a newer revision', async () => {
+  const db = database(),
+    original = blankNote()
+  const open = () => createRepository([original], () => db)
+  const editor = open(),
+    other = open()
+  const draft = createDraft(original, editor, false)
+  draft.change({ title: 'Pending' })
+  other.change(original.id, 'trash')
+  assert.equal(await other.deleteForever(other.read()), 'deleted')
+  assert.equal(draft.flush(), false)
+  editor.refresh()
+  assert.deepEqual(editor.read(), [])
+  assert.deepEqual(open().read(), [])
+  const { note } = editor.failed.get(original.id)
+  assert.equal(note.title, 'Pending')
+  assert.equal(editor.save(note), false)
+  const copy = editor.duplicate(note, { recover: true })
+  assert.notEqual(copy.id, original.id)
+  assert.equal(editor.failed.size, 0)
+  assert.deepEqual(
+    open()
+      .read()
+      .map((n) => n.title),
+    ['Pending (copy)'],
+  )
+  const stale = open()
+  assert.ok(editor.save({ ...copy, title: 'Newer' }))
+  assert.equal(stale.save({ ...copy, title: 'Old' }), false)
+  stale.refresh()
+  assert.equal(stale.save(stale.failed.get(copy.id).note), false)
+  assert.equal(open().read()[0].title, 'Newer')
+})

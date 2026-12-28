@@ -33,7 +33,8 @@ export default function EditorPage() {
   const creating = noteId === 'new'
   const initial = creating
     ? blank
-    : notes.find((n) => n.id === noteId && !n.deletedAt)
+    : (repository.failed.get(noteId)?.note ??
+      notes.find((n) => n.id === noteId && !n.deletedAt))
   if (!initial || !checkDocument(initial.doc))
     return (
       <section className="stack">

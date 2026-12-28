@@ -37,8 +37,8 @@ export function useFeedback(repository, pathname) {
     notify({ message: messages[action], undo })
     return true
   }
-  function duplicate(note) {
-    const copy = repository.duplicate(note)
+  function duplicate(note, options) {
+    const copy = repository.duplicate(note, options)
     notify({
       message: copy ? 'Note duplicated' : 'Unable to save changes',
       error: !copy,

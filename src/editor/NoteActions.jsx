@@ -36,7 +36,7 @@ export default function NoteActions({ draft, note, leave, pending }) {
       return
     }
     if (action === 'duplicate') {
-      const copy = duplicate(latest)
+      const copy = duplicate(latest, { recover: status === 'Save failed' })
       if (copy) leave('/notes/' + copy.id)
     } else if (change(latest.id, 'trash')) leave()
   }

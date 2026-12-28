@@ -19,6 +19,7 @@ export function createDraft(initial, repository, creating) {
   function cancel() {
     clearTimeout(delay)
     clearTimeout(deadline)
+    delay = null
     deadline = null
   }
   function flush() {
@@ -70,6 +71,7 @@ export function createDraft(initial, repository, creating) {
         const saved = repository.read().find((n) => n.id === note.id)
         if (
           !saved ||
+          repository.failed.has(note.id) ||
           (saved.isPinned === note.isPinned &&
             saved.isFavorite === note.isFavorite)
         )

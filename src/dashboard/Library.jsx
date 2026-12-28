@@ -72,14 +72,18 @@ export default function Library({ scope }) {
   }
   return (
     <div className={'fade library ' + scope}>
-      {notes
-        .filter((n) => repository.failed.has(n.id))
-        .map((n) => (
-          <p role="alert" key={n.id}>
-            Could not save {n.title || 'Untitled note'} on this device.{' '}
-            <Button onClick={() => repository.save(n)}>Retry</Button>
-          </p>
-        ))}
+      {[...repository.failed.values()].map(({ note: n }) => (
+        <p role="alert" key={n.id}>
+          Could not save {n.title || 'Untitled note'} on this device.{' '}
+          <Button onClick={() => repository.save(n)}>Retry</Button>
+          <Button
+            variant="outline"
+            onClick={() => duplicate(n, { recover: true })}
+          >
+            Save as copy
+          </Button>
+        </p>
+      ))}
       <Toolbar
         {...{ scope, query, setQuery, mode, setMode, sort, setSort }}
         title={titles[scope]}
