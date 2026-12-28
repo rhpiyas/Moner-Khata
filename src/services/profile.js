@@ -1,3 +1,4 @@
+import { storeAvatar, discardImage } from './imageStorage.js'
 const segmenter = globalThis.Intl?.Segmenter && new Intl.Segmenter()
 function first(word) {
   return segmenter
@@ -43,5 +44,20 @@ export function createProfile(identity) {
     localStorage.setItem(key, JSON.stringify(value))
     return value
   }
-  return { read, write }
+  async function save(draft, previous) {
+    const replacement = draft.avatar instanceof Blob
+    const avatar = replacement ? await storeAvatar(draft.avatar) : draft.avatar
+    try {
+      if (read().avatar !== previous.avatar)
+        throw Error('Photo changed in another tab. Reload before saving.')
+      const saved = write({ ...draft, avatar })
+      if (previous.avatar && previous.avatar !== avatar)
+        void discardImage(previous.avatar)
+      return saved
+    } catch (error) {
+      if (replacement) await discardImage(avatar)
+      throw error
+    }
+  }
+  return { read, save }
 }

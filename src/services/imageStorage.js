@@ -40,7 +40,7 @@ function transact(mode, operation) {
   })
 }
 
-export async function storeImage(file) {
+export async function decodeImage(file) {
   if (!file?.size) throw Error('Choose a non-empty image file.')
   if (!formats.includes(file.type))
     throw Error('Choose a JPEG, PNG or WebP image.')
@@ -65,9 +65,23 @@ export async function storeImage(file) {
   } catch {
     throw Error('This image could not be decoded.')
   }
+  try {
+    checkSize(bitmap.width, bitmap.height)
+    return bitmap
+  } catch (error) {
+    bitmap.close()
+    throw error
+  }
+}
+export async function storeAvatar(blob) {
+  const key = 'avatar:' + crypto.randomUUID()
+  await transact('readwrite', (store) => store.add(blob, key))
+  return key
+}
+export async function storeImage(file) {
+  const bitmap = await decodeImage(file)
   const { width, height } = bitmap
   bitmap.close()
-  checkSize(width, height)
   const attrs = {
     src: 'local:' + crypto.randomUUID(),
     width,

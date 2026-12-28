@@ -13,6 +13,7 @@ export default function Profile() {
   const { identity, profile, save } = useAccount()
   const { notify } = useOutletContext()
   const [draft, set] = useState(profile)
+  const [pending, busy] = useState(false)
   const [error, report] = useState('')
   const invalid = validateProfile(draft)
   const dirty = draft.name !== profile.name || draft.bio !== profile.bio
@@ -20,17 +21,18 @@ export default function Profile() {
     set(profile)
     report('')
   }
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
-    if (!dirty || invalid) return
+    if (!dirty || invalid || pending) return
+    busy(true)
     try {
-      const value = { ...draft, name: draft.name.trim() }
-      save(value)
-      set(value)
+      set(await save(draft))
       report('')
       notify({ message: 'Profile updated' })
     } catch {
       report('Could not save your profile. Check device storage and try again.')
+    } finally {
+      busy(false)
     }
   }
   return (
@@ -45,6 +47,7 @@ export default function Profile() {
           <img className="art branch" aria-hidden="true" alt="" src={branch} />
         </header>
         <TextInput
+          disabled={pending}
           label="Full name"
           required
           value={draft.name}
@@ -70,6 +73,7 @@ export default function Profile() {
           trailing={<Lock />}
         />
         <TextArea
+          disabled={pending}
           label="Bio"
           rows={3}
           placeholder="Write a little about yourself..."
@@ -80,10 +84,14 @@ export default function Profile() {
         />
         {error && <p role="alert">{error}</p>}
         <div className="row account-buttons">
-          <Button variant="outline" onClick={cancel}>
+          <Button variant="outline" disabled={pending} onClick={cancel}>
             Cancel
           </Button>
-          <Button type="submit" disabled={!dirty || !!invalid}>
+          <Button
+            type="submit"
+            loading={pending}
+            disabled={!dirty || !!invalid}
+          >
             Save changes
           </Button>
         </div>
