@@ -2,7 +2,7 @@
 
 মনের কথা, মনের খাতায়।
 
-MonerKhata is a personal journal for writing in English and Bengali. Phase 5 connects the full-page Tiptap editor to [note management](docs/dashboard.md) with scoped bilingual search, sorting, Favorites, Trash and Undo. Sign in at /login to open /notes. Change Paper, Dark or System appearance at /design-system.
+MonerKhata is a personal journal for writing in English and Bengali. The full-page Tiptap editor connects to [note management](docs/dashboard.md) with scoped bilingual search, sorting, Favorites, Trash and Undo. Sign in at /login to open /notes. Open /settings to select Paper, Dark or System, set the collection layout or switch to manual saving.
 
 ## Run locally
 
@@ -36,6 +36,7 @@ React and JSX run on Vite. React Router handles navigation, Lucide React supplie
 | src/pages/auth/ and src/components/auth/ | Five screens, journal spread and shared controls |
 | src/services/, src/utils/ and src/constants/ | Authentication adapter, mock service, validation and limits |
 | src/styles/ | Reset, tokens, themes, typography, utilities and motion |
+| src/account/ | Profile form, photo adjustment, theme previews and account demonstrations |
 | src/dashboard/ | Signed-in layout, sample notes, collection logic and controls |
 | src/editor/ | Lazy editor, toolbar, rich document helpers and autosave |
 | src/routes/ | Route table |
@@ -47,8 +48,8 @@ React and JSX run on Vite. React Router handles navigation, Lucide React supplie
 
 Authentication is currently a frontend-only simulation. No real accounts, passwords or verification emails are managed by a backend.
 
-The development server enables mock authentication. Production builds disable it. Notes, pictures, layout and per-page sorting preferences persist in this browser after logout. All demo accounts on the same origin share local data. Use sample content only. Clearing site data removes local edits.
+The development server enables mock authentication. Production builds disable it. Notes, pictures, layout and per-page sorting preferences persist in this browser after logout. The demo identities on one origin share notes and preferences. Each profile has its own local key. Use sample content only. Clearing site data removes local edits.
 
 Trash keeps notes until you restore or permanently delete them. Empty Trash includes entries hidden by search. Permanent deletion has no Undo.
 
-Open DIU360 ideas to try the BookLoop checklist, or choose New Note to start a draft. See [local saves and editor controls](docs/dashboard.md#local-editor). Profile and Settings are placeholders for Phase 6. Supabase integration comes later. Remove or restrict the design preview before public release.
+Open DIU360 ideas to try the BookLoop checklist, or choose New Note to start a draft. See [local saves and editor controls](docs/dashboard.md#local-editor). Open [My Profile](docs/dashboard.md#profile-and-settings) to edit the local display name, bio and photo. Supabase integration comes later. Remove or restrict the design preview before public release.

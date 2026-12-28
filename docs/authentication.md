@@ -29,7 +29,7 @@ A challenge lasts **five minutes**. Resend unlocks after **60 seconds**, invalid
 ## State and limitations
 
 - `monerkhata.mock.session` contains only an active flag. Login uses sessionStorage by default or localStorage with **Remember me**. Logout clears both flags and temporary flow state in the current tab. The theme preference is independent.
-- `monerkhata.mock.verification` in sessionStorage contains the masked address, purpose, optional signup name, demo code and timestamps. After signup verification, the tab retains the name in `monerkhata.mock.displayName` until logout. `monerkhata.mock.recovery` holds a reset deadline. Use the same tab and origin to continue a flow.
+- `monerkhata.mock.verification` in sessionStorage contains the masked address, purpose, demo code and timestamps. Signup also retains the supplied name and email for the profile. Verification transfers those values to `monerkhata.mock.displayName` and `monerkhata.mock.email` in the current tab until logout. Only that simulated verification produces the Verified badge. `monerkhata.mock.recovery` holds a reset deadline. Use the same tab and origin to continue a flow.
 - Browser storage must be available. The demo stores no submitted passwords, real tokens or credential database. Browser password managers are separate from the app.
 - All checks run on the client. Anyone can alter local storage or the clock. Route guards only control the demonstration and cannot protect data. The mock is enabled by the development entry in `src/services/authService.js`. Run `VITE_MOCK_AUTH=false npm run dev` to disable it. Production builds and `npm run preview` disable mock actions and the code helper.
 

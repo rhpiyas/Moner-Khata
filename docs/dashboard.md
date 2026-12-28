@@ -12,11 +12,12 @@ React Router mounts `src/dashboard/AppLayout.jsx` for the signed-in routes. Gues
 | /favorites | Active starred entries |
 | /trash | Deleted entries, newest deletion first |
 | /notes/new and /notes/:noteId | Full-page editor for a blank draft or an active note |
-| /profile and /settings | Phase 6 placeholders |
+| /profile | Edit name, bio and photo for the current demo identity |
+| /settings | Appearance, note preferences and account controls |
 
 At 1024px and wider the sidebar stays visible. Below that width the header opens a modal navigation drawer. Escape, the backdrop, a route link or the close button dismisses it. On mobile the floating plus opens New Note on populated All Notes and Favorites views. Empty views use their illustrated action. Search with no matches offers Clear Search. The account menu includes Profile, Settings and Log out.
 
-Grid uses one, two or three columns based on available space. List condenses previews into rows. The layout preference is saved in localStorage under `monerkhata.viewMode`. Appearance uses the existing Paper, Dark and System preferences at /design-system. Cards, botanical artwork and empty states reuse the [local assets](assets.md). Transitions respect reduced motion.
+Grid uses one, two or three columns based on available space. List condenses previews into rows. The layout preference is saved in localStorage under `monerkhata.viewMode`. Appearance uses the existing Paper, Dark and System preferences at /settings. Cards, botanical artwork and empty states reuse the [local assets](assets.md). Transitions respect reduced motion.
 
 ## Card previews and mobile controls
 
@@ -55,13 +56,25 @@ Grid and List geometry checks covered Paper, Dark and System at the sizes above 
 - A shared queue shows up to five recent notifications one at a time. Reversible actions have a thin countdown line. Hover, keyboard focus, hidden tabs and pending Undo writes pause the clock. Queued notices retain their remaining time. Failed Undo can be retried while the original change remains current. Undo for pin, star, trash or restore checks the latest action for the field and merges the old value into the current record. Permanent deletion cannot be undone.
 - Visit /notes?skeleton in development to inspect the loading treatment. Normal sample data loads synchronously.
 
+## Profile and settings
+
+Use sample information only. The email comes from the demo session and stays read-only. Save changes stores the trimmed display name, optional bio and avatar reference under `monerkhata.profile.v1.<identity>`. Cancel restores the saved values. Signup uses the normalized email as part of its local identity. The fixed login has a separate profile.
+
+Choose a JPEG, PNG or WebP up to 5 MB. Drag the crop or focus the preview and press the arrow keys. Zoom and Reset adjust the selection. Apply photo keeps a temporary square crop up to 512 pixels wide. Save changes writes the blob to the existing IndexedDB pictures store under an `avatar:` key before updating the profile. A replacement failure leaves the old reference intact. Note cleanup considers only `local:` keys.
+
+The device stores Paper, Dark or System in `monerkhata.theme`. System follows the browser’s color preference. The head script resolves it before React loads. Theme, layout and Auto-save changes propagate across tabs. Log out clears mock session state. Change password and Delete account only demonstrate the forms. Use dummy inputs.
+
+A future Supabase adapter will need authenticated user IDs, private avatar storage and authorization for each profile and note. Replace the local profile and image services and the preference storage functions when those services exist. Local key separation provides no access control.
+
 ## Local editor
 
 - The editor shares the signed-in layout. Open DIU360 ideas for the reference checklist. Enter in the title focuses the body. Select text before applying formatting. Ctrl or Command with K opens the link dialog, and S saves. The toolbar menu includes headings, lists, undo, redo and clear formatting.
 - On screens 460px and wider, Undo and Redo sit on the centered toolbar. Smaller screens keep both in More formatting. The toolbar and its divider stay above the scrolling text.
 - Select an image to change alignment, edit its description or choose Small, Medium, Large, Full or Reset. Presets use 25%, 50%, 75% or 100% of the writing width, capped at the original size. On wide screens the corner handle commits one undo step on release. Escape dismisses the controls. Changes to size, alignment and alternative text belong to that document, so duplicates can safely share one image.
 - The file limit is 5,242,880 bytes, with a decoded limit of 40 million pixels and 16,384 pixels per side. Retry image repeats a failed storage write. A missing image can be retried in place without deleting the note.
-- A blank draft gets a persistent URL after its first meaningful save. Autosave waits 850ms after changes with a five-second limit during continuous input. Done, Back and editor cleanup flush the latest document. A failed write keeps the draft in memory. Retry after freeing space, or copy the text before leaving. If another tab changed the note, duplicate the draft to preserve both versions.
+- A blank draft gets a persistent URL after its first meaningful save. Autosave waits 850ms after changes with a five-second limit during continuous input. With Auto-save enabled, Done, Back and editor cleanup flush pending edits.
+- Turn off Auto-save in Settings (`monerkhata.autoSave`) to cancel pending timers and switch to manual saving. Save or Ctrl/Command + S commits the current note. Done saves and exits. Navigation and logout offer Keep editing, Discard changes or Save and leave. Discard keeps the last saved version. Browser unload warnings depend on the browser and cannot recover drafts after a crash.
+- A failed write keeps the draft in memory. Retry after freeing space, or copy the text before leaving. If another tab changed the note, duplicate the draft to preserve both versions.
 - `noteRepository.js` stores one record per edited note under `monerkhata.note.v1.<id>`. Tiptap JSON is authoritative. Updates replace the corresponding seed in memory. Original samples are converted on demand and stored edits take precedence. Trashed notes remain recoverable.
 - `imageStorage.js` stores decoded and validated JPEG, PNG and WebP files up to 5 MB each as blobs in IndexedDB. Documents reference stable keys. The editor releases temporary URLs and attempts to discard never-saved images on exit.
 - Permanent removal first commits a single list of deleted IDs at `monerkhata.removed.v1`. This prevents old sample records from returning even when every note is gone. Individual records are then removed. If removal is interrupted the list still hides them.
@@ -71,6 +84,6 @@ Grid and List geometry checks covered Paper, Dark and System at the sizes above 
 
 ## Checks and next phases
 
-Run `npm test` for the note logic and authentication checks. With the dev server running and [Playwright available](phase-2.5-review.md), run `node --test tests/browser/auth.mjs tests/browser/dashboard.mjs tests/browser/editor.mjs tests/browser/management.mjs`. Set MONERKHATA_URL to the Vite origin if it differs from http://localhost:5173.
+Run `npm test` for the note logic and authentication checks. With the dev server running and [Playwright available](phase-2.5-review.md), run `node --test tests/browser/auth.mjs tests/browser/dashboard.mjs tests/browser/editor.mjs tests/browser/management.mjs tests/browser/account.mjs tests/browser/profile.mjs`. Set MONERKHATA_URL to the Vite origin if it differs from http://localhost:5173.
 
 Supabase integration comes later. The demo has no backend, upload service or real access control.
