@@ -3,6 +3,8 @@ import { meaningful } from './document.js'
 // Keep ProseMirror's immutable document until flush, without serializing every keystroke.
 export function createDraft(initial, repository, creating, autoSave = true) {
   let note = initial,
+    savedTitle = initial.title,
+    savedBody,
     body,
     delay,
     deadline,
@@ -37,23 +39,29 @@ export function createDraft(initial, repository, creating, autoSave = true) {
     if (!dirty) return true
     if (body) {
       note = { ...note, doc: body.toJSON() }
-      body = null
     }
     if (creating && !meaningful(note.title, note.doc)) {
       dirty = false
+      body = null
       repository.discardFailed?.(note.id)
       publish('Draft')
       return true
     }
     publish('Saving…')
     const now = new Date().toISOString()
-    note = {
+    const candidate = {
       ...note,
       updatedAt: now,
       createdAt: creating ? now : note.createdAt,
     }
-    dirty = !repository.save(note)
-    if (!dirty) creating = false
+    dirty = !repository.save(candidate)
+    if (!dirty) {
+      note = candidate
+      savedTitle = note.title
+      if (body) savedBody = body
+      body = null
+      creating = false
+    }
     publish(dirty ? 'Save failed' : 'Saved')
     return !dirty
   }
@@ -61,12 +69,31 @@ export function createDraft(initial, repository, creating, autoSave = true) {
     if (patch.title !== undefined && patch.title === note.title) return
     if (!doc) note = { ...note, ...patch }
     if (doc) body = doc
-    dirty = true
+    // ProseMirror shares unchanged subtrees, so undo can compare the
+    // immutable document directly without exporting JSON on each input.
+    const flagsChanged =
+      creating &&
+      (note.isPinned !== initial.isPinned ||
+        note.isFavorite !== initial.isFavorite)
+    dirty =
+      repository.failed.has(note.id) ||
+      flagsChanged ||
+      note.title !== savedTitle ||
+      Boolean(body && (!savedBody || !body.eq(savedBody)))
+    if (!dirty) {
+      body = null
+      cancel()
+      publish(creating ? 'Draft' : 'Saved')
+      return
+    }
     schedule()
     if (!doc || snapshot.status !== 'Unsaved changes')
       publish('Unsaved changes')
   }
   return {
+    initializeBody(doc) {
+      savedBody ??= doc
+    },
     read: () => snapshot,
     isDirty: () => dirty,
     isNew: () => creating,

@@ -98,6 +98,9 @@ function Writing({ initial, creating, repository }) {
     },
     onUpdate: ({ editor }) => draft.change({}, editor.state.doc),
   })
+  useLayoutEffect(() => {
+    if (editor) draft.initializeBody(editor.state.doc)
+  }, [draft, editor])
   const pictures = usePictures(editor, repository)
   useLayoutEffect(() => draft.bind(), [draft])
   const blocker = useBlocker(({ nextLocation }) => {
