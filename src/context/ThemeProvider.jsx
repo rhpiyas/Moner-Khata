@@ -1,7 +1,14 @@
-import { useState, useLayoutEffect } from 'react'
+import { useState, useSyncExternalStore, useLayoutEffect } from 'react'
 import { ThemeContext } from '../hooks/useTheme'
 const key = 'monerkhata.theme'
 const media = matchMedia('(prefers-color-scheme: dark)')
+function subscribe(fn) {
+  media.addEventListener('change', fn)
+  return () => media.removeEventListener('change', fn)
+}
+function skip() {
+  return () => {}
+}
 function initial() {
   try {
     const saved = localStorage.getItem(key)
@@ -13,17 +20,23 @@ function initial() {
 }
 export default function ThemeProvider({ children }) {
   const [theme, select] = useState(initial)
-  const [dark, setDark] = useState(media.matches)
+  const dark = useSyncExternalStore(
+    theme === 'system' ? subscribe : skip,
+    () => media.matches,
+  )
   const resolved = theme === 'system' ? (dark ? 'dark' : 'paper') : theme
   useLayoutEffect(() => {
-    const sync = (e) => setDark(e.matches)
-    media.addEventListener('change', sync)
-    return () => media.removeEventListener('change', sync)
+    const storage = (event) => {
+      if (!event.key || event.key === key) select(initial())
+    }
+    window.addEventListener('storage', storage)
+    return () => window.removeEventListener('storage', storage)
   }, [])
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = resolved
   }, [resolved])
   function setTheme(value) {
+    if (!['paper', 'system', 'dark'].includes(value)) return
     select(value)
     try {
       localStorage.setItem(key, value)
