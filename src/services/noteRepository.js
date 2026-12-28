@@ -290,6 +290,9 @@ export function createRepository(samples, storage = () => localStorage) {
     refresh,
     wasReferenced: (key) => referenced.has(key),
     failed,
+    discardFailed(id) {
+      if (failed.delete(id)) publish()
+    },
     subscribe(fn) {
       listeners.add(fn)
       return () => listeners.delete(fn)

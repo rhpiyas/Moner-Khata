@@ -1,7 +1,7 @@
 import { meaningful } from './document.js'
 
 // Keep ProseMirror's immutable document until flush, without serializing every keystroke.
-export function createDraft(initial, repository, creating) {
+export function createDraft(initial, repository, creating, autoSave = true) {
   let note = initial,
     body,
     delay,
@@ -22,6 +22,16 @@ export function createDraft(initial, repository, creating) {
     delay = null
     deadline = null
   }
+  function schedule() {
+    if (!autoSave || !dirty) return
+    clearTimeout(delay)
+    delay = setTimeout(flush, 850)
+    deadline ??= setTimeout(flush, 5000)
+  }
+  function automatic() {
+    if (autoSave) return flush()
+    return !dirty
+  }
   function flush() {
     cancel()
     if (!dirty) return true
@@ -31,6 +41,7 @@ export function createDraft(initial, repository, creating) {
     }
     if (creating && !meaningful(note.title, note.doc)) {
       dirty = false
+      repository.discardFailed?.(note.id)
       publish('Draft')
       return true
     }
@@ -51,14 +62,26 @@ export function createDraft(initial, repository, creating) {
     if (!doc) note = { ...note, ...patch }
     if (doc) body = doc
     dirty = true
-    clearTimeout(delay)
-    delay = setTimeout(flush, 850)
-    deadline ??= setTimeout(flush, 5000)
+    schedule()
     if (!doc || snapshot.status !== 'Unsaved changes')
       publish('Unsaved changes')
   }
   return {
     read: () => snapshot,
+    isDirty: () => dirty,
+    isNew: () => creating,
+    latest: () => (body ? { ...note, doc: body.toJSON() } : note),
+    setAutoSave(enabled) {
+      if (autoSave === enabled) return
+      cancel()
+      autoSave = enabled
+      schedule()
+    },
+    discard() {
+      cancel()
+      dirty = false
+      repository.discardFailed(note.id)
+    },
     subscribe(fn) {
       listeners.add(fn)
       return () => listeners.delete(fn)
@@ -84,23 +107,23 @@ export function createDraft(initial, repository, creating) {
         publish(snapshot.status)
       })
       const hide = () => {
-        if (document.hidden) flush()
+        if (document.hidden) automatic()
       }
       const warn = (event) => {
-        if (!flush()) {
+        if (!automatic()) {
           event.preventDefault()
           event.returnValue = true
         }
       }
       document.addEventListener('visibilitychange', hide)
-      window.addEventListener('pagehide', flush)
+      window.addEventListener('pagehide', automatic)
       window.addEventListener('beforeunload', warn)
       return () => {
         unsubscribe()
         document.removeEventListener('visibilitychange', hide)
-        window.removeEventListener('pagehide', flush)
+        window.removeEventListener('pagehide', automatic)
         window.removeEventListener('beforeunload', warn)
-        if (delay && dirty) flush()
+        if (delay && dirty) automatic()
         cancel()
       }
     },
