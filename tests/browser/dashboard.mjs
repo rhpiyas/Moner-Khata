@@ -44,7 +44,7 @@ test('search, star, trash, restore and persist a note across collections', async
   await page.waitForURL('**/profile')
   await click('Settings')
   await page.waitForURL('**/settings')
-  await click('Back to All Notes')
+  await page.locator('aside a[href="/notes"]').last().click()
   await page.waitForURL('**/notes')
   await page.goto('/notes?skeleton')
   await page.getByLabel('Loading notes').waitFor()

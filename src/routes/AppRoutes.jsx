@@ -18,7 +18,7 @@ import SignupPage from '../pages/auth/SignupPage'
 import AppLayout from '../dashboard/AppLayout'
 import Library from '../dashboard/Library'
 import Profile from '../account/Profile'
-import Placeholder from '../dashboard/Placeholder'
+import Settings from '../account/Settings'
 import { authService } from '../services/authService'
 import Preview from '../pages/DesignSystem/Preview'
 import { EmptyState } from '../components/common/Artwork'
@@ -54,7 +54,7 @@ const router = createBrowserRouter(
           }
         />
         <Route path="/profile" element={<Profile />} />
-        <Route path="/settings" element={<Placeholder title="Settings" />} />
+        <Route path="/settings" element={<Settings />} />
       </Route>
       <Route
         path="/logout"
