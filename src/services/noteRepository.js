@@ -1,6 +1,17 @@
+import { prunePictures } from './imageCleanup.js'
 import { describe, migrate, safeLink } from '../editor/document.js'
 
 const prefix = 'monerkhata.note.v1.'
+const removedKey = 'monerkhata.removed.v1'
+function removedIds(db) {
+  const ids = JSON.parse(db.getItem(removedKey) ?? '[]')
+  if (
+    !Array.isArray(ids) ||
+    ids.some((id) => typeof id !== 'string' || !/^[\w-]+$/.test(id))
+  )
+    throw Error('Invalid deletion record')
+  return new Set(ids)
+}
 const types = new Set([
   'doc',
   'paragraph',
@@ -61,10 +72,13 @@ function load(samples, storage) {
   let warning = ''
   try {
     const db = storage()
-    for (const sample of samples) records.set(sample.id, migrate(sample))
+    const removed = removedIds(db)
+    for (const sample of samples)
+      if (!removed.has(sample.id)) records.set(sample.id, migrate(sample))
     for (let i = 0; i < db.length; i++) {
       const key = db.key(i)
-      if (!key?.startsWith(prefix)) continue
+      if (!key?.startsWith(prefix) || removed.has(key.slice(prefix.length)))
+        continue
       try {
         const raw = db.getItem(key)
         const n = JSON.parse(raw, (key, value) => {
@@ -177,6 +191,50 @@ export function createRepository(samples, storage = () => localStorage) {
     }
     if (changed) publish()
   }
+  function purge(confirmed, all) {
+    const latest = load(samples, storage)
+    if (latest.warning) return 'failed'
+    const ids = new Set(confirmed.map((n) => n?.id))
+    const stale =
+      !ids.size ||
+      ids.size !== confirmed.length ||
+      (!all && ids.size !== 1) ||
+      confirmed.some(
+        (note) =>
+          !note?.deletedAt ||
+          records.get(note.id) !== note ||
+          failed.has(note.id) ||
+          !latest.records.get(note.id)?.deletedAt ||
+          latest.revisions.get(note.id) !== revisions.get(note.id),
+      ) ||
+      (all &&
+        [...latest.records.values()].some((n) => n.deletedAt && !ids.has(n.id)))
+    if (stale) {
+      refresh()
+      return 'changed'
+    }
+    const db = storage()
+    const removed = removedIds(db)
+    for (const id of ids) removed.add(id)
+    // One commit point for the entire set. This also masks the original sample
+    // and blocks stale autosaves even after its last record has been removed.
+    db.setItem(removedKey, JSON.stringify([...removed]))
+    for (const id of ids) {
+      records.delete(id)
+      revisions.delete(id)
+      try {
+        db.removeItem(prefix + id)
+      } catch {
+        // The committed deletion marker remains authoritative.
+      }
+    }
+    publish()
+    void prunePictures(confirmed, () => {
+      const fresh = load(samples, storage)
+      return fresh.warning || failed.size ? null : fresh.records.values()
+    })
+    return 'deleted'
+  }
   let snapshot = [...records.values()]
   return {
     get warning() {
@@ -184,7 +242,12 @@ export function createRepository(samples, storage = () => localStorage) {
     },
     watch() {
       function sync(event) {
-        if (!event.key || event.key.startsWith(prefix)) refresh()
+        if (
+          !event.key ||
+          event.key === removedKey ||
+          event.key.startsWith(prefix)
+        )
+          refresh()
       }
       window.addEventListener('storage', sync)
       window.addEventListener('pageshow', refresh)
@@ -202,6 +265,16 @@ export function createRepository(samples, storage = () => localStorage) {
       return () => listeners.delete(fn)
     },
     read: () => snapshot,
+    async deleteForever(confirmed, { all = false } = {}) {
+      try {
+        const commit = () => purge(confirmed, all)
+        return globalThis.window?.navigator.locks
+          ? await navigator.locks.request(removedKey, commit)
+          : commit()
+      } catch {
+        return 'failed'
+      }
+    },
     save(note, { retainDraft = true } = {}) {
       if (!note?.id || !/^[\w-]+$/.test(note.id) || note.id === 'new')
         return false
@@ -224,6 +297,7 @@ export function createRepository(samples, storage = () => localStorage) {
       } = n
       try {
         const db = storage()
+        if (removedIds(db).has(id)) throw Error('Note removed')
         const raw = JSON.stringify({
           id,
           title,

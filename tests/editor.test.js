@@ -20,6 +20,7 @@ function database() {
     key: (i) => [...data.keys()][i],
     getItem: (key) => data.get(key) ?? null,
     setItem: (key, value) => data.set(key, value),
+    removeItem: (key) => data.delete(key),
   }
 }
 test('migration preserves sample IDs, task states and readable list prefixes', () => {
@@ -180,4 +181,61 @@ test('picture cleanup considers nested, repeated, malformed and shared reference
     'local:a',
     'local:c',
   ])
+})
+
+test('confirmed deletion validates identities, rejects restored notes and blocks stale writers', async () => {
+  const db = database(),
+    active = blankNote(),
+    trash = { ...blankNote(), deletedAt: '2026-01-02' }
+  const open = () => createRepository([active, trash], () => db)
+  const repo = open(),
+    other = open()
+  const [a, b] = repo.read()
+  for (const input of [[a], [b, b], [], [{}], [{ ...b }]])
+    assert.equal(await repo.deleteForever(input), 'changed')
+  assert.ok(other.save({ ...trash, deletedAt: null }))
+  assert.equal(await repo.deleteForever([b]), 'changed')
+  assert.equal(repo.read()[1].deletedAt, null)
+  assert.ok(repo.save(trash))
+  assert.equal(await repo.deleteForever([repo.read()[1]]), 'deleted')
+  assert.equal(
+    other.save({ ...trash, title: 'Stale' }, { retainDraft: false }),
+    false,
+  )
+  assert.deepEqual(
+    open()
+      .read()
+      .map((n) => n.id),
+    [active.id],
+  )
+  assert.equal(db.getItem('monerkhata.note.v1.' + trash.id), null)
+})
+
+test('bulk deletion revalidates hidden items, fails atomically and persists a fully empty collection', async () => {
+  const db = database(),
+    seeds = [blankNote(), blankNote()].map((n) => ({
+      ...n,
+      deletedAt: '2026-02-02',
+    }))
+  const open = () => createRepository(seeds, () => db)
+  const repo = open(),
+    confirmed = repo.read(),
+    bulk = { all: true }
+  assert.ok(open().save({ ...blankNote(), deletedAt: '2026-02-03' }))
+  assert.equal(await repo.deleteForever(confirmed, bulk), 'changed')
+  const all = repo.read(),
+    set = db.setItem
+  assert.equal(all.length, 3)
+  db.setItem = () => {
+    throw Error('quota')
+  }
+  assert.equal(await repo.deleteForever(all, bulk), 'failed')
+  assert.equal(open().read().length, 3)
+  db.setItem = set
+  assert.equal(await repo.deleteForever(all, bulk), 'deleted')
+  assert.deepEqual(open().read(), [])
+  assert.equal(open().save(seeds[0], { retainDraft: false }), false)
+  db.setItem('monerkhata.removed.v1', 'bad')
+  assert.ok(open().warning)
+  assert.deepEqual(open().read(), [])
 })

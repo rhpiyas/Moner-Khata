@@ -26,7 +26,7 @@ export function orphanedPictures(removed, remaining) {
 // Notes and blobs cannot commit atomically. Only prune after the note commit,
 // with a fresh inventory and no other editor or retained draft using history.
 export async function prunePictures(removed, readRemaining) {
-  if (!globalThis.navigator?.locks) return
+  if (!globalThis.window?.navigator.locks) return
   try {
     await navigator.locks.request(
       historyLock,
