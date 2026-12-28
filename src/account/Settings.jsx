@@ -2,6 +2,7 @@ import { useOutletContext } from 'react-router-dom'
 import { LayoutGrid, RefreshCw } from 'lucide-react'
 import { SegmentedControl, ToggleSwitch } from '../components/ui/Fields'
 import AccountPage from './AccountPage'
+import AccountActions from './AccountActions'
 import Appearance from './Appearance'
 import './settings.css'
 const views = [
@@ -36,6 +37,7 @@ export default function Settings() {
           />
         </div>
       </section>
+      <AccountActions />
     </AccountPage>
   )
 }

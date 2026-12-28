@@ -154,3 +154,17 @@
     padding: 2px;
   }
 }
+button.setting {
+  background: transparent;
+  border: 0;
+  text-align: left;
+}
+button.setting:hover {
+  background: var(--line);
+}
+button.setting.destructive {
+  color: var(--danger);
+}
+.setting label[for] {
+  cursor: pointer;
+}
