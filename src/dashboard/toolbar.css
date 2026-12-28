@@ -182,29 +182,35 @@
     min-height: 46px;
   }
 }
-@media (max-width: 440px) {
-  .trash .notes-tools {
-    flex-direction: column;
-    align-items: stretch;
+@media (max-width: 480px) {
+  .trash .collection-head:has(.empty-trash) {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    margin-bottom: 16px;
   }
-  .trash .entry {
-    flex: none;
-  }
-  .trash .empty-trash {
-    align-self: flex-end;
-    min-height: 42px;
-  }
+  .trash .notes-tools:has(.empty-trash),
   .trash .notes-tools:has(.empty-trash) + .library-heading {
     display: contents;
   }
-  .trash .notes-tools:has(.empty-trash) + .library-heading h1 {
-    width: fit-content;
-    line-height: 42px;
-    margin-top: -58px;
+  .trash .entry {
+    grid-column: 1/-1;
+  }
+  .trash .empty-trash {
+    grid-area: 2 / 2;
+    min-height: 44px;
   }
   .trash .view-tools {
-    justify-content: flex-end;
-    margin: 8px 0 16px;
+    grid-column: 1/-1;
+    justify-content: space-between;
+  }
+  .trash .sort .menu-trigger span {
+    display: inline;
+  }
+  .trash .sort .menu-trigger {
+    font-size: 1rem;
+    gap: 6px;
   }
   .trash-caption {
     display: none;

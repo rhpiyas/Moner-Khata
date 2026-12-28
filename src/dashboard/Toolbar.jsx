@@ -54,7 +54,7 @@ export default function Toolbar({
   }, [])
   const label = 'Search ' + scope
   return (
-    <>
+    <header className="collection-head">
       <div className="notes-tools">
         <div className="entry" role="search">
           <Search />
@@ -119,7 +119,7 @@ export default function Toolbar({
         )}
       </div>
       <div className="library-heading">
-        <h1>{title}</h1>
+        <h1 tabIndex={-1}>{title}</h1>
         <div className="view-tools">
           <div className="sort">
             <ActionMenu
@@ -167,6 +167,6 @@ export default function Toolbar({
           Restore notes or delete them permanently.
         </p>
       )}
-    </>
+    </header>
   )
 }

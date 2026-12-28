@@ -201,7 +201,7 @@
 }
 @container card (width < 170px) {
   .grid .panel:has(.note-open) {
-    grid-template-rows: 36px auto 1fr;
+    grid-template-rows: auto auto 1fr;
     --header-pad: 0px;
   }
   .grid .note-actions {
@@ -224,5 +224,26 @@
   }
   .grid .note-open time {
     grid-row: 5;
+  }
+}
+@container card (max-width:280px) {
+  .favorites .grid .note-actions > button {
+    width: 40px;
+    min-height: 40px;
+  }
+}
+@media (min-width: 1280px) {
+  :is(.favorites, .trash) .grid .note h3 {
+    font-size: clamp(1.4rem, 1.78vw, 1.78rem);
+  }
+  :is(.favorites, .trash) .grid .note-body {
+    font-size: 1.12rem;
+  }
+  .trash .grid .note .art {
+    height: clamp(92px, 7vw, 120px);
+  }
+  .favorites .note-actions > .button svg {
+    width: 22px;
+    height: 22px;
   }
 }

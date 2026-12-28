@@ -174,13 +174,11 @@ test('restoration preserves rich documents and both deletion paths retain the la
   await p.keyboard.press('Enter')
   await p.locator('.tiptap input').check()
   await p.locator('.tiptap p').last().click()
-  await p
-    .locator('[type=file]')
-    .setInputFiles({
-      name: 'note.png',
-      mimeType: 'image/png',
-      buffer: await p.screenshot(),
-    })
+  await p.locator('[type=file]').setInputFiles({
+    name: 'note.png',
+    mimeType: 'image/png',
+    buffer: await p.screenshot(),
+  })
   const img = p.locator('.picture img')
   await img.click()
   await p.getByLabel('Image size').selectOption('50')
@@ -302,4 +300,96 @@ test('natural bilingual sort and search stay scoped and persist without editing 
   await sort('Last edited')
   assert.equal((await order())[0], titles[7])
   assert.deepEqual(await stored(), before)
+})
+
+test('responsive favorites and trash controls fit, accept input and restore focus', async (t) => {
+  const p = await start(t, [
+    { title: 'আমার খাতা', isPinned: true, isFavorite: true },
+    { title: 'Apple', isFavorite: true },
+    ...trashed,
+  ])
+  const fits = async (locator) => {
+    await locator.waitFor()
+    assert.ok(
+      await locator.evaluate((n) => {
+        const b = n.getBoundingClientRect()
+        return (
+          b.left >= 0 &&
+          b.right <= globalThis.innerWidth + 0.5 &&
+          b.width > 0 &&
+          b.height > 0 &&
+          n.ownerDocument.documentElement.scrollWidth <= globalThis.innerWidth
+        )
+      }),
+      String(locator),
+    )
+  }
+  for (const [width, height] of [
+    [320, 568],
+    [360, 800],
+    [375, 812],
+    [390, 844],
+    [430, 932],
+    [768, 1024],
+    [1024, 768],
+    [1280, 800],
+    [1440, 900],
+    [1470, 735],
+    [1536, 1024],
+  ]) {
+    await p.setViewportSize({ width, height })
+    for (const scope of ['favorites', 'trash']) {
+      await p.goto('/' + scope)
+      await p.locator('.library.' + scope).waitFor()
+      await p.evaluate(() => globalThis.document.fonts.ready)
+      if (width < 1024) {
+        await button(p, 'Open navigation').click()
+        await p
+          .locator('.drawer a[aria-current=page][href="/' + scope + '"]')
+          .waitFor()
+        await p.keyboard.press('Escape')
+      } else
+        await p
+          .locator('aside a[aria-current=page][href="/' + scope + '"]')
+          .waitFor()
+      const input = p.locator('.entry input'),
+        sort = p.locator('.sort .menu-trigger')
+      await fits(p.locator('.library h1'))
+      await fits(input)
+      await sort.click()
+      const popup = p.locator(':popover-open')
+      await fits(popup)
+      const box = await popup.boundingBox()
+      assert.ok(box.y >= 0 && box.y + box.height <= height)
+      await p.keyboard.press('ArrowDown')
+      await p.keyboard.press('Escape')
+      assert.ok(await sort.evaluate((n) => n.matches(':focus')))
+      for (const index of [1, 0]) {
+        await p.locator('.segments label').nth(index).click()
+        const card = p.locator('.note').first()
+        await fits(card)
+        if (scope === 'favorites') {
+          await card.locator('.menu-trigger').click()
+          await fits(popup)
+          await p.keyboard.press('Escape')
+          await card.locator('.icon-button').click()
+        } else {
+          await p.locator('.empty-trash').click()
+          await fits(dialog(p))
+          await button(dialog(p), 'Cancel').click()
+          await button(card, 'Delete Forever').click()
+          await fits(dialog(p))
+          await p.keyboard.press('Escape')
+          await button(card, 'Restore').click()
+        }
+        await fits(p.locator('.notice'))
+        await button(p.locator('.notice'), 'Undo').click()
+        assert.equal(await p.locator('.note').count(), 2)
+      }
+      await input.fill('unmatched')
+      await fits(p.locator('.empty img'))
+      await p.locator('.empty button').click()
+      assert.equal(await p.locator('.note').count(), 2)
+    }
+  }
 })

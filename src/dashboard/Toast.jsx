@@ -29,7 +29,11 @@ export default function Toast({ item, dismiss, onUndo }) {
       {error ? <CircleAlert /> : <CircleCheck />}
       <span>{message}</span>
       {undo && (
-        <Button variant="ghost" onClick={() => onUndo(item)}>
+        <Button
+          variant="ghost"
+          onClick={() => onUndo(item)}
+          title={'Undo: ' + message}
+        >
           Undo
         </Button>
       )}

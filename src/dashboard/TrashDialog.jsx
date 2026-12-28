@@ -30,7 +30,7 @@ export default function TrashDialog({
     )
     requestAnimationFrame(() =>
       document
-        .querySelector('.notes-tools input')
+        .querySelector('.library.trash h1')
         ?.focus({ preventScroll: true }),
     )
   }
@@ -46,7 +46,7 @@ export default function TrashDialog({
         all ? (
           <>
             {targets.length === 1
-              ? 'The 1 note'
+              ? '1 note'
               : 'All ' + targets.length + ' notes'}{' '}
             in Trash will be permanently deleted
             {filtered ? ', including notes hidden by your current search' : ''}.

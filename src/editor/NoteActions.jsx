@@ -4,13 +4,7 @@ import { IconButton } from '../components/ui/Actions'
 import ActionMenu from '../dashboard/ActionMenu'
 import { describe } from './document'
 
-export default function NoteActions({
-  draft,
-  note,
-
-  leave,
-  pending,
-}) {
+export default function NoteActions({ draft, note, leave, pending }) {
   const { notify, change, duplicate } = useOutletContext()
   function tell(message, error = false) {
     notify({ message, error })
