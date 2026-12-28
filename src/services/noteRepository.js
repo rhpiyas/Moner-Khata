@@ -153,7 +153,7 @@ export function createRepository(samples, storage = () => localStorage) {
       return () => listeners.delete(fn)
     },
     read: () => snapshot,
-    save(note) {
+    save(note, { retainDraft = true } = {}) {
       const n = project(note)
       const {
         id,
@@ -186,7 +186,8 @@ export function createRepository(samples, storage = () => localStorage) {
         revisions.set(id, raw)
         failed.delete(id)
       } catch {
-        if (deletedAt && !records.get(id)?.deletedAt) return false
+        if (!retainDraft || (deletedAt && !records.get(id)?.deletedAt))
+          return false
         failed.add(id)
       }
       records.set(id, n)

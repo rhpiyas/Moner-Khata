@@ -8,6 +8,7 @@ import {
   PinOff,
   Trash2,
   BookOpen,
+  CopyPlus,
   RotateCcw,
 } from 'lucide-react'
 import { PaperCard } from '../components/layout/Paper'
@@ -85,6 +86,10 @@ function Actions({ note, act }) {
         <button onClick={() => act(note, 'favorite')}>
           <Star />
           {label}
+        </button>
+        <button onClick={() => act(note, 'duplicate')}>
+          <CopyPlus />
+          Duplicate note
         </button>
         <button className="destructive" onClick={() => act(note, 'trash')}>
           <Trash2 />

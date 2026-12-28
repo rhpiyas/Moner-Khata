@@ -125,3 +125,18 @@
     gap: 4px;
   }
 }
+.favorites .library-heading {
+  padding-bottom: var(--s4);
+  border-bottom: 1px solid var(--border);
+}
+.journal-nav a.active[href='/favorites'] svg {
+  fill: var(--star);
+}
+@media (min-width: 1024px) {
+  .favorites .grid .note .panel {
+    min-height: clamp(250px, 21vw, 340px);
+  }
+  .favorites .grid .note .art {
+    height: clamp(88px, 7.2vw, 120px);
+  }
+}

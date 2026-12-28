@@ -4,6 +4,7 @@ import {
   useOutletContext,
   useSearchParams,
 } from 'react-router-dom'
+import { duplicate } from '../editor/document'
 import Toolbar from './Toolbar'
 import Sections from './Sections'
 import CollectionState from './CollectionState'
@@ -74,6 +75,12 @@ export default function Library({ scope }) {
     return () => clearTimeout(timer)
   }, [notice])
   function act(note, action) {
+    if (action === 'duplicate') {
+      const saved = repository.save(duplicate(note), { retainDraft: false })
+      return notify({
+        message: saved ? 'Note duplicated' : 'Unable to save changes',
+      })
+    }
     const messages = {
       pin: note.isPinned ? 'Note unpinned' : 'Note pinned',
       favorite: note.isFavorite
@@ -83,7 +90,18 @@ export default function Library({ scope }) {
       restore: 'Note restored',
     }
     const time = new Date().toISOString()
-    if (!repository.save(changeNote([note], note.id, action, time)[0]))
+    const current = repository.read().find((n) => n.id === note.id)
+    if (
+      !current ||
+      repository.failed.has(note.id) ||
+      Boolean(current.deletedAt) !== (action === 'restore')
+    )
+      return
+    if (
+      !repository.save(changeNote([current], note.id, action, time)[0], {
+        retainDraft: false,
+      })
+    )
       return notify({ message: 'Could not save on this device' })
     notify({
       message: messages[action],
@@ -91,7 +109,7 @@ export default function Library({ scope }) {
     })
   }
   return (
-    <div className="fade">
+    <div className={'fade library ' + scope}>
       {notes
         .filter((n) => repository.failed.has(n.id))
         .map((n) => (
