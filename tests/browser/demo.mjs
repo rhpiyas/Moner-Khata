@@ -9,12 +9,13 @@ export const laptop = { width: 1470, height: 679 }
 
 export async function openDemo(t, path, viewport = laptop, hasTouch = false) {
   const browser = await chromium.launch()
-  const page = await browser.newPage({
+  const context = await browser.newContext({
     baseURL,
     viewport,
     hasTouch,
     reducedMotion: 'reduce',
   })
+  const page = await context.newPage()
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
