@@ -62,6 +62,7 @@ export default function Library({ scope }) {
     () => selectNotes(notes, scope, query, sort),
     [notes, scope, query, sort],
   )
+  const trash = scope === 'trash' ? notes.filter((n) => n.deletedAt) : []
   const empty =
     query.trim() && notes.some((n) => inScope(n, scope)) ? 'search' : scope
   function setMode(value) {
@@ -126,6 +127,9 @@ export default function Library({ scope }) {
       <Toolbar
         {...{ scope, query, setQuery, mode, setMode, sort, setSort }}
         title={titles[scope]}
+        emptyTrash={
+          trash.length ? () => confirm({ targets: trash, all: true }) : null
+        }
       />
       <span className="sr-only" role="status">
         {results.length} notes
@@ -141,6 +145,8 @@ export default function Library({ scope }) {
       {confirmation && (
         <TrashDialog
           {...confirmation}
+          filtered={Boolean(query.trim())}
+          clear={() => setQuery('')}
           close={() => confirm(null)}
           notify={notify}
         />

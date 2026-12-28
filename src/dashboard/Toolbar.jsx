@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Search,
+  Trash2,
   X,
   Plus,
   ArrowDownWideNarrow,
@@ -25,6 +26,7 @@ export default function Toolbar({
   setMode,
   sort,
   setSort,
+  emptyTrash,
 }) {
   const create = useFloatingAction(query, mode)
   const input = useRef(null)
@@ -93,6 +95,16 @@ export default function Toolbar({
             </IconButton>
           )}
         </div>
+        {emptyTrash && (
+          <button
+            className="button outline empty-trash"
+            onClick={emptyTrash}
+            aria-haspopup="dialog"
+          >
+            <Trash2 />
+            Empty Trash
+          </button>
+        )}
         {scope !== 'trash' && (
           <Link
             ref={create}
@@ -150,6 +162,11 @@ export default function Toolbar({
           />
         </div>
       </div>
+      {scope === 'trash' && emptyTrash && (
+        <p className="trash-caption divider">
+          Restore notes or delete them permanently.
+        </p>
+      )}
     </>
   )
 }

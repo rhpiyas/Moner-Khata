@@ -140,3 +140,73 @@
     height: clamp(88px, 7.2vw, 120px);
   }
 }
+.empty-trash {
+  color: var(--danger);
+  border-color: currentColor;
+  min-height: 50px;
+  font-size: 1.15rem;
+}
+.trash-caption {
+  margin: -16px 0 28px;
+  font-size: 1.13rem;
+  color: var(--muted);
+}
+@media (min-width: 1024px) and (min-height: 680px) {
+  .trash:has(.note):after {
+    content: '';
+    display: block;
+    position: fixed;
+    bottom: var(--s5);
+    right: var(--s6);
+    background: url('../assets/illustrations/editor-sprig.svg') center/contain
+      no-repeat;
+    width: clamp(120px, 12vw, 195px);
+    aspect-ratio: 1;
+    filter: var(--art-filter);
+    mix-blend-mode: var(--blend);
+    pointer-events: none;
+    z-index: -1;
+  }
+}
+@media (max-width: 620px) {
+  .trash-caption {
+    font-size: 1rem;
+    margin: -8px 0 18px;
+  }
+  .trash .notes-tools {
+    gap: 10px;
+  }
+  .empty-trash {
+    font-size: 1rem;
+    padding: 4px 10px;
+    min-height: 46px;
+  }
+}
+@media (max-width: 440px) {
+  .trash .notes-tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .trash .entry {
+    flex: none;
+  }
+  .trash .empty-trash {
+    align-self: flex-end;
+    min-height: 42px;
+  }
+  .trash .notes-tools:has(.empty-trash) + .library-heading {
+    display: contents;
+  }
+  .trash .notes-tools:has(.empty-trash) + .library-heading h1 {
+    width: fit-content;
+    line-height: 42px;
+    margin-top: -58px;
+  }
+  .trash .view-tools {
+    justify-content: flex-end;
+    margin: 8px 0 16px;
+  }
+  .trash-caption {
+    display: none;
+  }
+}
