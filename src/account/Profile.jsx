@@ -6,7 +6,8 @@ import { Button } from '../components/ui/Actions'
 import { Avatar, Badge } from '../components/ui/Indicators'
 import branch from '../assets/illustrations/profile-branch.svg'
 import { validateProfile } from '../services/profile'
-import { useAccount } from './useAccount'
+import PhotoPicker from './PhotoPicker'
+import { useAccount, usePhoto } from './useAccount'
 import LeaveGuard from './LeaveGuard'
 import AccountPage from './AccountPage'
 export default function Profile() {
@@ -16,7 +17,11 @@ export default function Profile() {
   const [pending, busy] = useState(false)
   const [error, report] = useState('')
   const invalid = validateProfile(draft)
-  const dirty = draft.name !== profile.name || draft.bio !== profile.bio
+  const { photo, missing } = usePhoto(draft.avatar)
+  const dirty =
+    draft.avatar !== profile.avatar ||
+    draft.name !== profile.name ||
+    draft.bio !== profile.bio
   function cancel() {
     set(profile)
     report('')
@@ -40,9 +45,19 @@ export default function Profile() {
       <LeaveGuard dirty={dirty} />
       <form className="paper card panel stack profile" onSubmit={submit}>
         <header>
-          <Avatar name={profile.name} size={132} />
+          <Avatar src={photo} name={profile.name} size={132} />
           <div className="stack">
             <h2 dir="auto">{profile.name}</h2>
+            <PhotoPicker
+              disabled={pending}
+              hasPhoto={!!draft.avatar}
+              onChange={(avatar) => set({ ...draft, avatar })}
+            />
+            {missing && (
+              <small role="alert">
+                Photo unavailable. Choose a replacement or remove it.
+              </small>
+            )}
           </div>
           <img className="art branch" aria-hidden="true" alt="" src={branch} />
         </header>

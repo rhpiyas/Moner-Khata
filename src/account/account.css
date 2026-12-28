@@ -90,3 +90,31 @@
     padding-inline: 12px;
   }
 }
+.crop {
+  width: min(100%, 320px, 42dvh);
+  aspect-ratio: 1;
+  justify-self: center;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 50%;
+  outline: 1px solid var(--outline);
+}
+.crop:active {
+  cursor: grabbing;
+}
+.crop:focus-visible {
+  outline: 3px solid var(--focus);
+}
+.crop + label input {
+  flex: 1;
+  accent-color: var(--primary);
+  min-height: 36px;
+}
+.profile header button {
+  justify-self: start;
+}
+@media (max-width: 620px) {
+  .profile header button {
+    justify-self: center;
+  }
+}
