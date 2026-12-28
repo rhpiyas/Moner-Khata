@@ -153,3 +153,31 @@ test('refresh reconciles tabs and failed card actions leave the stored state int
   assert.equal(second.failed.size, 0)
   assert.equal(second.save({ ...current, id: '' }), false)
 })
+
+test('picture cleanup considers nested, repeated, malformed and shared references', async () => {
+  const { orphanedPictures } = await import('../src/services/imageCleanup.js')
+  const image = (src) => ({ type: 'image', attrs: { src } })
+  const note = (...content) => ({ doc: { content } })
+  const removed = note({
+    type: 'listItem',
+    content: [
+      image('local:a'),
+      image('local:b'),
+      image('local:a'),
+      image('local:c'),
+      image('sample:d'),
+      null,
+      { type: 'image' },
+    ],
+  })
+  const active = note(image('local:b'))
+  const trashed = { ...note(image('local:c')), deletedAt: '2026-01-01' }
+  assert.deepEqual(
+    orphanedPictures([removed, {}, removed], [active, trashed]),
+    ['local:a'],
+  )
+  assert.deepEqual(orphanedPictures([removed, trashed], [active]), [
+    'local:a',
+    'local:c',
+  ])
+})

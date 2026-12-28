@@ -1,3 +1,4 @@
+import { protectPictures } from '../services/imageCleanup'
 import { createRepository } from '../services/noteRepository'
 import { useSyncExternalStore, useState, useRef, useLayoutEffect } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
@@ -69,6 +70,9 @@ function Workspace() {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [repository, notes])
+  // Pending saves and undo history can own blobs absent from storage.
+  const editing = pathname.startsWith('/notes/') || repository.failed.size > 0
+  useLayoutEffect(() => (editing ? protectPictures() : undefined), [editing])
   const main = useRef(null)
   const previous = useRef(null)
   const [collections] = useState(() => new Map())

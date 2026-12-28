@@ -94,16 +94,27 @@ function inline(node) {
   return node.text ?? (node.content ?? []).map(inline).join('')
 }
 
+// Traverse all descendants, including pictures inside lists and legacy wrappers.
+export function imageKeys(doc, keys = new Set()) {
+  if (nodeIsPicture(doc)) keys.add(doc.attrs.src)
+  if (Array.isArray(doc?.content))
+    for (const child of doc.content) imageKeys(child, keys)
+  return keys
+}
+function nodeIsPicture(node) {
+  return (
+    node?.type === 'image' &&
+    typeof node.attrs?.src === 'string' &&
+    node.attrs.src.length > 0
+  )
+}
+
 export function describe(doc) {
   const checklist = [],
-    images = [],
     lines = []
   function visit(node, prefix = '') {
     const children = node.content ?? []
     switch (node.type) {
-      case 'image':
-        images.push(node.attrs.src)
-        break
       case 'paragraph':
       case 'heading':
         lines.push(prefix + inline(node))
@@ -132,7 +143,7 @@ export function describe(doc) {
     }
   }
   visit(doc)
-  return { content: lines.join('\n'), checklist, images }
+  return { content: lines.join('\n'), checklist, images: [...imageKeys(doc)] }
 }
 
 export function meaningful(title, doc) {
