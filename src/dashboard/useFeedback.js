@@ -16,8 +16,8 @@ export function useFeedback(repository, pathname) {
       [item, ...list.filter((n) => n.undo && valid(n))].slice(0, 5),
     )
   }
-  function change(id, action) {
-    const undo = repository.change(id, action)
+  async function change(id, action) {
+    const undo = await repository.change(id, action)
     if (!undo) {
       notify({
         message:
@@ -45,9 +45,9 @@ export function useFeedback(repository, pathname) {
     })
     return copy
   }
-  function onUndo(item) {
+  async function onUndo(item) {
     dismiss(item)
-    if (!repository.undo(item.undo))
+    if (!(await repository.undo(item.undo)))
       notify({ message: 'Unable to save changes', error: true })
   }
   // Undoing a restore must never close a live document with unsaved edits.

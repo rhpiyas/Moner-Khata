@@ -4,6 +4,15 @@ import { describe, migrate, safeLink, duplicate } from '../editor/document.js'
 
 const prefix = 'monerkhata.note.v1.'
 const removedKey = 'monerkhata.removed.v1'
+// Serialize restorations with permanent deletion. Soft deletion stays synchronous for pagehide.
+async function withTrashLock(commit, onFailure) {
+  try {
+    const locks = globalThis.window?.navigator.locks
+    return locks ? await locks.request(removedKey, commit) : commit()
+  } catch {
+    return onFailure
+  }
+}
 function removedIds(db) {
   const ids = JSON.parse(db.getItem(removedKey) ?? '[]')
   if (
@@ -295,7 +304,7 @@ export function createRepository(samples, storage = () => localStorage) {
       }
       return copy
     },
-    change(id, action) {
+    async change(id, action) {
       const current = records.get(id)
       if (
         !current ||
@@ -310,36 +319,43 @@ export function createRepository(samples, storage = () => localStorage) {
         restore: 'deletedAt',
       }[action]
       if (!field) return null
-      const [next] = changeNote([current], id, action, new Date().toISOString())
-      if (!this.save(next, { retainDraft: false })) return null
-      const token = {
-        id,
-        field,
-        previous: current[field],
-        expected: next[field],
+      const apply = () => {
+        if (records.get(id) !== current || failed.has(id)) return null
+        const [next] = changeNote(
+          [current],
+          id,
+          action,
+          new Date().toISOString(),
+        )
+        if (!this.save(next, { retainDraft: false })) return null
+        const token = {
+          id,
+          field,
+          previous: current[field],
+          expected: next[field],
+        }
+        if (!actions.has(id)) actions.set(id, new Map())
+        actions.get(id).set(field, token)
+        return token
       }
-      if (!actions.has(id)) actions.set(id, new Map())
-      actions.get(id).set(field, token)
-      return token
+      return action === 'restore' ? withTrashLock(apply, null) : apply()
     },
     canUndo,
-    undo(token) {
-      if (!canUndo(token)) return false
-      const { id, field, previous } = token
-      return this.save(
-        { ...records.get(id), [field]: previous },
-        { retainDraft: false },
-      )
-    },
-    async deleteForever(confirmed, { all = false } = {}) {
-      try {
-        const commit = () => purge(confirmed, all)
-        return globalThis.window?.navigator.locks
-          ? await navigator.locks.request(removedKey, commit)
-          : commit()
-      } catch {
-        return 'failed'
+    async undo(token) {
+      const apply = () => {
+        if (!canUndo(token)) return false
+        const { id, field, previous } = token
+        return this.save(
+          { ...records.get(id), [field]: previous },
+          { retainDraft: false },
+        )
       }
+      return token?.field === 'deletedAt' && !token.previous
+        ? withTrashLock(apply, false)
+        : apply()
+    },
+    deleteForever(confirmed, { all = false } = {}) {
+      return withTrashLock(() => purge(confirmed, all), 'failed')
     },
     save(note, { retainDraft = true } = {}) {
       if (!note?.id || !/^[\w-]+$/.test(note.id) || note.id === 'new')

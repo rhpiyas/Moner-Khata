@@ -201,6 +201,7 @@ test('restoration preserves rich documents and both deletion paths retain the la
   await p.getByText('Your notebook is empty').waitFor()
   await nav(p, 'trash')
   await button(article(p, title), 'Restore').click()
+  await p.getByText('Note restored', { exact: true }).waitFor()
   assert.deepEqual(await read(), [original])
   await nav(p, 'favorites')
   for (const all of [false, true]) {
