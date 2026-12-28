@@ -544,3 +544,77 @@ test('failed Undo keeps the stored flag and offers a retry', async (t) => {
   await p.reload()
   await button(p, 'Add to favorites').waitFor()
 })
+
+test('Undo countdown pauses and resumes from the same remaining time', async (t) => {
+  const p = await start(t, [{ title: 'MK55QA' }])
+  await p.clock.install()
+  await p.clock.pauseAt(new Date(Date.now() + 2000))
+  await button(p, 'Add to favorites').click()
+  const toast = p.locator('.notice')
+  const ratio = () =>
+    toast
+      .locator('.undo-line')
+      .evaluate((n) => n.getBoundingClientRect().width / n.offsetWidth)
+  assert.ok((await ratio()) > 0.99)
+  await p.clock.runFor(2000)
+  const before = await ratio()
+  assert.ok(before > 0.68 && before < 0.71)
+  await toast.hover()
+  await p.clock.fastForward(9000)
+  assert.equal(await ratio(), before)
+  await button(toast, 'Undo').focus()
+  await p.mouse.move(1, 1)
+  await p.clock.fastForward(9000)
+  assert.equal(await ratio(), before)
+  await p.locator('.entry input').focus()
+  await p.clock.runFor(4000)
+  assert.ok((await ratio()) < 0.09)
+  await p.clock.runFor(550)
+  assert.equal(await toast.count(), 0)
+  await button(p, 'Remove from favorites').click()
+  await button(p, 'Dismiss notification').click()
+  assert.equal(await toast.count(), 0)
+})
+
+test('long bilingual titles leave both toast controls inside narrow screens', async (t) => {
+  const titles = [
+    'This is a very long note title created to verify that notification controls remain visible and accessible',
+    'আমার মনের খাতায় লেখা কিছু অজানা গল্প এবং ভবিষ্যতের স্বপ্ন',
+    'MonerKhata Phase 5.5 — বাংলা ও English Mixed Content',
+    '<> & ' + 'X'.repeat(150),
+    '',
+  ]
+  const p = await start(
+    t,
+    titles.map((title) => ({ title })),
+  )
+  await p.setViewportSize({ width: 320, height: 568 })
+  await menu(p, titles[0], 'Pin note')
+  for (const title of titles) {
+    await button(
+      article(p, title || 'Untitled note'),
+      'Add to favorites',
+    ).click()
+    const toast = p.locator('.notice')
+    await toast.locator('bdi').waitFor()
+    assert.ok(
+      await toast.evaluate((el) => {
+        const doc = el.ownerDocument
+        return (
+          doc.documentElement.scrollWidth === 320 &&
+          [...el.querySelectorAll('button')].every((n) => {
+            const r = n.getBoundingClientRect()
+            return (
+              r.left >= 0 &&
+              r.right <= 320 &&
+              n.contains(
+                doc.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+              )
+            )
+          })
+        )
+      }),
+    )
+    await button(toast, 'Dismiss notification').click()
+  }
+})
