@@ -214,3 +214,26 @@
   filter: none;
   object-fit: scale-down;
 }
+
+@media (max-width: 1023px) {
+  .trash .grid .trash-actions {
+    margin-top: 6px;
+    padding-top: 1px;
+  }
+  .trash-actions .button {
+    min-height: 42px;
+    padding-block: 3px;
+    gap: 6px;
+    line-height: 1.35;
+  }
+  .trash-actions svg {
+    width: 18px;
+    height: 18px;
+  }
+  @container card (max-width:280px) {
+    .trash-actions .button + .button {
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+    }
+  }
+}
