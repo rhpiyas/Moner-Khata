@@ -74,7 +74,7 @@ export default function Toolbar({
                 e.key === 'Tab' &&
                 !e.shiftKey &&
                 !query &&
-                create.current &&
+                create.current?.getClientRects().length &&
                 !create.current.inert &&
                 matchMedia('(max-width: 1023px)').matches
               ) {
