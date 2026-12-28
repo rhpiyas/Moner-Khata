@@ -155,3 +155,53 @@ test('another tab can change appearance and pause or resume saving without repla
   await body.waitFor()
   assert.equal(await body.innerText(), 'বাংলা manual')
 })
+test('a failed manual Save and leave keeps the draft until the user retries', async (t) => {
+  const p = await start(t)
+  await p.getByRole('switch').click()
+  await nav(p, 'notes')
+  await p.locator('.create-note').click()
+  const title = p.getByLabel('Note title')
+  await title.fill('Manual recovery')
+  await p.evaluate(() => {
+    const proto = globalThis.Storage.prototype
+    const write = proto.setItem
+    proto.setItem = function (key, value) {
+      if (key.startsWith('monerkhata.note.')) throw Error('quota')
+      return write.call(this, key, value)
+    }
+    globalThis.recover = () => {
+      proto.setItem = write
+    }
+  })
+  await nav(p, 'favorites')
+  await click(p, 'Save and leave')
+  await dialog(p).getByRole('alert').waitFor()
+  await click(p, 'Keep editing')
+  assert.equal(await title.inputValue(), 'Manual recovery')
+  await p.evaluate(() => globalThis.recover())
+  await click(p, 'Done')
+  await p.getByText('Manual recovery', { exact: true }).waitFor()
+})
+test('logout protects profile edits and preserves theme, layout and profile on return', async (t) => {
+  const p = await start(t)
+  await p.locator('.appearance label').nth(1).click()
+  await p.locator('.segments label').last().click()
+  await nav(p, 'profile')
+  await p.getByLabel('Full name').fill('Test User')
+  await click(p, 'Save changes')
+  await p.locator('aside [title="Test User"]').waitFor()
+  await p.getByLabel('Bio').fill('discard')
+  await p.locator('aside .menu-trigger').click()
+  await click(p, 'Log out')
+  await click(dialog(p), 'Log out')
+  await click(p, 'Discard changes')
+  await p.waitForURL('**/login')
+  await p.locator('html[data-theme=dark]').waitFor()
+  await p.fill('[name=email]', 'demo@monerkhata.test')
+  await p.fill('[name=password]', 'Demo1234')
+  await p.click('form .primary')
+  await p.locator('aside [title="Test User"]').waitFor()
+  assert.ok(await p.locator('input[value=list]').isChecked())
+  await nav(p, 'profile')
+  assert.equal(await p.getByLabel('Bio').inputValue(), '')
+})
