@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect } from 'react'
+import { useMemo, useState, useEffect, useLayoutEffect } from 'react'
 import {
   useLocation,
   useOutletContext,
@@ -7,7 +7,7 @@ import {
 import Toolbar from './Toolbar'
 import Sections from './Sections'
 import CollectionState from './CollectionState'
-import { changeNote, selectNotes } from './notes'
+import { changeNote, selectNotes, validSort, inScope } from './notes'
 import { Button } from '../components/ui/Actions'
 import './feedback.css'
 
@@ -38,9 +38,28 @@ export default function Library({ scope }) {
   })
   const [params] = useSearchParams()
   const preview = import.meta.env.DEV && params.has('skeleton')
-  const results = selectNotes(notes, scope, query)
+  const sortKey = 'monerkhata.sort.' + scope
+  const [sort, choose] = useState(() => {
+    try {
+      return validSort(scope, localStorage.getItem(sortKey))
+    } catch {
+      return validSort(scope)
+    }
+  })
+  function setSort(value) {
+    choose(value)
+    try {
+      localStorage.setItem(sortKey, value)
+    } catch {
+      /* The current view still works without storage. */
+    }
+  }
+  const results = useMemo(
+    () => selectNotes(notes, scope, query, sort),
+    [notes, scope, query, sort],
+  )
   const empty =
-    query.trim() && selectNotes(notes, scope).length ? 'search' : scope
+    query.trim() && notes.some((n) => inScope(n, scope)) ? 'search' : scope
   function setMode(value) {
     select(value)
     try {
@@ -82,7 +101,7 @@ export default function Library({ scope }) {
           </p>
         ))}
       <Toolbar
-        {...{ scope, query, setQuery, mode, setMode }}
+        {...{ scope, query, setQuery, mode, setMode, sort, setSort }}
         title={titles[scope]}
       />
       <span className="sr-only" role="status">

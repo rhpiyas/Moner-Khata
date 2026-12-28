@@ -1,9 +1,19 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, X, Plus, LayoutGrid, List } from 'lucide-react'
+import {
+  Search,
+  X,
+  Plus,
+  ArrowDownWideNarrow,
+  Check,
+  LayoutGrid,
+  List,
+} from 'lucide-react'
 import { IconButton } from '../components/ui/Actions'
 import { SegmentedControl } from '../components/ui/Fields'
 import { useFloatingAction } from './useFloatingAction'
+import ActionMenu from './ActionMenu'
+import { sortOptions } from './notes'
 import './toolbar.css'
 
 export default function Toolbar({
@@ -13,6 +23,8 @@ export default function Toolbar({
   setQuery,
   mode,
   setMode,
+  sort,
+  setSort,
 }) {
   const create = useFloatingAction(query, mode)
   const input = useRef(null)
@@ -96,23 +108,47 @@ export default function Toolbar({
       </div>
       <div className="library-heading">
         <h1>{title}</h1>
-        <SegmentedControl
-          label="Note layout"
-          value={mode}
-          onChange={setMode}
-          options={[
-            {
-              value: 'grid',
-              icon: <LayoutGrid />,
-              label: <span className="sr-only">Grid view</span>,
-            },
-            {
-              value: 'list',
-              icon: <List />,
-              label: <span className="sr-only">List view</span>,
-            },
-          ]}
-        />
+        <div className="view-tools">
+          <div className="sort">
+            <ActionMenu
+              label={'Sort by ' + sortOptions(scope)[sort]}
+              icon={
+                <>
+                  <ArrowDownWideNarrow />
+                  <span>{sortOptions(scope)[sort]}</span>
+                </>
+              }
+            >
+              {Object.entries(sortOptions(scope)).map(([key, label]) => (
+                <button
+                  key={key}
+                  aria-pressed={key === sort}
+                  onClick={() => setSort(key)}
+                >
+                  {label}
+                  {key === sort && <Check />}
+                </button>
+              ))}
+            </ActionMenu>
+          </div>
+          <SegmentedControl
+            label="Note layout"
+            value={mode}
+            onChange={setMode}
+            options={[
+              {
+                value: 'grid',
+                icon: <LayoutGrid />,
+                label: <span className="sr-only">Grid view</span>,
+              },
+              {
+                value: 'list',
+                icon: <List />,
+                label: <span className="sr-only">List view</span>,
+              },
+            ]}
+          />
+        </div>
       </div>
     </>
   )

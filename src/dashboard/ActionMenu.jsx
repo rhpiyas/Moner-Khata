@@ -34,11 +34,16 @@ export default function ActionMenu({ label, children, icon = <Ellipsis /> }) {
     menu.style.top =
       Math.max(
         8,
-        box.bottom + menu.offsetHeight + 12 < innerHeight
-          ? box.bottom + 4
-          : box.top - menu.offsetHeight - 4,
+        Math.min(
+          innerHeight - menu.offsetHeight - 8,
+          box.bottom + menu.offsetHeight + 12 < innerHeight
+            ? box.bottom + 4
+            : box.top - menu.offsetHeight - 4,
+        ),
       ) + 'px'
-    menu.firstElementChild.focus({ preventScroll: true })
+    ;(
+      menu.querySelector('[aria-pressed="true"]') ?? menu.firstElementChild
+    ).focus({ preventScroll: true })
   }
   function keys(e) {
     const menu = e.currentTarget
@@ -50,7 +55,7 @@ export default function ActionMenu({ label, children, icon = <Ellipsis /> }) {
       Home: 0,
       End: items.length - 1,
     }
-    if (e.key === 'Tab') {
+    if (e.key === 'Tab' || e.key === 'Escape') {
       menu.hidePopover()
       trigger.current.focus()
     }
