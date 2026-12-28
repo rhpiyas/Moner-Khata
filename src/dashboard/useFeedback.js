@@ -1,0 +1,64 @@
+import { useState, useCallback, useRef } from 'react'
+
+export function useFeedback(repository, pathname) {
+  const [queue, setQueue] = useState([])
+  const sequence = useRef(0)
+  const dismiss = useCallback(
+    (item) => setQueue((list) => list.filter((n) => n !== item)),
+    [],
+  )
+  function valid(item) {
+    return !item.undo || repository.canUndo(item.undo)
+  }
+  function notify(details) {
+    const item = { ...details, key: ++sequence.current }
+    setQueue((list) =>
+      [item, ...list.filter((n) => n.undo && valid(n))].slice(0, 5),
+    )
+  }
+  function change(id, action) {
+    const undo = repository.change(id, action)
+    if (!undo) {
+      notify({
+        message:
+          action === 'restore'
+            ? 'Unable to restore note'
+            : 'Unable to save changes',
+        error: true,
+      })
+      return false
+    }
+    const messages = {
+      pin: undo.expected ? 'Note pinned' : 'Note unpinned',
+      favorite: undo.expected ? 'Added to Favorites' : 'Removed from Favorites',
+      trash: 'Note moved to Trash',
+      restore: 'Note restored',
+    }
+    notify({ message: messages[action], undo })
+    return true
+  }
+  function duplicate(note) {
+    const copy = repository.duplicate(note)
+    notify({
+      message: copy ? 'Note duplicated' : 'Unable to save changes',
+      error: !copy,
+    })
+    return copy
+  }
+  function onUndo(item) {
+    dismiss(item)
+    if (!repository.undo(item.undo))
+      notify({ message: 'Unable to save changes', error: true })
+  }
+  // Undoing a restore must never close a live document with unsaved edits.
+  const item = queue.find(
+    (n) =>
+      valid(n) &&
+      !(
+        n.undo?.previous &&
+        n.undo.field === 'deletedAt' &&
+        pathname === '/notes/' + n.undo.id
+      ),
+  )
+  return { notify, change, duplicate, toast: { item, onUndo, dismiss } }
+}

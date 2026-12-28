@@ -65,6 +65,22 @@ export function createDraft(initial, repository, creating) {
     change,
     flush,
     bind() {
+      // Metadata actions and their undo can run while the title or body is dirty.
+      const unsubscribe = repository.subscribe(() => {
+        const saved = repository.read().find((n) => n.id === note.id)
+        if (
+          !saved ||
+          (saved.isPinned === note.isPinned &&
+            saved.isFavorite === note.isFavorite)
+        )
+          return
+        note = {
+          ...note,
+          isPinned: saved.isPinned,
+          isFavorite: saved.isFavorite,
+        }
+        publish(snapshot.status)
+      })
       const hide = () => {
         if (document.hidden) flush()
       }
@@ -78,6 +94,7 @@ export function createDraft(initial, repository, creating) {
       window.addEventListener('pagehide', flush)
       window.addEventListener('beforeunload', warn)
       return () => {
+        unsubscribe()
         document.removeEventListener('visibilitychange', hide)
         window.removeEventListener('pagehide', flush)
         window.removeEventListener('beforeunload', warn)

@@ -132,11 +132,11 @@ function Writing({ initial, creating, repository }) {
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
   }, [note.title])
-  function leave(path, undo) {
+  function leave(path) {
     if (leaving.current) return
     leaving.current = true
     const from = state?.from === '/favorites' ? '/favorites' : '/notes'
-    navigate(path || from, { replace: true, state: path ? { from } : { undo } })
+    navigate(path || from, { replace: true, state: path ? { from } : null })
   }
   function done() {
     if (!pictures.pending && draft.flush()) leave()
@@ -189,10 +189,7 @@ function Writing({ initial, creating, repository }) {
             }
           }}
         />
-        <NoteActions
-          {...{ draft, note, repository, leave }}
-          pending={pictures.pending}
-        />
+        <NoteActions {...{ draft, note, leave }} pending={pictures.pending} />
         <em>
           {creating
             ? 'Draft'

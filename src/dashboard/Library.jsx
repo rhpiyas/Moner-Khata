@@ -1,15 +1,10 @@
-import { useMemo, useState, useEffect, useLayoutEffect } from 'react'
-import {
-  useLocation,
-  useOutletContext,
-  useSearchParams,
-} from 'react-router-dom'
-import { duplicate } from '../editor/document'
+import { useMemo, useState, useLayoutEffect } from 'react'
+import { useOutletContext, useSearchParams } from 'react-router-dom'
 import TrashDialog from './TrashDialog'
 import Toolbar from './Toolbar'
 import Sections from './Sections'
 import CollectionState from './CollectionState'
-import { changeNote, selectNotes, validSort, inScope } from './notes'
+import { selectNotes, validSort, inScope } from './notes'
 import { Button } from '../components/ui/Actions'
 import './feedback.css'
 
@@ -23,7 +18,8 @@ function initialMode() {
   }
 }
 export default function Library({ scope }) {
-  const { notes, repository, collections } = useOutletContext()
+  const { notes, repository, collections, notify, change, duplicate } =
+    useOutletContext()
   // Keep the editor's own revision until its pending draft has flushed.
   useLayoutEffect(() => repository.watch(), [repository])
   const path = '/' + scope
@@ -35,11 +31,6 @@ export default function Library({ scope }) {
     [collections, path, query],
   )
   const [mode, select] = useState(initialMode)
-  const { state } = useLocation()
-  const [notice, notify] = useState(() => {
-    const undo = notes.find((n) => n.id === state?.undo && n.deletedAt)
-    return undo ? { message: 'Note moved to trash', undo } : null
-  })
   const [params] = useSearchParams()
   const preview = import.meta.env.DEV && params.has('skeleton')
   const sortKey = 'monerkhata.sort.' + scope
@@ -73,46 +64,11 @@ export default function Library({ scope }) {
       /* Keep the preference in memory. */
     }
   }
-  useEffect(() => {
-    if (!notice) return
-    const timer = setTimeout(() => notify(null), notice.undo ? 6500 : 2800)
-    return () => clearTimeout(timer)
-  }, [notice])
   const [confirmation, confirm] = useState(null)
   function act(note, action) {
     if (action === 'delete') return confirm({ targets: [note] })
-    if (action === 'duplicate') {
-      const saved = repository.save(duplicate(note), { retainDraft: false })
-      return notify({
-        message: saved ? 'Note duplicated' : 'Unable to save changes',
-      })
-    }
-    const messages = {
-      pin: note.isPinned ? 'Note unpinned' : 'Note pinned',
-      favorite: note.isFavorite
-        ? 'Removed from favorites'
-        : 'Added to favorites',
-      trash: 'Note moved to trash',
-      restore: 'Note restored',
-    }
-    const time = new Date().toISOString()
-    const current = repository.read().find((n) => n.id === note.id)
-    if (
-      !current ||
-      repository.failed.has(note.id) ||
-      Boolean(current.deletedAt) !== (action === 'restore')
-    )
-      return
-    if (
-      !repository.save(changeNote([current], note.id, action, time)[0], {
-        retainDraft: false,
-      })
-    )
-      return notify({ message: 'Could not save on this device' })
-    notify({
-      message: messages[action],
-      undo: action === 'trash' ? note : null,
-    })
+    if (action === 'duplicate') return duplicate(note)
+    change(note.id, action)
   }
   return (
     <div className={'fade library ' + scope}>
@@ -151,21 +107,6 @@ export default function Library({ scope }) {
           notify={notify}
         />
       )}
-      <div role="status">
-        {notice && (
-          <div className="notice paper elevated rise">
-            {notice.message}
-            {notice.undo && (
-              <Button
-                variant="ghost"
-                onClick={() => act(notice.undo, 'restore')}
-              >
-                Undo
-              </Button>
-            )}
-          </div>
-        )}
-      </div>
     </div>
   )
 }

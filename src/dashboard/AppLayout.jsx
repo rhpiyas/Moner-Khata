@@ -1,3 +1,5 @@
+import { useFeedback } from './useFeedback'
+import Toast from './Toast'
 import { protectPictures } from '../services/imageCleanup'
 import { createRepository } from '../services/noteRepository'
 import { useSyncExternalStore, useState, useRef, useLayoutEffect } from 'react'
@@ -60,6 +62,7 @@ function Workspace() {
   const [repository] = useState(() => createRepository(sampleNotes))
   const notes = useSyncExternalStore(repository.subscribe, repository.read)
   const { pathname } = useLocation()
+  const { toast, ...feedback } = useFeedback(repository, pathname)
   useLayoutEffect(() => {
     if (!repository.failed.size) return
     const warn = (event) => {
@@ -92,8 +95,9 @@ function Workspace() {
       <MobileHeader />
       <main ref={main} tabIndex={-1}>
         {repository.warning && <p role="alert">{repository.warning}</p>}
-        <Outlet context={{ notes, repository, collections }} />
+        <Outlet context={{ notes, repository, collections, ...feedback }} />
       </main>
+      {toast.item && <Toast key={toast.item.key} {...toast} />}
     </div>
   )
 }

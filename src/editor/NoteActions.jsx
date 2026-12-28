@@ -1,25 +1,28 @@
-import { useEffect, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import { Copy, CopyPlus, Pin, Star, Trash2 } from 'lucide-react'
 import { IconButton } from '../components/ui/Actions'
 import ActionMenu from '../dashboard/ActionMenu'
-import { describe, duplicate } from './document'
+import { describe } from './document'
 
 export default function NoteActions({
   draft,
   note,
-  repository,
+
   leave,
   pending,
 }) {
-  const [message, tell] = useState('')
-  useEffect(() => {
-    if (!message) return
-    const timer = setTimeout(() => tell(''), 3500)
-    return () => clearTimeout(timer)
-  }, [message])
+  const { notify, change, duplicate } = useOutletContext()
+  function tell(message, error = false) {
+    notify({ message, error })
+  }
   function toggle(field) {
-    draft.change({ [field]: !note[field] })
-    draft.flush()
+    if (!draft.flush()) return tell('Unable to save changes', true)
+    if (draft.read().status === 'Draft') {
+      draft.change({ [field]: !note[field] })
+      draft.flush()
+      return
+    }
+    change(note.id, field === 'isPinned' ? 'pin' : 'favorite')
   }
   async function act(action) {
     if (pending) return
@@ -34,19 +37,14 @@ export default function NoteActions({
         await navigator.clipboard.writeText(text)
         tell('Copied as plain text')
       } catch {
-        tell('Clipboard unavailable. Check clipboard permissions.')
+        tell('Clipboard unavailable. Check clipboard permissions.', true)
       }
       return
     }
     if (action === 'duplicate') {
       const copy = duplicate(latest)
-      repository.save(copy)
-      leave('/notes/' + copy.id)
-    } else {
-      if (!repository.save({ ...latest, deletedAt: new Date().toISOString() }))
-        return tell('Could not move to Trash. Try again.')
-      leave(null, latest.id)
-    }
+      if (copy) leave('/notes/' + copy.id)
+    } else if (change(latest.id, 'trash')) leave()
   }
   return (
     <div className="editor-actions">
@@ -82,11 +80,6 @@ export default function NoteActions({
           Move to Trash
         </button>
       </ActionMenu>
-      {message && (
-        <div className="notice paper elevated" role="status">
-          {message}
-        </div>
-      )}
     </div>
   )
 }
