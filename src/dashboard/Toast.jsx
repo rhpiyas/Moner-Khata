@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { CircleCheck, CircleAlert, X } from 'lucide-react'
 import { IconButton, Button } from '../components/ui/Actions'
+import { useToastPlacement } from './useToastPlacement'
 import './feedback.css'
 
 export default function Toast({ item, dismiss, onUndo, showTitle, editing }) {
@@ -8,6 +9,7 @@ export default function Toast({ item, dismiss, onUndo, showTitle, editing }) {
   const [focus, setFocus] = useState(false)
   const { message, undo, error } = item
   const line = useRef(null)
+  const placement = useToastPlacement()
   useLayoutEffect(() => {
     const { clock } = item
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -35,6 +37,7 @@ export default function Toast({ item, dismiss, onUndo, showTitle, editing }) {
   }, [hover, focus, item, dismiss, undo])
   return (
     <div
+      ref={placement}
       className="notice fade"
       role={error ? 'alert' : 'status'}
       onMouseEnter={() => setHover(true)}
