@@ -1,0 +1,91 @@
+import { useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import { Check, Lock, Pencil } from 'lucide-react'
+import { TextInput, TextArea } from '../components/ui/Fields'
+import { Button } from '../components/ui/Actions'
+import { Avatar, Badge } from '../components/ui/Indicators'
+import branch from '../assets/illustrations/profile-branch.svg'
+import { validateProfile } from '../services/profile'
+import { useAccount } from './useAccount'
+import AccountPage from './AccountPage'
+export default function Profile() {
+  const { identity, profile, save } = useAccount()
+  const { notify } = useOutletContext()
+  const [draft, set] = useState(profile)
+  const [error, report] = useState('')
+  const invalid = validateProfile(draft)
+  const dirty = draft.name !== profile.name || draft.bio !== profile.bio
+  function cancel() {
+    set(profile)
+    report('')
+  }
+  function submit(event) {
+    event.preventDefault()
+    if (!dirty || invalid) return
+    try {
+      const value = { ...draft, name: draft.name.trim() }
+      save(value)
+      set(value)
+      report('')
+      notify({ message: 'Profile updated' })
+    } catch {
+      report('Could not save your profile. Check device storage and try again.')
+    }
+  }
+  return (
+    <AccountPage title="My Profile">
+      <form className="paper card panel stack profile" onSubmit={submit}>
+        <header>
+          <Avatar name={profile.name} size={132} />
+          <div className="stack">
+            <h2 dir="auto">{profile.name}</h2>
+          </div>
+          <img className="art branch" aria-hidden="true" alt="" src={branch} />
+        </header>
+        <TextInput
+          label="Full name"
+          required
+          value={draft.name}
+          autoComplete="name"
+          trailing={<Pencil />}
+          error={invalid}
+          onChange={(e) => set({ ...draft, name: e.target.value })}
+        />
+        <TextInput
+          label={
+            <>
+              Email address{' '}
+              {identity.verified && (
+                <Badge>
+                  <Check /> Verified
+                </Badge>
+              )}
+            </>
+          }
+          readOnly
+          value={identity.email}
+          placeholder="Unavailable"
+          trailing={<Lock />}
+        />
+        <TextArea
+          label="Bio"
+          rows={3}
+          placeholder="Write a little about yourself..."
+          maxLength={250}
+          value={draft.bio}
+          helper={draft.bio.length + ' / 250'}
+          onChange={(e) => set({ ...draft, bio: e.target.value })}
+        />
+        {error && <p role="alert">{error}</p>}
+        <div className="row account-buttons">
+          <Button variant="outline" onClick={cancel}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={!dirty || !!invalid}>
+            Save changes
+          </Button>
+        </div>
+      </form>
+    </AccountPage>
+  )
+}

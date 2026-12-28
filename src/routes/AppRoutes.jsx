@@ -8,6 +8,7 @@ import VerifyEmailPage from '../pages/auth/VerifyEmailPage'
 import SignupPage from '../pages/auth/SignupPage'
 import AppLayout from '../dashboard/AppLayout'
 import Library from '../dashboard/Library'
+import Profile from '../account/Profile'
 import Placeholder from '../dashboard/Placeholder'
 import { authService } from '../services/authService'
 import Preview from '../pages/DesignSystem/Preview'
@@ -43,7 +44,7 @@ export default function AppRoutes() {
             </Suspense>
           }
         />
-        <Route path="/profile" element={<Placeholder title="My Profile" />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="/settings" element={<Placeholder title="Settings" />} />
       </Route>
       <Route element={<GuestRoutes />}>
