@@ -429,3 +429,13 @@ html:has(.manuscript) {
     padding-block: 3px;
   }
 }
+.manuscript footer em {
+  flex: 1;
+  min-width: 80px;
+}
+@media (max-width: 410px) {
+  .manuscript footer em {
+    font-size: 0.9rem;
+    line-height: 1.25;
+  }
+}

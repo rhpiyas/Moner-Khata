@@ -5,11 +5,16 @@ import ActionMenu from '../dashboard/ActionMenu'
 import { describe } from './document'
 
 export default function NoteActions({ draft, note, leave, pending }) {
-  const { notify, change, duplicate } = useOutletContext()
+  const { autoSave, notify, change, duplicate } = useOutletContext()
   function tell(message, error = false) {
     notify({ message, error })
   }
   function toggle(field) {
+    if (!autoSave) {
+      if (draft.isNew()) draft.change({ [field]: !note[field] })
+      else change(note.id, field === 'isPinned' ? 'pin' : 'favorite')
+      return
+    }
     if (!draft.flush()) return tell('Unable to save changes', true)
     if (draft.read().status === 'Draft') {
       draft.change({ [field]: !note[field] })
@@ -20,8 +25,11 @@ export default function NoteActions({ draft, note, leave, pending }) {
   }
   async function act(action) {
     if (pending) return
-    if (!draft.flush() && action === 'trash') return
-    const { note: latest, status } = draft.read()
+    if (!autoSave && draft.isDirty() && action !== 'copy')
+      return tell('Save your changes first.', true)
+    if (autoSave && !draft.flush() && action === 'trash') return
+    const { status } = draft.read()
+    const latest = draft.latest()
     if (status === 'Draft') return tell('Add a title, text or image first.')
     if (action === 'copy') {
       const text = [latest.title, describe(latest.doc).content]

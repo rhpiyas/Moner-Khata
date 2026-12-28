@@ -11,6 +11,7 @@ import {
   useLocation,
   useOutletContext,
   useParams,
+  useBlocker,
 } from 'react-router-dom'
 import { closeHistory } from '@tiptap/pm/history'
 import { EditorContent, useEditor } from '@tiptap/react'
@@ -19,6 +20,7 @@ import { BookmarkRibbon } from '../components/layout/Paper'
 import { Button } from '../components/ui/Actions'
 import sprig from '../assets/illustrations/editor-sprig.svg'
 import { ImageFailures, usePictures } from './usePictures'
+import Modal from '../components/ui/Modal'
 import NoteActions from './NoteActions'
 import Formatting from './Formatting'
 import { extensions, checkDocument, cleanPaste } from './extensions'
@@ -49,7 +51,11 @@ export default function EditorPage() {
 }
 
 function Writing({ initial, creating, repository }) {
-  const [draft] = useState(() => createDraft(initial, repository, creating))
+  const { autoSave } = useOutletContext()
+  const [draft] = useState(() =>
+    createDraft(initial, repository, creating, autoSave),
+  )
+  useLayoutEffect(() => draft.setAutoSave(autoSave), [draft, autoSave])
   const { note, status } = useSyncExternalStore(draft.subscribe, draft.read)
   const navigate = useNavigate()
   const { state } = useLocation()
@@ -94,35 +100,35 @@ function Writing({ initial, creating, repository }) {
   })
   const pictures = usePictures(editor, repository)
   useLayoutEffect(() => draft.bind(), [draft])
+  const blocker = useBlocker(({ nextLocation }) => {
+    if (
+      creating &&
+      nextLocation.pathname === '/notes/' + note.id &&
+      !draft.isDirty()
+    )
+      return false
+    if (pictures.pending) return true
+    if (!draft.isDirty()) return false
+    if (!autoSave || !draft.flush()) return true
+    leaving.current = true
+    return false
+  })
+  function proceed(discard) {
+    if (pictures.pending) return
+    if (discard) draft.discard()
+    else if (!draft.flush()) return
+    leaving.current = true
+    blocker.proceed()
+  }
   useEffect(() => {
-    // Sidebar navigation happens outside the editor route. Keep failed edits open.
-    function beforeLeave(event) {
-      if (
-        event.defaultPrevented ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return
-      if (
-        !event.target.closest(
-          '.workspace nav a, .mobile-bar a, .account-line .action-menu button, .mobile-bar > .action-menu button',
-        )
-      )
-        return
-      if (pictures.pending || !draft.flush()) {
-        event.preventDefault()
-        event.stopPropagation()
-      }
-    }
-    document.addEventListener('click', beforeLeave, true)
-    return () => document.removeEventListener('click', beforeLeave, true)
-  }, [draft, pictures.pending])
-  useEffect(() => {
-    if (creating && status === 'Saved' && !leaving.current)
+    if (
+      blocker.state === 'unblocked' &&
+      creating &&
+      status === 'Saved' &&
+      !leaving.current
+    )
       navigate('/notes/' + note.id, { replace: true, state })
-  }, [creating, navigate, note.id, state, status])
+  }, [blocker.state, creating, navigate, note.id, state, status])
   useLayoutEffect(() => {
     const field = title.current
     function fit() {
@@ -162,11 +168,56 @@ function Writing({ initial, creating, repository }) {
           !e.target.closest('dialog')
         ) {
           e.preventDefault()
-          draft.flush()
+          if (!pictures.pending) draft.flush()
         }
       }}
     >
-      <button className="return" onClick={done}>
+      {blocker.state === 'blocked' && (
+        <Modal
+          open
+          title="Save your changes?"
+          onClose={blocker.reset}
+          description={
+            pictures.pending
+              ? 'Wait for the image to finish storing.'
+              : 'You have unsaved changes in this note.'
+          }
+        >
+          {failed && (
+            <p role="alert">
+              Save failed. Check storage or changes in another tab before
+              retrying.
+            </p>
+          )}
+          <div className="stack">
+            <Button
+              data-initial-focus
+              variant="outline"
+              onClick={blocker.reset}
+            >
+              Keep editing
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={pictures.pending}
+              onClick={() => proceed(true)}
+            >
+              Discard changes
+            </Button>
+            <Button disabled={pictures.pending} onClick={() => proceed(false)}>
+              Save and leave
+            </Button>
+          </div>
+        </Modal>
+      )}
+      <button
+        className="return"
+        onClick={() =>
+          navigate(state?.from === '/favorites' ? '/favorites' : '/notes', {
+            replace: true,
+          })
+        }
+      >
         <ArrowLeft />
         {state?.from === '/favorites' ? 'Favorites' : 'All Notes'}
       </button>
@@ -242,7 +293,16 @@ function Writing({ initial, creating, repository }) {
             Retry image
           </Button>
         )}
-        {failed && (
+        {!autoSave && (
+          <Button
+            variant="outline"
+            disabled={pictures.pending || !draft.isDirty()}
+            onClick={draft.flush}
+          >
+            Save
+          </Button>
+        )}
+        {failed && autoSave && (
           <Button variant="outline" onClick={draft.flush}>
             Retry
           </Button>
