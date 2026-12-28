@@ -1,4 +1,4 @@
-# Dashboard and editor · Phase 4
+# Dashboard and editor · Phase 5
 
 Run `npm run dev`, then sign in with the [demo account](authentication.md). Edits stay in this browser across reloads and sign-outs, shared by all demo sessions on this origin. Use sample data only.
 
@@ -20,8 +20,8 @@ Grid uses one, two or three columns based on available space. List condenses pre
 
 ## Card previews and mobile controls
 
-- Grid uses one column through 325px of collection width, two through 840px and three above that. Only the last odd visible pin spans a two-column row. Its artwork sits beside the text. Filtering and pin changes use the same rule.
-- Titles wrap to two lines. Below 170px of card width the title moves beneath the controls. Compact cards use 17px icons inside separate 34 × 36px targets. Pinned articles include a screen reader description.
+- Grid uses one column through 325px of collection width, two through 840px and three above that. In All Notes the last odd visible pin spans a two-column row. Its artwork sits beside the text. Filtering and pin changes use the same rule.
+- Titles wrap to two lines. Below 170px of card width the title moves beneath the controls. Compact cards use 17px icons with separate targets. Compact Favorites controls have 40px targets. Pinned articles include a screen reader description.
 - Grid and List show up to three read-only checklist rows with a remaining count. Strings represent pending tasks. Objects can provide `text`, `checked` and an optional stable `id`. The first-line indicator measures 16px through 660px of collection width and 18px above. A checkmark and accessible status distinguish completion.
 - Below 1024px, the 56px New Note link hides after 28px down and returns after 14px up, within 40px of the top or within 2px of the bottom. Search focus, menus and the drawer temporarily hide it. Hidden links leave the tab order. The 14px slide takes 220ms with motion enabled. Bottom padding includes the safe area.
 
@@ -39,12 +39,14 @@ Grid and List geometry checks covered Paper, Dark and System at the sizes above 
 
 ## Collections and actions
 
-`sampleNotes.js` seeds ten active notes and three in Trash. Each has an id, title, content, checklist array, optional image, createdAt and updatedAt timestamps, nullable deletedAt, isPinned and isFavorite. Bengali samples can specify lang. The workspace subscribes to a local repository. Cards and search use readable text and task summaries derived from the document. `notes.js` filters, sorts and groups it and returns immutable updates. `Library.jsx` manages search, view selection and feedback. `Sections` and `NoteCard` render the results.
+`sampleNotes.js` seeds ten active notes and three in Trash. Each has an id, title, content, checklist array, optional image, createdAt and updatedAt timestamps, nullable deletedAt, isPinned and isFavorite. Bengali samples can specify lang. The workspace subscribes to a local repository. Cards and search use readable text and task summaries derived from the document. `notes.js` filters, sorts and groups it and returns immutable updates. `Library.jsx` manages search and view selection. The workspace shares `useFeedback` with the editor. `Sections` and `NoteCard` render the results.
 
 - Press Ctrl+K or Command+K to select search. Matches update as you type within the current collection. Search trims the query and compares Unicode-normalized, case-insensitive substrings in titles, body text and checklist items. Try **SPRINT** or **বৃষ্টি**. Escape clears the query while search has focus.
-- Open a card with Enter. Use the three-dot menu to open, pin, star or move it to Trash. Arrow keys, Home and End move between actions. Escape dismisses the menu.
-- Pinning moves a note between sections in All Notes. Each section keeps the latest updates first. Removing the final pin removes the section headings. The star works independently and changes Favorites immediately.
-- Moving a note to Trash sets deletedAt and offers a brief Undo. Restore clears that timestamp and preserves both flags. There is no permanent deletion or Empty Trash action.
+- Open a card with Enter. Use the three-dot menu to open, pin, star, duplicate or move it to Trash. Arrow keys, Home and End move between actions. Escape dismisses the menu.
+- Pinning moves a note between sections in All Notes. Each section follows the selected sort order. Removing the final pin removes the section headings. The star works independently and changes Favorites immediately.
+- Favorites keeps pins first in one grid or list. Entering the editor from a card preserves the collection, query and scroll position. Title sorting uses Bengali collation, case-insensitive matching and natural numbers. Blank titles go last within their group. Each collection remembers its own order in `monerkhata.sort.<scope>`.
+- Moving a note to Trash sets deletedAt. Restore clears it. Both operations preserve the document, timestamps, pin and favorite flags. Trash has no expiration. Delete Forever targets a single deleted note. Empty Trash covers the full confirmed set, including hidden search results. Cancel or Escape leaves the contents alone.
+- A shared queue shows up to five recent notifications one at a time. Pointer hover and keyboard focus pause dismissal. Undo for pin, star, trash or restore checks the latest action for the field and merges the old value into the current record. Permanent deletion cannot be undone.
 - Visit /notes?skeleton in development to inspect the loading treatment. Normal sample data loads synchronously.
 
 ## Local editor
@@ -55,11 +57,14 @@ Grid and List geometry checks covered Paper, Dark and System at the sizes above 
 - The file limit is 5,242,880 bytes, with a decoded limit of 40 million pixels and 16,384 pixels per side. Retry image repeats a failed storage write. A missing image can be retried in place without deleting the note.
 - A blank draft gets a persistent URL after its first meaningful save. Autosave waits 850ms after changes with a five-second limit during continuous input. Done, Back and editor cleanup flush the latest document. A failed write keeps the draft in memory. Retry after freeing space, or copy the text before leaving. If another tab changed the note, duplicate the draft to preserve both versions.
 - `noteRepository.js` stores one record per edited note under `monerkhata.note.v1.<id>`. Tiptap JSON is authoritative. Updates replace the corresponding seed in memory. Original samples are converted on demand and stored edits take precedence. Trashed notes remain recoverable.
-- `imageStorage.js` stores decoded and validated JPEG, PNG and WebP files up to 5 MB each as blobs in IndexedDB. Documents reference stable keys. The editor releases temporary URLs and attempts to discard never-saved images on exit. Previously referenced images are retained to protect duplicates, Trash and undo history.
+- `imageStorage.js` stores decoded and validated JPEG, PNG and WebP files up to 5 MB each as blobs in IndexedDB. Documents reference stable keys. The editor releases temporary URLs and attempts to discard never-saved images on exit.
+- Permanent removal first commits a single list of deleted IDs at `monerkhata.removed.v1`. This prevents old sample records from returning even when every note is gone. Individual records are then removed. If removal is interrupted the list still hides them.
+- The repository rechecks confirmed IDs and saved revisions, rejects a changed bulk set and uses Web Locks where available to coordinate restores and permanent deletions. Collections refresh on storage events. An open editor keeps its own revision. A conflicting draft can be saved as a new copy. Concurrent edits have no server arbitration and localStorage has no cross-tab transaction.
+- After a successful deletion, image cleanup scans nested references across all surviving documents. It only considers local blobs from the deleted documents. When Web Locks are unavailable, a draft or editor holds the picture lock, or ownership is uncertain, cleanup skips those blobs. Unused files can therefore remain in IndexedDB.
 - There is no cloud backup or account isolation. Browser storage limits, site data deletion and crashes can cause loss. A future remote repository will need asynchronous writes, version checks and explicit account ownership.
 
 ## Checks and next phases
 
-Run `npm test` for the note logic and authentication checks. With the dev server running and [Playwright available](phase-2.5-review.md), run `node --test tests/browser/auth.mjs tests/browser/dashboard.mjs tests/browser/editor.mjs`. Set MONERKHATA_URL to the Vite origin if it differs from http://localhost:5173.
+Run `npm test` for the note logic and authentication checks. With the dev server running and [Playwright available](phase-2.5-review.md), run `node --test tests/browser/auth.mjs tests/browser/dashboard.mjs tests/browser/editor.mjs tests/browser/management.mjs`. Set MONERKHATA_URL to the Vite origin if it differs from http://localhost:5173.
 
 Supabase integration comes later. The demo has no backend, upload service or real access control.
