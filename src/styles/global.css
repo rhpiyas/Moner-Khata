@@ -10,8 +10,12 @@ body,
   --surface: var(--background);
   background-image:
     linear-gradient(
-      color-mix(in srgb, var(--surface, var(--background)) 54%, transparent) 0
-        100%
+      color-mix(
+          in srgb,
+          var(--surface, var(--background)) var(--grain),
+          transparent
+        )
+        0 100%
     ),
     var(--texture);
   background-color: var(--surface, var(--background));
@@ -25,4 +29,19 @@ body,
   height: 20px;
   stroke-width: 1.8;
   flex: none;
+}
+:root[data-theme='dark'] :is(h1, h2, h3) {
+  color: var(--heading);
+}
+:root[data-theme='dark'] {
+  scrollbar-color: var(--border) var(--background);
+}
+::selection {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+input,
+textarea,
+[contenteditable='true'] {
+  caret-color: var(--primary);
 }
