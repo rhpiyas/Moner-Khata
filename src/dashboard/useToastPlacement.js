@@ -18,7 +18,7 @@ export function useToastPlacement() {
         ? Math.max(0, innerHeight - viewport.height - viewport.offsetTop)
         : 0
       let lift = keyboard
-      if (mobile.matches && visible.size) {
+      if (visible.size) {
         const box = toast.getBoundingClientRect()
         const base = innerHeight - parseFloat(getComputedStyle(toast).bottom)
         const controls = [...visible]
@@ -50,10 +50,10 @@ export function useToastPlacement() {
     function track() {
       observer.disconnect()
       visible.clear()
-      if (mobile.matches)
-        main
-          .querySelectorAll('.note-actions,.trash-actions,.empty .button')
-          .forEach((el) => observer.observe(el))
+      const controls = mobile.matches
+        ? '.note-actions,.trash-actions,.empty .button,.profile .account-buttons,.setting'
+        : '.profile .account-buttons,.setting'
+      main.querySelectorAll(controls).forEach((el) => observer.observe(el))
       schedule()
     }
     const changes = new MutationObserver(track)

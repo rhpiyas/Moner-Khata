@@ -118,3 +118,43 @@
     justify-self: center;
   }
 }
+@media (max-width: 1023px) {
+  .account-page > .ribbon {
+    top: -6px;
+    height: 29px;
+    width: 16px;
+  }
+}
+dialog.panel:has(.crop) {
+  overflow: auto;
+  max-height: calc(100dvh - 24px);
+  padding: clamp(14px, 3vw, 24px);
+}
+dialog.panel:has(.crop) .row:first-child {
+  flex-wrap: nowrap;
+}
+dialog.panel:has(.crop) .icon-button {
+  flex: none;
+}
+dialog.panel:has(.crop) .account-buttons {
+  gap: 6px;
+  justify-content: space-between;
+}
+dialog.panel:has(.crop) .account-buttons button {
+  min-width: 0;
+  padding-inline: clamp(7px, 2vw, 14px);
+}
+@media (max-width: 375px), (max-height: 630px) {
+  dialog.panel:has(.crop) .stack {
+    gap: 8px;
+  }
+  dialog.panel:has(.crop) h2 {
+    font-size: 1.14rem;
+  }
+  dialog.panel:has(.crop) .account-buttons {
+    font-size: 0.94rem;
+  }
+  .crop {
+    max-width: 38dvh;
+  }
+}

@@ -108,7 +108,17 @@
   overflow: hidden;
 }
 .mini-notes span:nth-child(-n + 4) {
-  border-top: 0.6cqw solid var(--accent);
+  position: relative;
+}
+.mini-notes span:nth-child(-n + 4):before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 1cqw;
+  width: 1.4cqw;
+  height: 2.5cqw;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
 }
 .mini-notes b {
   display: block;
@@ -167,4 +177,34 @@ button.setting.destructive {
 }
 .setting label[for] {
   cursor: pointer;
+}
+@media (min-width: 1024px) and (max-height: 820px) {
+  .account-page > h1 {
+    font-size: 2.4rem;
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+  }
+  .appearance {
+    margin: 12px 0;
+  }
+  .preferences {
+    padding: 9px 0;
+  }
+  .setting {
+    min-height: 46px;
+    padding-block: 2px;
+  }
+  .account-page h2 {
+    font-size: 1.5rem;
+  }
+  .account-page .profile {
+    padding-block: 20px;
+    gap: 12px;
+  }
+  .profile header {
+    padding-bottom: 22px;
+  }
+  .profile header h2 {
+    font-size: 2.25rem;
+  }
 }

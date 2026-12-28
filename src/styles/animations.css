@@ -36,3 +36,16 @@ body,
     scroll-behavior: auto !important;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .art {
+    transition: filter var(--normal);
+  }
+  .paper.panel:not(dialog) {
+    transition:
+      transform var(--fast),
+      box-shadow var(--normal),
+      background-color var(--normal),
+      color var(--normal),
+      border-color var(--normal);
+  }
+}
