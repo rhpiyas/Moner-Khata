@@ -7,6 +7,7 @@ import { Avatar, Badge } from '../components/ui/Indicators'
 import branch from '../assets/illustrations/profile-branch.svg'
 import { validateProfile } from '../services/profile'
 import { useAccount } from './useAccount'
+import LeaveGuard from './LeaveGuard'
 import AccountPage from './AccountPage'
 export default function Profile() {
   const { identity, profile, save } = useAccount()
@@ -34,6 +35,7 @@ export default function Profile() {
   }
   return (
     <AccountPage title="My Profile">
+      <LeaveGuard dirty={dirty} />
       <form className="paper card panel stack profile" onSubmit={submit}>
         <header>
           <Avatar name={profile.name} size={132} />

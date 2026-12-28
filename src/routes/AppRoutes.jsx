@@ -1,5 +1,13 @@
 import { lazy, Suspense } from 'react'
-import { Link, Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import {
+  Link,
+  Navigate,
+  Outlet,
+  Route,
+  createBrowserRouter,
+  createRoutesFromElements,
+  RouterProvider,
+} from 'react-router-dom'
 import AuthLayout from '../components/auth/AuthLayout'
 import LoginPage from '../pages/auth/LoginPage'
 import ResetPasswordPage from '../pages/auth/ResetPasswordPage'
@@ -25,9 +33,9 @@ function GuestRoutes() {
   )
 }
 
-export default function AppRoutes() {
-  return (
-    <Routes>
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <>
       <Route element={<AppLayout />}>
         {['notes', 'favorites', 'trash'].map((scope) => (
           <Route
@@ -71,6 +79,9 @@ export default function AppRoutes() {
           </main>
         }
       />
-    </Routes>
-  )
+    </>,
+  ),
+)
+export default function AppRoutes() {
+  return <RouterProvider router={router} />
 }
