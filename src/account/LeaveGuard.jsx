@@ -3,7 +3,7 @@ import { useBlocker } from 'react-router-dom'
 import Modal from '../components/ui/Modal'
 import { Button } from '../components/ui/Actions'
 
-export default function LeaveGuard({ dirty }) {
+export default function LeaveGuard({ dirty, pending }) {
   const blocker = useBlocker(dirty)
   useEffect(() => {
     if (!dirty) return
@@ -15,6 +15,17 @@ export default function LeaveGuard({ dirty }) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
   if (blocker.state !== 'blocked') return null
+  if (pending || !dirty)
+    return (
+      <Modal
+        open
+        title={pending ? 'Saving profile…' : 'Profile saved'}
+        onClose={blocker.reset}
+      >
+        <Button onClick={blocker.reset}>Stay here</Button>
+        {!pending && <Button onClick={blocker.proceed}>Continue</Button>}
+      </Modal>
+    )
   return (
     <Modal
       open

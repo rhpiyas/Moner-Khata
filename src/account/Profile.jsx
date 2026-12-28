@@ -11,13 +11,16 @@ import { useAccount, usePhoto } from './useAccount'
 import LeaveGuard from './LeaveGuard'
 import AccountPage from './AccountPage'
 export default function Profile() {
-  const { identity, profile, save } = useAccount()
+  const account = useAccount()
+  const { identity, profile, save } = account
   const { notify } = useOutletContext()
   const [draft, set] = useState(profile)
   const [pending, busy] = useState(false)
   const [error, report] = useState('')
   const invalid = validateProfile(draft)
-  const { photo, missing } = usePhoto(draft.avatar)
+  const preview = usePhoto(draft.avatar instanceof Blob ? draft.avatar : null)
+  const { photo, missing } =
+    draft.avatar && draft.avatar === profile.avatar ? account : preview
   const dirty =
     draft.avatar !== profile.avatar ||
     draft.name !== profile.name ||
@@ -34,15 +37,19 @@ export default function Profile() {
       set(await save(draft))
       report('')
       notify({ message: 'Profile updated' })
-    } catch {
-      report('Could not save your profile. Check device storage and try again.')
+    } catch (error) {
+      report(
+        error.message.startsWith('Photo changed')
+          ? error.message
+          : 'Could not save your profile. Check device storage and try again.',
+      )
     } finally {
       busy(false)
     }
   }
   return (
     <AccountPage title="My Profile">
-      <LeaveGuard dirty={dirty} />
+      <LeaveGuard dirty={dirty} pending={pending} />
       <form className="paper card panel stack profile" onSubmit={submit}>
         <header>
           <Avatar src={photo} name={profile.name} size={132} />

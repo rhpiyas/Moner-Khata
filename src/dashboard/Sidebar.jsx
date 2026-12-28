@@ -13,8 +13,8 @@ export function ProfileMenu({ compact }) {
   const {
     profile: { name },
     photo,
+    requestLogout,
   } = useAccount()
-  const { requestLogout } = useAccount()
   return (
     <>
       <ActionMenu
