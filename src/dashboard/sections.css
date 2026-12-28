@@ -233,10 +233,10 @@
   }
 }
 @media (min-width: 1280px) {
-  :is(.favorites, .trash) .grid .note h3 {
+  .trash .grid .note h3 {
     font-size: clamp(1.4rem, 1.78vw, 1.78rem);
   }
-  :is(.favorites, .trash) .grid .note-body {
+  .trash .grid .note-body {
     font-size: 1.12rem;
   }
   .trash .grid .note .art {

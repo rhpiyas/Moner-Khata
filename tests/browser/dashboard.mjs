@@ -282,3 +282,19 @@ test('mobile card centers stay clickable around the floating action', async (t) 
     }
   }
 })
+
+test('desktop favorites use the dashboard image row dimensions', async (t) => {
+  const p = await signIn(t)
+  for (const width of [1280, 1440, 1470, 1536]) {
+    await p.setViewportSize({ width, height: 735 })
+    const size = async (scope) => {
+      await p.goto('/' + scope)
+      const note = p.locator('[href="/notes/weekend"].note-open')
+      await note.waitFor()
+      await p.evaluate(() => globalThis.document.fonts.ready)
+      const { width, height } = await note.locator('..').boundingBox()
+      return [Math.round(width), Math.round(height)]
+    }
+    assert.deepEqual(await size('favorites'), await size('notes'))
+  }
+})
