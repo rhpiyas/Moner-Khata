@@ -223,3 +223,62 @@ test('long bilingual checklists stay vertical, bounded and searchable', async (t
     )
   }
 })
+
+test('mobile card centers stay clickable around the floating action', async (t) => {
+  const p = await signIn(t)
+  async function verify(y) {
+    const bad = await p.evaluate(async (y) => {
+      const w = globalThis
+      w.scrollTo(0, y)
+      for (let i = 0; i < 3; i++)
+        await new Promise((resolve) => w.requestAnimationFrame(resolve))
+      const doc = w.document
+      return [
+        ...doc.querySelectorAll(
+          '.note-actions > button, .create-note:not([inert])',
+        ),
+      ].flatMap((n) => {
+        const b = n.getBoundingClientRect(),
+          x = b.x + b.width / 2,
+          cy = b.y + b.height / 2
+        if (cy < 0 || cy >= w.innerHeight) return []
+        const hit = doc.elementFromPoint(x, cy)
+        return n.contains(hit)
+          ? []
+          : [[x, cy, n.ariaLabel, hit?.closest('button,a')?.ariaLabel]]
+      })
+    }, y)
+    assert.deepEqual(bad, [])
+  }
+  for (const [width, height] of [
+    [320, 568],
+    [360, 800],
+    [375, 812],
+    [390, 844],
+    [430, 932],
+    [768, 1024],
+  ]) {
+    await p.setViewportSize({ width, height })
+    for (const scope of ['favorites', 'notes']) {
+      await p.goto('/' + scope)
+      await p.locator('.note').first().waitFor()
+      await p.evaluate(() => globalThis.document.fonts.ready)
+      for (const index of [0, 1]) {
+        await p.locator('.segments label').nth(index).click()
+        await verify(0)
+        if (width === 320) {
+          const second = p.locator('.note').nth(1)
+          await second.locator('.menu-trigger').click()
+          await second.locator(':popover-open').waitFor()
+          await p.keyboard.press('Escape')
+          await second.locator('.icon-button').click()
+          await p.locator('.notice .button:not(.icon-button)').click()
+          await p.locator('.sort .menu-trigger').click()
+          await p.locator('.sort :popover-open button').last().click()
+          await verify(0)
+        }
+        for (const y of [20, 200, 175, 5000, 320, 270, 0]) await verify(y)
+      }
+    }
+  }
+})
