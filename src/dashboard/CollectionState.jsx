@@ -1,3 +1,4 @@
+import { Plus, BookOpen } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Skeleton } from '../components/ui/Indicators'
 import { Button } from '../components/ui/Actions'
@@ -11,10 +12,14 @@ const states = {
   notes: [
     notebook,
     'Your notebook is empty',
-    'Create your first note and start capturing your thoughts.',
+    'Start writing your thoughts, ideas and memories.',
   ],
-  favorites: [star, 'No favorite notes yet', 'Star a note to keep it here.'],
-  trash: [bin, 'Trash is empty', 'Notes you move to trash will appear here.'],
+  favorites: [
+    star,
+    'No favorite notes yet',
+    'Star a note to keep it here for easy access.',
+  ],
+  trash: [bin, 'Trash is empty', 'Notes you move to Trash will appear here.'],
   search: [search, 'No notes found', 'Try a different search term.'],
 }
 export default function CollectionState({ state, clear }) {
@@ -46,11 +51,21 @@ export default function CollectionState({ state, clear }) {
       <p>{text}</p>
       {state === 'search' && (
         <Button variant="outline" onClick={clear}>
-          Clear search
+          Clear Search
         </Button>
       )}
-      {state === 'favorites' && <Link to="/notes">Browse all notes</Link>}
-      {state === 'notes' && <Link to="/notes/new">New Note</Link>}
+      {(state === 'favorites' || state === 'trash') && (
+        <Link className="button outline" to="/notes">
+          <BookOpen />
+          {state === 'trash' ? 'Back to Notes' : 'Browse Notes'}
+        </Link>
+      )}
+      {state === 'notes' && (
+        <Link className="button primary" to="/notes/new">
+          <Plus />
+          New Note
+        </Link>
+      )}
     </div>
   )
 }

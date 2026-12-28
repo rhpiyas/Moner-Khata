@@ -22,5 +22,30 @@
   }
 }
 .workspace .empty {
-  padding-top: 6vh;
+  margin-inline: auto;
+  max-width: 26rem;
+  padding-top: clamp(24px, 11vh, 140px);
+  gap: 12px;
+}
+.workspace .empty .art {
+  width: clamp(136px, 20vw, 196px);
+}
+.workspace .empty p {
+  color: var(--muted);
+}
+.workspace .empty .button {
+  text-decoration: none;
+  margin-top: 8px;
+}
+.workspace .empty .primary:hover {
+  background: var(--hover);
+}
+@media (max-height: 660px) {
+  .workspace .empty {
+    padding-top: 16px;
+    gap: 8px;
+  }
+  .workspace .empty .art {
+    width: 116px;
+  }
 }
