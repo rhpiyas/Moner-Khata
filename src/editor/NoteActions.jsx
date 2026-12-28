@@ -25,7 +25,12 @@ export default function NoteActions({ draft, note, leave, pending }) {
   }
   async function act(action) {
     if (pending) return
-    if (!autoSave && draft.isDirty() && action !== 'copy')
+    if (
+      !autoSave &&
+      draft.isDirty() &&
+      action !== 'copy' &&
+      !(action === 'duplicate' && draft.read().status === 'Save failed')
+    )
       return tell('Save your changes first.', true)
     if (autoSave && !draft.flush() && action === 'trash') return
     const { status } = draft.read()
@@ -45,7 +50,11 @@ export default function NoteActions({ draft, note, leave, pending }) {
     }
     if (action === 'duplicate') {
       const copy = duplicate(latest, { recover: status === 'Save failed' })
-      if (copy) leave('/notes/' + copy.id)
+      if (copy) {
+        // A recovery copy now owns the draft. Do not retry the stale ID on exit.
+        if (status === 'Save failed') draft.discard()
+        leave('/notes/' + copy.id)
+      }
     } else if (await change(latest.id, 'trash')) leave()
   }
   return (
