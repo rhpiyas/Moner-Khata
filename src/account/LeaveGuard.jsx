@@ -4,7 +4,9 @@ import Modal from '../components/ui/Modal'
 import { Button } from '../components/ui/Actions'
 
 export default function LeaveGuard({ dirty, pending }) {
-  const blocker = useBlocker(dirty)
+  const blocker = useBlocker(
+    ({ nextLocation }) => dirty && nextLocation.pathname !== '/profile',
+  )
   useEffect(() => {
     if (!dirty) return
     function warn(event) {

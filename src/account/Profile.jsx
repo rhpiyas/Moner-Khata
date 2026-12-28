@@ -23,7 +23,7 @@ export default function Profile() {
     draft.avatar && draft.avatar === profile.avatar ? account : preview
   const dirty =
     draft.avatar !== profile.avatar ||
-    draft.name !== profile.name ||
+    draft.name.trim() !== profile.name ||
     draft.bio !== profile.bio
   function cancel() {
     set(profile)
@@ -39,7 +39,7 @@ export default function Profile() {
       notify({ message: 'Profile updated' })
     } catch (error) {
       report(
-        error.message.startsWith('Photo changed')
+        error?.message?.startsWith('Profile changed')
           ? error.message
           : 'Could not save your profile. Check device storage and try again.',
       )

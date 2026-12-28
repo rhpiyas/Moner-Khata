@@ -14,7 +14,8 @@ export function initials(name) {
 }
 export function validateProfile({ name, bio }) {
   if (typeof name !== 'string' || !name.trim()) return 'Enter your full name.'
-  if (name.length > 80) return 'Use up to 80 characters for your name.'
+  if ([...name.trim()].length > 80)
+    return 'Use up to 80 characters for your name.'
   if (typeof bio !== 'string' || bio.length > 250)
     return 'Use up to 250 characters for your bio.'
 }
@@ -48,8 +49,13 @@ export function createProfile(identity) {
     const replacement = draft.avatar instanceof Blob
     const avatar = replacement ? await storeAvatar(draft.avatar) : draft.avatar
     try {
-      if (read().avatar !== previous.avatar)
-        throw Error('Photo changed in another tab. Reload before saving.')
+      const latest = read()
+      if (
+        latest.avatar !== previous.avatar ||
+        latest.name !== previous.name ||
+        latest.bio !== previous.bio
+      )
+        throw Error('Profile changed in another tab. Reload before saving.')
       const saved = write({ ...draft, avatar })
       if (previous.avatar && previous.avatar !== avatar)
         void discardImage(previous.avatar)

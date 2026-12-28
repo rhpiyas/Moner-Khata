@@ -107,6 +107,20 @@ test('cropping, cancellation and failed replacement preserve the original avatar
   await file.setInputFiles(await synthetic(p, 'image/webp'))
   await click(p, 'Apply photo')
   await p.evaluate(() => {
+    const proto = globalThis.IDBObjectStore.prototype
+    const add = proto.add
+    proto.add = function () {
+      throw Error('Write blocked')
+    }
+    globalThis.allowWrites = () => {
+      proto.add = add
+    }
+  })
+  await click(p, 'Save changes')
+  await p.locator('.profile [role=alert]').waitFor()
+  assert.deepEqual(await metadata(), saved)
+  await p.evaluate(() => globalThis.allowWrites())
+  await p.evaluate(() => {
     const proto = globalThis.Storage.prototype,
       write = proto.setItem
     proto.setItem = function (k, v) {
