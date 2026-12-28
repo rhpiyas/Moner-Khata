@@ -1,4 +1,5 @@
 import { useFeedback } from './useFeedback'
+import { Account, useProfile } from '../account/useAccount'
 import Toast from './Toast'
 import { protectPictures } from '../services/imageCleanup'
 import { createRepository } from '../services/noteRepository'
@@ -59,6 +60,7 @@ export default function AppLayout() {
   return <Workspace />
 }
 function Workspace() {
+  const account = useProfile()
   const [repository] = useState(() => createRepository(sampleNotes))
   const notes = useSyncExternalStore(repository.subscribe, repository.read)
   const { pathname } = useLocation()
@@ -88,16 +90,18 @@ function Workspace() {
     window.scrollTo(0, collections.get(pathname)?.scroll ?? 0)
   }, [pathname, collections])
   return (
-    <div className="workspace">
-      <aside>
-        <Sidebar />
-      </aside>
-      <MobileHeader />
-      <main ref={main} tabIndex={-1}>
-        {repository.warning && <p role="alert">{repository.warning}</p>}
-        <Outlet context={{ notes, repository, collections, ...feedback }} />
-      </main>
-      {toast.item && <Toast key={toast.item.key} {...toast} />}
-    </div>
+    <Account.Provider value={account}>
+      <div className="workspace">
+        <aside>
+          <Sidebar />
+        </aside>
+        <MobileHeader />
+        <main ref={main} tabIndex={-1}>
+          {repository.warning && <p role="alert">{repository.warning}</p>}
+          <Outlet context={{ notes, repository, collections, ...feedback }} />
+        </main>
+        {toast.item && <Toast key={toast.item.key} {...toast} />}
+      </div>
+    </Account.Provider>
   )
 }

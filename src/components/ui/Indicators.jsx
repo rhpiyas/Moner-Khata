@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import './indicators.css'
+import { initials } from '../../services/profile'
 export function Avatar({ name, src, size = 44 }) {
   const [failed, setFailed] = useState(null)
-  const words = name.trim().split(/\s+/)
+
   return (
     <span
       role="img"
@@ -13,7 +14,7 @@ export function Avatar({ name, src, size = 44 }) {
       {src && src !== failed ? (
         <img alt="" src={src} onError={() => setFailed(src)} />
       ) : (
-        (words[0][0] + (words.length > 1 ? words.at(-1)[0] : '')).toUpperCase()
+        initials(name)
       )}
     </span>
   )

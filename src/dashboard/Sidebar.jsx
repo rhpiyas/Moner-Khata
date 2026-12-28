@@ -5,19 +5,25 @@ import { Avatar } from '../components/ui/Indicators'
 import { DecorativeIllustration } from '../components/common/Artwork'
 import flower from '../assets/illustrations/sidebar-flower.svg'
 import ActionMenu from './ActionMenu'
+import { useAccount } from '../account/useAccount'
 import { authService } from '../services/authService'
 import useAuthRequest from '../hooks/useAuthRequest'
 import './sidebar.css'
 
 export function ProfileMenu({ compact }) {
-  const name = authService.getDisplayName()
+  const {
+    profile: { name },
+    photo,
+  } = useAccount()
   const { pending, error, run } = useAuthRequest()
   const navigate = useNavigate()
   return (
     <>
       <ActionMenu
         label={'Account menu for ' + name}
-        icon={compact ? <Avatar name={name} size={38} /> : undefined}
+        icon={
+          compact ? <Avatar src={photo} name={name} size={38} /> : undefined
+        }
       >
         <Link to="/profile">
           <User />
@@ -45,7 +51,10 @@ export function ProfileMenu({ compact }) {
 }
 
 export default function Sidebar() {
-  const name = authService.getDisplayName()
+  const {
+    profile: { name },
+    photo,
+  } = useAccount()
   return (
     <nav className="journal-nav paper side" aria-label="Notebook">
       <Link className="wordmark" to="/notes">
@@ -71,7 +80,7 @@ export default function Sidebar() {
       </NavLink>
       <div className="account-line">
         <NavLink to="/profile" title={name}>
-          <Avatar name={name} />
+          <Avatar src={photo} name={name} />
           <span>{name}</span>
         </NavLink>
         <ProfileMenu />
