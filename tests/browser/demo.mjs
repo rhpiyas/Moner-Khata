@@ -17,8 +17,20 @@ export async function openDemo(t, path, viewport = laptop, hasTouch = false) {
   })
   const page = await context.newPage()
   const errors = []
-  page.on('pageerror', (error) => errors.push(error.message))
-  page.on('console', (message) => {
+  context.on('weberror', (event) => errors.push(event.error().message))
+  context.on('request', (request) => {
+    const url = new globalThis.URL(request.url())
+    if (
+      url.protocol.startsWith('http') &&
+      url.origin !== new globalThis.URL(baseURL).origin
+    )
+      errors.push('Unexpected external request')
+  })
+  context.on('response', (response) => {
+    if (response.status() >= 400)
+      errors.push('Unexpected response ' + response.status())
+  })
+  context.on('console', (message) => {
     if (['error', 'warning'].includes(message.type()))
       errors.push(message.text())
   })

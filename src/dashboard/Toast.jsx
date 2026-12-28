@@ -3,7 +3,7 @@ import { CircleCheck, CircleAlert, X } from 'lucide-react'
 import { IconButton, Button } from '../components/ui/Actions'
 import './feedback.css'
 
-export default function Toast({ item, dismiss, onUndo }) {
+export default function Toast({ item, dismiss, onUndo, showTitle, editing }) {
   const [hover, setHover] = useState(false)
   const [focus, setFocus] = useState(false)
   const { message, undo, error } = item
@@ -27,12 +27,16 @@ export default function Toast({ item, dismiss, onUndo }) {
       }}
     >
       {error ? <CircleAlert /> : <CircleCheck />}
-      <span>{message}</span>
+      <span>
+        {message}
+        {showTitle && <bdi>{item.title}</bdi>}
+      </span>
       {undo && (
         <Button
           variant="ghost"
           onClick={() => onUndo(item)}
-          title={'Undo: ' + message}
+          aria-label={editing ? 'Undo note action' : undefined}
+          title={'Undo ' + message}
         >
           Undo
         </Button>

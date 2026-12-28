@@ -20,6 +20,18 @@
 .notice[role='alert'] {
   background: #792d23;
 }
+.notice span {
+  min-width: 0;
+}
+.notice bdi {
+  display: block;
+  max-width: 15rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--small);
+  color: #f0dfbc;
+}
 .notice .button {
   flex: none;
   padding-inline: 8px;

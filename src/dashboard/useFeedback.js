@@ -13,7 +13,12 @@ export function useFeedback(repository, pathname) {
   function notify(details) {
     const item = { ...details, key: ++sequence.current }
     setQueue((list) =>
-      [item, ...list.filter((n) => n.undo && valid(n))].slice(0, 5),
+      [
+        item,
+        ...list
+          .filter((n) => n.undo && valid(n))
+          .map((n) => ({ ...n, queued: true })),
+      ].slice(0, 5),
     )
   }
   async function change(id, action) {
@@ -34,7 +39,12 @@ export function useFeedback(repository, pathname) {
       trash: 'Note moved to Trash',
       restore: 'Note restored',
     }
-    notify({ message: messages[action], undo })
+    const title =
+      repository
+        .read()
+        .find((n) => n.id === id)
+        ?.title.trim() || 'Untitled note'
+    notify({ message: messages[action], undo, title })
     return true
   }
   function duplicate(note, options) {
@@ -60,5 +70,17 @@ export function useFeedback(repository, pathname) {
         pathname === '/notes/' + n.undo.id
       ),
   )
-  return { notify, change, duplicate, toast: { item, onUndo, dismiss } }
+  const showTitle = item?.undo && (queue.length > 1 || item.queued)
+  return {
+    notify,
+    change,
+    duplicate,
+    toast: {
+      item,
+      onUndo,
+      dismiss,
+      showTitle,
+      editing: pathname.startsWith('/notes/'),
+    },
+  }
 }
