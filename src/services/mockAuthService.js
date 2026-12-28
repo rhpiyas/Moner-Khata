@@ -8,6 +8,7 @@ import {
 const verificationKey = 'monerkhata.mock.verification'
 const recoveryKey = 'monerkhata.mock.recovery'
 
+const emailKey = 'monerkhata.mock.email'
 const nameKey = 'monerkhata.mock.displayName'
 const sessionKey = 'monerkhata.mock.session'
 
@@ -33,6 +34,7 @@ export function createMockAuth({
   }
 
   function clearSession() {
+    storage.sessionStorage.removeItem(emailKey)
     storage.sessionStorage.removeItem(nameKey)
     storage.sessionStorage.removeItem(verificationKey)
     storage.sessionStorage.removeItem(recoveryKey)
@@ -80,7 +82,7 @@ export function createMockAuth({
     return null
   }
 
-  function issue(purpose, maskedEmail, fullName = null) {
+  function issue(purpose, maskedEmail, fullName = null, email) {
     const previous = getChallenge()?.demoCode
     const issuedAt = now()
     const size = 10 ** OTP_LENGTH
@@ -93,6 +95,7 @@ export function createMockAuth({
     const challenge = {
       purpose,
       maskedEmail,
+      email,
       demoCode,
       fullName,
       issuedAt,
@@ -110,7 +113,12 @@ export function createMockAuth({
       0,
       Math.min(2, Math.max(0, [...local].length - 1)),
     )
-    return issue(purpose, prefix.join('') + '***@' + domain, fullName)
+    return issue(
+      purpose,
+      prefix.join('') + '***@' + domain,
+      fullName,
+      purpose === 'signup' ? email.trim() : undefined,
+    )
   }
 
   function requireChallenge() {
@@ -126,7 +134,12 @@ export function createMockAuth({
     const current = requireChallenge()
     if (requestedAt < current.issuedAt + OTP_RESEND_SECONDS * 1000)
       throw new Error('Please wait before requesting another code.')
-    return issue(current.purpose, current.maskedEmail, current.fullName)
+    return issue(
+      current.purpose,
+      current.maskedEmail,
+      current.fullName,
+      current.email,
+    )
   }
 
   async function verifyOtp(code, signal) {
@@ -138,6 +151,7 @@ export function createMockAuth({
       throw new Error('The verification code is incorrect.')
     if (current.purpose === 'signup') {
       startSession()
+      if (current.email) storage.sessionStorage.setItem(emailKey, current.email)
       if (current.fullName)
         storage.sessionStorage.setItem(nameKey, current.fullName)
     } else {
@@ -170,6 +184,20 @@ export function createMockAuth({
     getSession,
     getDisplayName: () =>
       storage.sessionStorage.getItem(nameKey)?.trim() || 'Rakib Hasan Piyas',
+    getIdentity() {
+      const email = storage.sessionStorage.getItem(emailKey)
+      const name = storage.sessionStorage.getItem(nameKey)?.trim()
+      return {
+        id: email
+          ? 'signup:' + email.toLowerCase()
+          : name
+            ? 'legacy:' + name
+            : 'demo',
+        name: name || 'Rakib Hasan Piyas',
+        email: email || (name ? '' : 'demo@monerkhata.test'),
+        verified: Boolean(email),
+      }
+    },
     getChallenge,
     verifyOtp,
     resendOtp,

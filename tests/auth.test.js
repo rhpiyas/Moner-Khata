@@ -100,6 +100,8 @@ test('verified signup name survives resend and clears on logout', async () => {
   const { demoCode } = await service.resendOtp()
   await service.verifyOtp(demoCode)
   assert.equal(service.getDisplayName(), 'রাকিব হাসান')
+  assert.equal(service.getIdentity().email, credentials.email)
+  assert.equal(service.getIdentity().verified, true)
   await service.logout()
   await service.login(credentials)
   assert.equal(service.getDisplayName(), 'Rakib Hasan Piyas')
