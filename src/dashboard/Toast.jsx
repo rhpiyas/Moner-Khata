@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { CircleCheck, CircleAlert, X } from 'lucide-react'
 import { IconButton, Button } from '../components/ui/Actions'
 import './feedback.css'
@@ -7,14 +7,32 @@ export default function Toast({ item, dismiss, onUndo, showTitle, editing }) {
   const [hover, setHover] = useState(false)
   const [focus, setFocus] = useState(false)
   const { message, undo, error } = item
-  useEffect(() => {
-    if (hover || focus) return
-    const timer = setTimeout(
-      () => dismiss(item),
-      error ? 9000 : undo ? 6500 : 3500,
-    )
-    return () => clearTimeout(timer)
-  }, [hover, focus, item, dismiss, error, undo])
+  const line = useRef(null)
+  useLayoutEffect(() => {
+    const { clock } = item
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    function paint(fraction) {
+      if (line.current)
+        line.current.style.transform = 'scaleX(' + fraction + ')'
+    }
+    function sync() {
+      if (document.hidden || hover || focus) {
+        clock.pause()
+        paint(clock.fraction())
+      } else
+        clock.start(
+          () => dismiss(item),
+          undo ? paint : null,
+          reduced ? 500 : 40,
+        )
+    }
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      clock.pause()
+      document.removeEventListener('visibilitychange', sync)
+    }
+  }, [hover, focus, item, dismiss, undo])
   return (
     <div
       className="notice fade"
@@ -26,6 +44,7 @@ export default function Toast({ item, dismiss, onUndo, showTitle, editing }) {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocus(false)
       }}
     >
+      {undo && <i aria-hidden="true" className="undo-line" ref={line} />}
       {error ? <CircleAlert /> : <CircleCheck />}
       <span>
         {message}

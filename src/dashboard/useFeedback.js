@@ -1,3 +1,4 @@
+import { toastClock } from './toastClock'
 import { useState, useCallback, useRef } from 'react'
 
 export function useFeedback(repository, pathname) {
@@ -11,7 +12,11 @@ export function useFeedback(repository, pathname) {
     return !item.undo || repository.canUndo(item.undo)
   }
   function notify(details) {
-    const item = { ...details, key: ++sequence.current }
+    const item = {
+      ...details,
+      key: ++sequence.current,
+      clock: toastClock(details.error ? 9000 : details.undo ? 6500 : 3500),
+    }
     setQueue((list) =>
       [
         item,
