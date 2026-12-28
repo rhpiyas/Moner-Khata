@@ -138,3 +138,26 @@ test('mixed language and punctuation are literal across whitespace', () => {
   )
   assert.deepEqual(selectNotes(list, 'trash', 'book'), [])
 })
+
+test('natural numeric ordering reverses numbers and keeps ties deterministic', () => {
+  const list = [100, 20, 3, 1, 10, 2].map((i) => ({
+    ...entry,
+    id: String(i),
+    title: 'Note ' + i,
+  }))
+  for (const scope of ['notes', 'favorites', 'trash']) {
+    const source = list.map((n) => ({
+      ...n,
+      deletedAt: scope === 'trash' ? '2026-01-01' : null,
+    }))
+    const sorted = (key) =>
+      selectNotes(source, scope, '', key).map((n) => Number(n.id))
+    assert.deepEqual(sorted('title'), [1, 2, 3, 10, 20, 100])
+    assert.deepEqual(sorted('reverseTitle'), [100, 20, 10, 3, 2, 1])
+  }
+  const tied = ['b', 'a'].map((id) => ({ ...entry, id, title: 'বাংলা Note 2' }))
+  assert.deepEqual(
+    selectNotes(tied, 'notes', '', 'title').map((n) => n.id),
+    ['a', 'b'],
+  )
+})
