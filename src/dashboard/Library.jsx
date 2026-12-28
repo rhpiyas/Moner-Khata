@@ -85,7 +85,7 @@ export default function Library({ scope }) {
         </p>
       ))}
       <Toolbar
-        {...{ scope, query, setQuery, mode, setMode, sort, setSort }}
+        {...{ scope, query, setQuery, mode, setMode, sort, setSort, results }}
         title={titles[scope]}
         emptyTrash={
           trash.length ? () => confirm({ targets: trash, all: true }) : null

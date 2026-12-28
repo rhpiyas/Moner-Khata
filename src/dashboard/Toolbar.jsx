@@ -27,8 +27,9 @@ export default function Toolbar({
   sort,
   setSort,
   emptyTrash,
+  results,
 }) {
-  const create = useFloatingAction(query, mode)
+  const create = useFloatingAction(results, mode)
   const input = useRef(null)
   useEffect(() => {
     function shortcut(event) {

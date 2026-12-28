@@ -1,14 +1,45 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
-export function useFloatingAction(query, mode) {
+export function useFloatingAction(results, mode) {
   const link = useRef(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const button = link.current
     if (!button) return
     const mobile = matchMedia('(max-width: 1023px)')
     let anchor = window.scrollY
     let frame
 
+    // Only track controls in the bottom strip. Move the plus into the
+    // preview column when its normal footprint crosses an action group.
+    const conflicts = new Set()
+    let observer
+    function observe() {
+      observer?.disconnect()
+      conflicts.clear()
+      button.removeAttribute('data-inset')
+      if (!mobile.matches || !results.length) return
+      const style = getComputedStyle(button)
+      const edge = parseFloat(style.right) + button.offsetWidth + 6
+      const bottom = parseFloat(style.bottom)
+      const top = innerHeight - bottom - button.offsetHeight
+      const margin = [6 - top, 0, 10 - bottom, edge - innerWidth]
+        .map((n) => n + 'px')
+        .join(' ')
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) conflicts.add(entry.target)
+            else conflicts.delete(entry.target)
+          }
+          button.toggleAttribute('data-inset', conflicts.size > 0)
+        },
+        { rootMargin: margin },
+      )
+      button
+        .closest('.library')
+        .querySelectorAll('.note-actions')
+        .forEach((n) => observer.observe(n))
+    }
     function reset() {
       anchor = window.scrollY
       if (button.inert) button.inert = false
@@ -40,14 +71,19 @@ export function useFloatingAction(query, mode) {
       if (mobile.matches && !frame) frame = requestAnimationFrame(update)
     }
 
-    reset()
+    function resize() {
+      reset()
+      observe()
+    }
+    resize()
     window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', reset)
+    window.addEventListener('resize', resize)
     return () => {
       window.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', reset)
+      window.removeEventListener('resize', resize)
+      observer?.disconnect()
       cancelAnimationFrame(frame)
     }
-  }, [query, mode])
+  }, [results, mode])
   return link
 }

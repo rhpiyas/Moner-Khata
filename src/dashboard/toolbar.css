@@ -56,6 +56,9 @@
       transform var(--normal) var(--ease),
       background-color var(--fast);
   }
+  .create-note[data-inset] {
+    right: calc(max(18px, env(safe-area-inset-right)) + 88px);
+  }
   .create-note[inert] {
     opacity: 0;
     pointer-events: none;
