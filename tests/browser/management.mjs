@@ -4,7 +4,10 @@ import { openDemo } from './demo.mjs'
 
 const article = (p, name) => p.getByRole('article', { name, exact: true })
 const button = (root, name) => root.getByRole('button', { name, exact: true })
-const nav = (p, scope) => p.locator('aside a[href="/' + scope + '"]').click()
+async function nav(p, scope) {
+  await p.locator('aside a:not(.wordmark)[href="/' + scope + '"]').click()
+  await p.locator('.library.' + scope).waitFor()
+}
 const dialog = (p) => p.locator('dialog.panel[open]')
 const confirm = async (p) => {
   await dialog(p).locator('.danger').click()
@@ -153,4 +156,150 @@ test('filtered Empty Trash rejects changed sets and includes hidden notes after 
   await p.getByText('Back to Notes').click()
   await article(p, 'Keep').waitFor()
   assert.equal(await p.locator('.note').count(), 1)
+})
+
+test('restoration preserves rich documents and both deletion paths retain the last shared image', async (t) => {
+  const p = await start(t)
+  const title = 'MK5QA — বাংলা পরীক্ষার নোট'
+  await p.locator('.create-note').click()
+  await p.getByLabel('Note title').fill(title)
+  await p.keyboard.press('Enter')
+  await button(p, 'Bold').click()
+  await p.keyboard.insertText('বাংলা Text')
+  await button(p, 'Bold').click()
+  await p.keyboard.press('Enter')
+  await button(p, 'Checklist').click()
+  await p.keyboard.insertText('Task One')
+  await p.keyboard.press('Enter')
+  await p.keyboard.press('Enter')
+  await p.locator('.tiptap input').check()
+  await p.locator('.tiptap p').last().click()
+  await p
+    .locator('[type=file]')
+    .setInputFiles({
+      name: 'note.png',
+      mimeType: 'image/png',
+      buffer: await p.screenshot(),
+    })
+  const img = p.locator('.picture img')
+  await img.click()
+  await p.getByLabel('Image size').selectOption('50')
+  await button(p, 'Align right').click()
+  await button(p, 'Edit alternative text').click()
+  await p.getByLabel('Alternative text', { exact: true }).fill('ছবি')
+  await button(p, 'Save').click()
+  await button(p, 'Pin note').click()
+  await button(p, 'Add to favorites').click()
+  await button(p, 'Done').click()
+  const read = () =>
+    p.evaluate(() =>
+      Object.entries(globalThis.localStorage)
+        .filter(([key]) => key.startsWith('monerkhata.note.v1.'))
+        .map(([, raw]) => JSON.parse(raw)),
+    )
+  const [original] = await read()
+  await menu(p, title, 'Move to trash')
+  await p.reload()
+  await p.getByText('Your notebook is empty').waitFor()
+  await nav(p, 'trash')
+  await button(article(p, title), 'Restore').click()
+  assert.deepEqual(await read(), [original])
+  await nav(p, 'favorites')
+  for (const all of [false, true]) {
+    const [source] = await read()
+    await menu(p, source.title, 'Duplicate note')
+    const copy = (await read()).find((note) => note.id !== source.id)
+    assert.deepEqual(copy.doc, source.doc)
+    await menu(p, source.title, 'Move to trash')
+    await nav(p, 'trash')
+    if (all) await p.locator('.empty-trash').click()
+    else await button(article(p, source.title), 'Delete Forever').click()
+    await confirm(p)
+    await p.getByText('Trash is empty').waitFor()
+    await nav(p, 'favorites')
+    await article(p, copy.title).locator('a.note-open').click()
+    await p.reload()
+    await img.waitFor()
+    assert.ok(await img.evaluate((n) => n.naturalWidth > 0))
+    assert.equal(await img.getAttribute('alt'), 'ছবি')
+    assert.equal(
+      await p.locator('.picture-frame').getAttribute('data-align'),
+      'right',
+    )
+    await img.click()
+    assert.equal(await p.getByLabel('Image size').inputValue(), '50')
+    assert.ok(await p.locator('.tiptap input').isChecked())
+    await p.locator('.tiptap strong').waitFor()
+    await button(p, 'Done').click()
+  }
+})
+
+test('natural bilingual sort and search stay scoped and persist without editing timestamps', async (t) => {
+  const titles = [
+    'Apple',
+    'Banana',
+    'Note 2',
+    'Note 10',
+    'Note 20',
+    'আমার খাতা',
+    'মনের কথা',
+    'DIU360 ideas',
+  ]
+  const p = await start(t, [
+    ...titles.map((title, i) => ({
+      title,
+      isPinned: i === 1 || i === 7,
+      isFavorite: true,
+      createdAt: '2025-01-0' + (8 - i),
+      updatedAt: '2026-01-0' + (i + 1),
+    })),
+    ...trashed,
+  ])
+  const order = () => p.locator('.note h3').allTextContents()
+  const sort = async (label) => {
+    await p.locator('.sort .menu-trigger').click()
+    await button(p.locator(':popover-open'), label).click()
+  }
+  const stored = () =>
+    p.evaluate(() =>
+      Object.entries(globalThis.localStorage)
+        .filter(([k]) => k.startsWith('monerkhata.note.v1.'))
+        .sort(),
+    )
+  const before = await stored()
+  await sort('Date created')
+  assert.deepEqual(
+    await order(),
+    [1, 7, 0, 2, 3, 4, 5, 6].map((i) => titles[i]),
+  )
+  await nav(p, 'favorites')
+  assert.deepEqual(
+    await order(),
+    [7, 1, 6, 5, 4, 3, 2, 0].map((i) => titles[i]),
+  )
+  await sort('Title A–Z')
+  assert.deepEqual(
+    await order(),
+    [1, 7, 5, 6, 0, 2, 3, 4].map((i) => titles[i]),
+  )
+  await p.getByLabel('Search favorites').fill('খাতা')
+  assert.deepEqual(await order(), ['আমার খাতা'])
+  await p.getByLabel('Search favorites').fill('missing')
+  await p.locator('.empty button').click()
+  await sort('Title Z–A')
+  assert.deepEqual(
+    await order(),
+    [7, 1, 4, 3, 2, 0, 6, 5].map((i) => titles[i]),
+  )
+  await nav(p, 'trash')
+  assert.deepEqual(await order(), ['Banana', 'Apple'])
+  await sort('Oldest deleted')
+  await p.reload()
+  await button(p, 'Sort by Oldest deleted').waitFor()
+  assert.deepEqual(await order(), ['Apple', 'Banana'])
+  await nav(p, 'notes')
+  await button(p, 'Sort by Date created').waitFor()
+  await sort('Last edited')
+  assert.equal((await order())[0], titles[7])
+  assert.deepEqual(await stored(), before)
 })
