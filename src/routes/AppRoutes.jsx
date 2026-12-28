@@ -7,6 +7,7 @@ import {
   createBrowserRouter,
   createRoutesFromElements,
   RouterProvider,
+  redirect,
 } from 'react-router-dom'
 import AuthLayout from '../components/auth/AuthLayout'
 import LoginPage from '../pages/auth/LoginPage'
@@ -55,6 +56,18 @@ const router = createBrowserRouter(
         <Route path="/profile" element={<Profile />} />
         <Route path="/settings" element={<Placeholder title="Settings" />} />
       </Route>
+      <Route
+        path="/logout"
+        element={<Navigate to="/notes" replace />}
+        action={async ({ request }) => {
+          try {
+            await authService.logout(request.signal)
+            return redirect('/login')
+          } catch {
+            return redirect('/notes?logoutFailed=1')
+          }
+        }}
+      />
       <Route element={<GuestRoutes />}>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route element={<AuthLayout />}>

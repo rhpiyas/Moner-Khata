@@ -1,4 +1,4 @@
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { FileText, Star, Trash2, Settings, LogOut, User } from 'lucide-react'
 import BrandLogo from '../components/common/BrandLogo'
 import { Avatar } from '../components/ui/Indicators'
@@ -6,8 +6,7 @@ import { DecorativeIllustration } from '../components/common/Artwork'
 import flower from '../assets/illustrations/sidebar-flower.svg'
 import ActionMenu from './ActionMenu'
 import { useAccount } from '../account/useAccount'
-import { authService } from '../services/authService'
-import useAuthRequest from '../hooks/useAuthRequest'
+
 import './sidebar.css'
 
 export function ProfileMenu({ compact }) {
@@ -15,8 +14,7 @@ export function ProfileMenu({ compact }) {
     profile: { name },
     photo,
   } = useAccount()
-  const { pending, error, run } = useAuthRequest()
-  const navigate = useNavigate()
+  const { requestLogout } = useAccount()
   return (
     <>
       <ActionMenu
@@ -33,19 +31,11 @@ export function ProfileMenu({ compact }) {
           <Settings />
           Settings
         </Link>
-        <button
-          disabled={!!pending}
-          onClick={() =>
-            run('logout', authService.logout, () =>
-              navigate('/login', { replace: true }),
-            )
-          }
-        >
+        <button onClick={requestLogout}>
           <LogOut />
           Log out
         </button>
       </ActionMenu>
-      {error && <small role="alert">{error}</small>}
     </>
   )
 }

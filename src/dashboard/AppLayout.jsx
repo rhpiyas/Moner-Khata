@@ -5,7 +5,16 @@ import Toast from './Toast'
 import { protectPictures } from '../services/imageCleanup'
 import { createRepository } from '../services/noteRepository'
 import { useSyncExternalStore, useState, useRef, useLayoutEffect } from 'react'
-import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
+import Modal from '../components/ui/Modal'
+import { Button } from '../components/ui/Actions'
+import {
+  useSubmit,
+  useNavigation,
+  Link,
+  Navigate,
+  Outlet,
+  useLocation,
+} from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import Sidebar, { ProfileMenu } from './Sidebar'
 import BrandLogo from '../components/common/BrandLogo'
@@ -61,6 +70,9 @@ export default function AppLayout() {
   return <Workspace />
 }
 function Workspace() {
+  const [confirm, show] = useState(false)
+  const submit = useSubmit()
+  const { formAction } = useNavigation()
   const account = useProfile()
   const preferences = usePreferences()
   const [repository] = useState(() => createRepository(sampleNotes))
@@ -92,12 +104,45 @@ function Workspace() {
     window.scrollTo(0, collections.get(pathname)?.scroll ?? 0)
   }, [pathname, collections])
   return (
-    <Account.Provider value={account}>
+    <Account.Provider value={{ ...account, requestLogout: () => show(true) }}>
       <div className="workspace">
         <aside>
           <Sidebar />
         </aside>
         <MobileHeader />
+        {confirm && (
+          <Modal
+            open
+            title="Log out?"
+            description="Are you sure you want to log out of MonerKhata?"
+            onClose={() => show(false)}
+          >
+            <div className="row account-buttons">
+              <Button
+                data-initial-focus
+                variant="outline"
+                onClick={() => show(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  show(false)
+                  submit(null, {
+                    method: 'post',
+                    action: '/logout',
+                    replace: true,
+                  })
+                }}
+              >
+                Log out
+              </Button>
+            </div>
+          </Modal>
+        )}
+        {formAction === '/logout' && (
+          <Modal open title="Logging out…" onClose={() => {}} />
+        )}
         <main ref={main} tabIndex={-1}>
           {repository.warning && <p role="alert">{repository.warning}</p>}
           <Outlet
