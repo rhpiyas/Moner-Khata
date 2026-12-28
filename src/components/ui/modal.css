@@ -29,3 +29,46 @@ dialog::backdrop {
 dialog .icon-button {
   margin-left: auto;
 }
+dialog.panel:has(.confirmation-actions) {
+  width: min(460px, calc(100vw - 32px));
+  padding: clamp(16px, 4vw, 26px);
+  overflow-wrap: anywhere;
+}
+dialog.panel:has(.confirmation-actions)::backdrop {
+  animation: fade 180ms var(--ease);
+}
+.confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 6px;
+}
+.confirmation-error {
+  color: var(--danger);
+}
+dialog.panel:has(.confirmation-actions) h2 {
+  font-size: clamp(1.25rem, 4vw, 1.6rem);
+}
+dialog.panel:has(.confirmation-actions) h2 svg {
+  color: var(--danger);
+  margin-right: 8px;
+  vertical-align: -0.08em;
+}
+dialog.panel:has(.confirmation-actions) .icon-button {
+  flex: none;
+}
+dialog.panel:has(.confirmation-actions) bdi {
+  display: block;
+  max-height: 24dvh;
+  overflow: auto;
+  font-weight: 600;
+}
+@media (max-width: 400px) {
+  .confirmation-actions {
+    flex-direction: column;
+  }
+}
+
+dialog.panel:has(.confirmation-actions) .row {
+  flex-wrap: nowrap;
+}
