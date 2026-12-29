@@ -45,7 +45,7 @@ erDiagram
         UUID id PK
     }
     "public.profiles" {
-        UUID id PK, FK
+        UUID id PK, FK "auth.users.id"
         TEXT full_name
         TEXT avatar_path
         TIMESTAMPTZ created_at
@@ -53,7 +53,7 @@ erDiagram
     }
     "public.notes" {
         UUID id PK
-        UUID user_id FK
+        UUID user_id FK "auth.users.id"
         TEXT title
         JSONB doc
         BOOLEAN is_pinned
@@ -63,7 +63,7 @@ erDiagram
         TIMESTAMPTZ updated_at
     }
     "public.user_settings" {
-        UUID user_id PK, FK
+        UUID user_id PK, FK "auth.users.id"
         TEXT theme
         TEXT default_view
         BOOLEAN auto_save
@@ -197,7 +197,7 @@ The default `{}` leaves every choice to the app. For missing or unsupported valu
 | `favorites` | `updatedAt`, `createdAt`, `title`, `reverseTitle` | `updatedAt` |
 | `trash` | `deletedAt`, `oldest`, `updatedAt`, `createdAt`, `title`, `reverseTitle` | `deletedAt` |
 
-JSONB enforces valid JSON but allows other shapes and unsupported sort values. Review object shape, keys and allowed values in Phase 3.6 and validate them during application integration.
+The Phase 3.6 migration checks the object shape and known sort values. Validate incoming preferences in the app as well, especially when importing older local data.
 
 ### Settings mapping and future synchronization
 
@@ -237,6 +237,28 @@ Primary keys already index individual note IDs and the shared profile and settin
 A query must imply the [partial index predicate](https://www.postgresql.org/docs/current/indexes-partial.html) for PostgreSQL to consider that index. The collection indexes target the default order. Title, creation date and oldest-first sorting may require separate sorts. The user-first Trash index targets per-owner reads, leaving global retention cleanup for separate evaluation.
 
 Autosaves that change `updated_at` can update both the active and Favorites indexes for one note. Compare the overlapping indexes with realistic favorite ratios, write rates and storage use before drawing performance conclusions. Evaluate full-text and Bengali search separately.
+
+### Additional JSONB constraints
+
+| Named check | Required shape or value |
+| --- | --- |
+| `notes_doc_structure_check` | A JSON object with `type` equal to `"doc"` and a `content` array |
+| `user_settings_sort_object_check` | A JSON object, including the default `{}` |
+| `user_settings_notes_sort_check` | Optional `notes` string from the All Notes list in [Collection sorting](#collection-sorting) |
+| `user_settings_favorites_sort_check` | Optional `favorites` string from the Favorites list |
+| `user_settings_trash_sort_check` | Optional `trash` string from the Trash list, including `deletedAt` and `oldest` |
+
+A PostgreSQL [CHECK constraint](https://www.postgresql.org/docs/current/ddl-constraints.html) can pass on an unknown result. The document check requires both keys and uses `IS TRUE`. Each sort check allows an absent key but requires a supported string when present. Explicit JSON null fails for known keys. Future keys remain unrestricted. The original columns still reject SQL NULL.
+
+Both JSON defaults meet these rules. An empty content array in `{"type":"doc","content":[]}` also passes the structural check, while the local repository expects at least one child. Keep the existing empty paragraph default. Continue checking nested nodes, marks, links and image references in the app.
+
+### Relationships, timestamps and security
+
+The [ER diagram](#planned-database-relationships) shows the three direct UUID references to `auth.users(id)`. The shared primary and foreign keys allow at most one profile and one settings row per account. Each note has an independent primary key and one required owner, allowing many notes per account. All three foreign keys specify `ON DELETE CASCADE`. Storage cleanup remains separate.
+
+Profiles and notes have `created_at` and `updated_at`. Settings have only `updated_at`. These timestamps default to `NOW()` on insert. The nullable notes field `deleted_at` starts as NULL. Automatic edit timestamps, signup triggers for profile and settings creation, and scheduled cleanup remain future work.
+
+All three table migrations enable RLS. Static review found no policies, broad grants or bypass functions. Runtime enforcement is unverified. Phase 8 will address ownership policies, API permissions and authorization tests. Verify that anonymous users and other accounts cannot read or change private rows.
 
 ## Local files
 
