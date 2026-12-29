@@ -1,6 +1,6 @@
 # MonerKhata database setup
 
-Phase 3.2 set up the local CLI and three migration files. Phases 3.3 and 3.4 implement the profiles and notes SQL respectively. All migrations remain unapplied. The hosted database is unchanged. Review and execution of the complete schema are planned together for Phase 3.7.
+Phase 3.2 set up the local CLI and three migration files. Phases 3.3–3.5 added the profiles, notes and user settings SQL. All migrations remain unapplied. The hosted database is unchanged.
 
 ## Local tools
 
@@ -13,7 +13,7 @@ The [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/gettin
 
 ## Migration workflow
 
-Work on `backend/database-schema`. Before generating a migration, check `supabase/migrations/` for an existing file covering the same change. For a new change, run `npx supabase migration new <short_snake_case_name>` with a descriptive name. The CLI produces `YYYYMMDDHHMMSS_name.sql`. Check that each timestamp is unique and later than the previous one. Review the staged diff, commit each change separately and push to the tracking branch. Keep Phase 3 work off main.
+Work on `backend/database-schema`. Before generating a migration, check `supabase/migrations/` for an existing file covering the same change. For a new change, run `npx supabase migration new <short_snake_case_name>` with a descriptive name. The CLI produces `YYYYMMDDHHMMSS_name.sql`. Check that each timestamp is unique and later than the previous one. Review the staged diff, commit each change separately and push to the tracking branch. Keep changes on the backend branch until the Phase 3.7 verification and merge.
 
 ### Migration progress
 
@@ -23,18 +23,22 @@ All three files exist in `supabase/migrations/`. Static review checks the files 
 | --- | --- | --- | --- | --- |
 | `20261229175101_create_profiles.sql` | Complete (3.3) | Passed | No | No |
 | `20261229175110_create_notes.sql` | Complete (3.4) | Passed | No | No |
-| `20261229175116_create_user_settings.sql` | Comments only (3.5 pending) | Pending | No | No |
+| `20261229175116_create_user_settings.sql` | Complete (3.5) | Passed | No | No |
 
-Keep the existing filenames and timestamps when completing these unapplied migrations. Check the SQL and review the Git diff without applying the files or recording the scaffolds as executed.
+Keep the existing filenames and timestamps. Review changes to these files without applying them or marking them as executed.
+
+- **Phase 3.6** covers relationships, constraints, indexes and a full schema review.
+- **Phase 3.7** will link the project, apply migrations and verify the database at runtime before merging into `main`.
 
 ## Planned database relationships
 
-Both tables reference Supabase Auth directly. A user can own notes before a profile exists.
+Each application table references Supabase Auth directly. A user can own notes or configure settings before a profile exists.
 
 ```mermaid
 erDiagram
     "auth.users" ||--o| "public.profiles" : has
     "auth.users" ||--o{ "public.notes" : owns
+    "auth.users" ||--o| "public.user_settings" : configures
 
     "auth.users" {
         UUID id PK
@@ -55,6 +59,14 @@ erDiagram
         BOOLEAN is_favorite
         TIMESTAMPTZ deleted_at
         TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }
+    "public.user_settings" {
+        UUID user_id PK, FK
+        TEXT theme
+        TEXT default_view
+        BOOLEAN auto_save
+        JSONB sort_preferences
         TIMESTAMPTZ updated_at
     }
 ```
