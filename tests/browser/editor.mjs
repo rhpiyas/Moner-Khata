@@ -87,6 +87,11 @@ test('editing the demo, keyboard links, task state and browser history', async (
   )
   await body.locator('a').click()
   await button('Insert link')
+  await p.getByLabel('URL').fill('https://example.org/edited')
+  await button('Apply')
+  await body.locator('a[href="https://example.org/edited"]').waitFor()
+  await body.locator('a').click()
+  await button('Insert link')
   await button('Remove link')
   assert.equal(await body.locator('a').count(), 0)
   await title.fill('Immediate edit')
@@ -112,6 +117,10 @@ test('image validation, undo, reload, duplicate and reversible Trash', async (t)
   await picker.setInputFiles([image, image])
   const pictures = body.locator('.picture img')
   await pictures.nth(1).waitFor()
+  await body.focus()
+  await key('ControlOrMeta+a')
+  await button('Clear formatting')
+  assert.equal(await pictures.count(), 2)
   await pictures.first().click()
   await body.getByLabel('Remove image').first().click()
   assert.equal(await pictures.count(), 1)
@@ -457,4 +466,184 @@ test('desktop toolbar and keyboard share checklist history', async (t) => {
   assert.ok(
     await p.getByRole('button', { name: 'Redo', exact: true }).isDisabled(),
   )
+})
+
+test('paragraph style follows keyboard, cursor, clear, history and reload', async (t) => {
+  const { p, body, button, key } = await start(t)
+  await p.locator('.create-note').click()
+  await body.click()
+  await p.keyboard.insertText('Alpha বাংলা')
+  await key('ControlOrMeta+a')
+  const trigger = p.locator('.format .menu-trigger')
+  const style = async (name) => {
+    await trigger.click()
+    await button(name)
+    await p.locator('.tiptap:focus').waitFor()
+    assert.equal(await trigger.innerText(), name)
+  }
+  await trigger.press('ArrowDown')
+  await p.locator('.format :popover-open button:focus').waitFor()
+  assert.equal(await trigger.getAttribute('aria-expanded'), 'true')
+  await key('ArrowDown')
+  await key('Enter')
+  await body.locator('h2').waitFor()
+  await style('Heading 2')
+  await style('Heading 3')
+  assert.equal(
+    await p.evaluate(() => globalThis.getSelection().toString()),
+    'Alpha বাংলা',
+  )
+  await style('Normal paragraph')
+  await key('ControlOrMeta+Alt+2')
+  await body.locator('h2').waitFor()
+  assert.equal(await trigger.innerText(), 'Heading 2')
+  await key('ArrowRight')
+  await key('Enter')
+  await p.keyboard.insertText('Second')
+  await style('Heading 3')
+  await body.locator('h2').click()
+  assert.equal(await trigger.innerText(), 'Heading 2')
+  await body.locator('h3').click()
+  await button('Clear formatting')
+  assert.equal(await trigger.innerText(), 'Normal paragraph')
+  await button('Undo')
+  assert.equal(await trigger.innerText(), 'Heading 3')
+  await button('Redo')
+  assert.equal(await trigger.innerText(), 'Normal paragraph')
+  await p.waitForURL(/notes\/[\da-f-]{36}$/)
+  await p.getByText('Saved', { exact: true }).waitFor()
+  await p.reload()
+  await body.locator('h2').waitFor()
+  assert.equal(await trigger.innerText(), 'Heading 2')
+})
+
+test('direct list conversions preserve selected lines and clear restores on undo', async (t) => {
+  const { p, body, button, key } = await start(t)
+  await p.locator('.create-note').click()
+  await body.click()
+  await p.keyboard.insertText('First')
+  await key('Enter')
+  await p.keyboard.insertText('Second')
+  await key('ControlOrMeta+a')
+  for (const name of [
+    'Checklist',
+    'Bullet list',
+    'Numbered list',
+    'Checklist',
+    'Numbered list',
+    'Bullet list',
+    'Checklist',
+  ]) {
+    await button(name)
+    assert.equal(
+      await p
+        .getByRole('button', { name, exact: true })
+        .getAttribute('aria-pressed'),
+      'true',
+    )
+    assert.equal(await body.locator('ul, ol').count(), 1)
+    assert.deepEqual(await body.locator('li p').allTextContents(), [
+      'First',
+      'Second',
+    ])
+    assert.equal(
+      await body.locator('input').count(),
+      name === 'Checklist' ? 2 : 0,
+    )
+  }
+  await button('Clear formatting')
+  assert.equal(await body.locator('li').count(), 0)
+  await button('Undo')
+  assert.equal(await body.locator('input').count(), 2)
+  await button('Checklist')
+  for (const name of ['Bullet list', 'Numbered list']) {
+    await button(name)
+    assert.equal(await body.locator('li').count(), 2)
+    await button(name)
+    assert.equal(await body.locator('li').count(), 0)
+  }
+})
+
+test('simultaneous marks stay separated and clear together', async (t) => {
+  const { p, body, button, key } = await start(t)
+  await p.locator('.create-note').click()
+  await body.click()
+  await p.keyboard.insertText('Keep this')
+  await key('ControlOrMeta+a')
+  for (const name of ['Bold', 'Italic', 'Underline']) await button(name)
+  for (const theme of ['paper', 'dark']) {
+    await p.evaluate(
+      (value) => (globalThis.document.documentElement.dataset.theme = value),
+      theme,
+    )
+    const active = await p
+      .locator('.format-group > [aria-pressed=true]')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const css = globalThis.getComputedStyle(node)
+          const { left, right } = node.getBoundingClientRect()
+          return {
+            left,
+            right,
+            color: css.backgroundColor,
+            radius: parseFloat(css.borderRadius),
+          }
+        }),
+      )
+    assert.equal(active.length, 3)
+    for (const [index, item] of active.entries()) {
+      assert.notEqual(item.color, 'rgba(0, 0, 0, 0)')
+      assert.ok(item.radius >= 6)
+      if (index) assert.ok(item.left - active[index - 1].right >= 4)
+    }
+  }
+  await button('Clear formatting')
+  assert.equal(await body.locator('strong, em, u').count(), 0)
+  assert.equal(await body.innerText(), 'Keep this')
+  await button('Undo')
+  assert.equal(await body.locator('strong, em, u').count(), 3)
+})
+
+test('formatted paste and touch editing keep the caret below the sticky toolbar', async (t) => {
+  const { p, body, key } = await start(t, true)
+  await p.setViewportSize({ width: 320, height: 568 })
+  await p.locator('.create-note').tap()
+  await body.tap()
+  await body.evaluate((node) => {
+    const clipboardData = new globalThis.DataTransfer()
+    clipboardData.setData('text/html', '<h3>বাংলা</h3><h2>English</h2>')
+    node.dispatchEvent(
+      new globalThis.ClipboardEvent('paste', {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+  })
+  await body.locator('h2').waitFor()
+  const trigger = p.locator('.format .menu-trigger')
+  assert.equal(await trigger.innerText(), 'Heading 2')
+  await trigger.tap()
+  await p.locator('.format :popover-open button:focus').waitFor()
+  await p.touchscreen.tap(4, 4)
+  await p.locator('.format :popover-open').waitFor({ state: 'hidden' })
+  await body.locator('h2').tap()
+  await key('ArrowDown')
+  await p.setViewportSize({ width: 320, height: 340 })
+  await p.keyboard.insertText('লেখা English '.repeat(60))
+  await key('Enter')
+  await p.keyboard.insertText('End')
+  await p.waitForFunction(() => {
+    const doc = globalThis.document
+    const bar = doc.querySelector('.format-strip').getBoundingClientRect()
+    const caret = globalThis
+      .getSelection()
+      .getRangeAt(0)
+      .getBoundingClientRect()
+    return (
+      bar.top === 0 &&
+      caret.top > bar.bottom &&
+      caret.bottom <= globalThis.innerHeight
+    )
+  })
 })
