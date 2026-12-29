@@ -1,6 +1,7 @@
 import { useMemo, useState, useLayoutEffect } from 'react'
 import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { collectionScroller } from './useFloatingAction'
+import { captureExit, useCardFeedback } from './useCardFeedback'
 import TrashDialog from './TrashDialog'
 import Toolbar from './Toolbar'
 import Sections from './Sections'
@@ -25,15 +26,12 @@ export default function Library({ scope }) {
   useLayoutEffect(() => repository.watch(), [repository])
   const path = '/' + scope
   const [query, setQuery] = useState(() => collections.get(path)?.query ?? '')
-  useLayoutEffect(
-    () => {
-      const scroller = collectionScroller()
-      return () => {
-        collections.set(path, { query, scroll: scroller.scrollTop })
-      }
-    },
-    [collections, path, query],
-  )
+  useLayoutEffect(() => {
+    const scroller = collectionScroller()
+    return () => {
+      collections.set(path, { query, scroll: scroller.scrollTop })
+    }
+  }, [collections, path, query])
   const [params] = useSearchParams()
   const preview = import.meta.env.DEV && params.has('skeleton')
   const sortKey = 'monerkhata.sort.' + scope
@@ -60,10 +58,19 @@ export default function Library({ scope }) {
   const empty =
     query.trim() && notes.some((n) => inScope(n, scope)) ? 'search' : scope
   const [confirmation, confirm] = useState(null)
-  function act(note, action) {
+  useCardFeedback(notes, collections)
+  async function act(note, action) {
     if (action === 'delete') return confirm({ targets: [note] })
     if (action === 'duplicate') return duplicate(note)
-    change(note.id, action)
+    const leaving =
+      action === 'trash' ||
+      action === 'restore' ||
+      (action === 'favorite' && scope === 'favorites')
+    const exit =
+      leaving || (action === 'pin' && note.isPinned)
+        ? captureExit(note.id, !leaving)
+        : null
+    if (await change(note.id, action)) exit?.()
   }
   return (
     <div className={'fade library ' + scope}>

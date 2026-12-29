@@ -134,6 +134,7 @@ export default function NoteCard({ note, act }) {
   )
   return (
     <article
+      data-note={note.id}
       aria-label={title}
       aria-description={pinned ? 'Pinned' : undefined}
       className="note"
