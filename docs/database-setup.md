@@ -260,6 +260,18 @@ Profiles and notes have `created_at` and `updated_at`. Settings have only `updat
 
 All three table migrations enable RLS. Static review found no policies, broad grants or bypass functions. Runtime enforcement is unverified. Phase 8 will address ownership policies, API permissions and authorization tests. Verify that anonymous users and other accounts cannot read or change private rows.
 
+### Phase 3.7 execution checklist
+
+These steps are pending. Phase 3.6 used file-based checks only.
+
+- [ ] Confirm the Supabase organization, project name and project reference. Confirm the linked target is the intended remote before applying changes. Keep credentials private and out of logs and Git.
+- [ ] Check GitHub branch status and review the pending migration diff. Compare remote migration history and existing tables, indexes and constraints for conflicts. Confirm the order is profiles, notes, user settings, then optimization.
+- [ ] Apply the reviewed migrations in Phase 3.7. Check migration history and verify all three tables, column types, defaults, primary keys and cascading foreign keys.
+- [ ] Verify the four index definitions, partial predicates and all checks in PostgreSQL. With representative test data in a safe environment, test defaults, invalid documents, missing sort keys, JSON nulls and disallowed sort values.
+- [ ] Confirm RLS is enabled on all three tables and test default denial with ordinary API roles. Repeat user isolation tests with distinct accounts when Phase 8 policies are available.
+- [ ] Compare `EXPLAIN` estimates with `EXPLAIN ANALYZE` results for representative read queries. The latter runs the query. Measure actual latency, index size and autosave costs across different note counts and favorite ratios.
+- [ ] After successful verification, confirm the branch is synchronized with GitHub, merge into `main` and verify the remote commit.
+
 ## Local files
 
 Keep local values in ignored `.env.local` and commit only empty placeholders in `.env.example`. Vite exposes `VITE_` variables to browser code. Use only the project URL and publishable key there. Keep passwords, access tokens and privileged keys out of the frontend and Git. Keep private exports in the ignored `dumps/` directory.
