@@ -1,0 +1,5 @@
+-- MonerKhata
+-- Migration: Create user settings
+-- Purpose: Store user-specific application preferences.
+-- Relationship: One settings record per authenticated user.
+-- Implementation: Backend Phase 3.5
