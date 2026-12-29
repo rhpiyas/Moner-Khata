@@ -36,7 +36,11 @@ const types = new Set([
   'image',
 ])
 function valid(node, depth = 0) {
-  if (!types.has(node.type) || depth > 100) return false
+  if (!types.has(node?.type) || depth > 100) return false
+  if (node.content !== undefined && !Array.isArray(node.content)) return false
+  if (node.marks !== undefined && !Array.isArray(node.marks)) return false
+  if (node.attrs != null && (typeof node.attrs !== 'object' || Array.isArray(node.attrs)))
+    return false
   if (node.type === 'text' && (typeof node.text !== 'string' || !node.text))
     return false
   if (node.type !== 'text' && node.text !== undefined) return false
@@ -89,8 +93,8 @@ function load(samples, storage) {
       const key = db.key(i)
       if (!key?.startsWith(prefix) || removed.has(key.slice(prefix.length)))
         continue
+      const raw = db.getItem(key)
       try {
-        const raw = db.getItem(key)
         const n = JSON.parse(raw, (key, value) => {
           if (
             value?.type === 'image' &&
@@ -147,9 +151,12 @@ function load(samples, storage) {
       }
     }
   } catch {
-    records.clear()
-    warning =
-      'Device storage is unavailable. Keep this page open until you can save.'
+    return {
+      records: new Map(),
+      revisions: new Map(),
+      unavailable: true,
+      warning: 'Unable to read device storage. Keep this page open and retry.',
+    }
   }
   return { records, revisions, warning }
 }
@@ -162,8 +169,9 @@ export function createRepository(samples, storage = () => localStorage) {
   )
   const failed = new Map(),
     listeners = new Set()
-  const { records, revisions, warning: initialWarning } = load(samples, storage)
-  let warning = initialWarning
+  const initial = load(samples, storage)
+  const { records, revisions } = initial
+  let warning = initial.warning
   const actions = new Map()
   function invalidate(id, next) {
     const previous = records.get(id)
@@ -203,6 +211,11 @@ export function createRepository(samples, storage = () => localStorage) {
     const latest = load(samples, storage)
     let changed = warning !== latest.warning
     warning = latest.warning
+    // A failed read is not a deletion. Preserve the last good revisions.
+    if (latest.unavailable) {
+      if (changed) publish()
+      return
+    }
     for (const id of new Set([...records.keys(), ...latest.records.keys()])) {
       const raw = latest.revisions.get(id)
       if (

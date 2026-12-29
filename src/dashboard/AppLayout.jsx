@@ -151,7 +151,12 @@ function Workspace() {
           <Modal open title="Logging out…" onClose={() => {}} />
         )}
         <main ref={main} tabIndex={-1}>
-          {repository.warning && <p role="alert">{repository.warning}</p>}
+          {repository.warning && (
+            <p role="alert">
+              {repository.warning}{' '}
+              {!editing && <Button variant="outline" onClick={repository.refresh}>Retry</Button>}
+            </p>
+          )}
           <Outlet
             context={{
               notes,

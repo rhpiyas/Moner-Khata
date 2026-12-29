@@ -101,7 +101,9 @@ export default function Library({ scope }) {
       <span className="sr-only" role="status">
         {results.length} notes
       </span>
-      {preview || !results.length ? (
+      {repository.warning && !results.length ? (
+        <p>Some notes may be unavailable until storage can be read.</p>
+      ) : preview || !results.length ? (
         <CollectionState
           mode={mode}
           state={preview ? 'loading' : empty}

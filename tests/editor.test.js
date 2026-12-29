@@ -299,3 +299,40 @@ test('a stale autosave stays recoverable without reviving a deleted note or over
   assert.equal(stale.save(stale.failed.get(copy.id).note), false)
   assert.equal(open().read()[0].title, 'Newer')
 })
+
+test('a failed storage refresh preserves the last readable revision until retry', () => {
+  const db = database()
+  let blocked = false
+  const repo = createRepository([], () => {
+    if (blocked) throw Error('denied')
+    return db
+  })
+  const note = blankNote()
+  note.title = 'MK7QA — বাংলা পরীক্ষার নোট'
+  assert.ok(repo.save(note))
+  const [saved] = repo.read()
+  blocked = true
+  repo.refresh()
+  assert.ok(repo.warning)
+  assert.equal(repo.read()[0], saved)
+  blocked = false
+  repo.refresh()
+  assert.equal(repo.warning, '')
+  assert.equal(repo.read()[0], saved)
+})
+
+test('malformed descendants never replace a record with its sample', () => {
+  const db = database()
+  const sample = blankNote()
+  const key = 'monerkhata.note.v1.' + sample.id
+  for (const content of [false, 0, '', {}, [null]]) {
+    const raw = JSON.stringify({
+      ...sample, doc: { type: 'doc', content: [{ type: 'paragraph', content }] },
+    })
+    db.setItem(key, raw)
+    const repo = createRepository([sample], () => db)
+    assert.ok(repo.warning)
+    assert.deepEqual(repo.read(), [])
+    assert.equal(db.getItem(key), raw)
+  }
+})
