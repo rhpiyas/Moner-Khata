@@ -25,10 +25,11 @@
   outline-offset: 2px;
 }
 .picture-tools {
+  animation: rise var(--fast) var(--ease);
   display: flex;
   align-items: center;
   position: sticky;
-  top: 92px;
+  top: var(--editor-top, 92px);
   z-index: 1;
   width: fit-content;
   max-width: 100%;

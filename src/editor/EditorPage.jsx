@@ -101,6 +101,37 @@ function Writing({ initial, creating, repository }) {
   useLayoutEffect(() => {
     if (editor) draft.initializeBody(editor.state.doc)
   }, [draft, editor])
+  // Wrapped save errors and safe-area padding change the actual sticky edges.
+  useLayoutEffect(() => {
+    if (!editor) return
+    const page = title.current.closest('.manuscript')
+    const strip = page.querySelector('.format-strip')
+    const footer = page.querySelector('footer')
+    const root = document.documentElement.style
+    function measure() {
+      const top = strip.offsetHeight + 10
+      const bottom = getComputedStyle(footer).position === 'sticky'
+        ? footer.offsetHeight + 12
+        : 12
+      root.setProperty('--editor-top', top + 'px')
+      root.setProperty('--editor-bottom', bottom + 'px')
+      const edges = { top, bottom, left: 0, right: 0 }
+      if (editor.isDestroyed || !editor.isInitialized) return
+      editor.view.setProps({ scrollMargin: edges, scrollThreshold: edges })
+    }
+    const observer = new ResizeObserver(measure)
+    editor.on('create', measure)
+    observer.observe(strip)
+    observer.observe(footer)
+    window.addEventListener('resize', measure)
+    return () => {
+      editor.off('create', measure)
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+      root.removeProperty('--editor-top')
+      root.removeProperty('--editor-bottom')
+    }
+  }, [editor])
   const pictures = usePictures(editor, repository)
   useLayoutEffect(() => draft.bind(), [draft])
   const blocker = useBlocker(({ nextLocation }) => {

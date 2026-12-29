@@ -14,6 +14,7 @@
   background: none;
   border: none;
   padding: 4px 0;
+  min-height: 40px;
   cursor: pointer;
   font-size: 1.2rem;
 }
@@ -43,6 +44,7 @@
   background: none;
   resize: none;
   overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .byline em {
   grid-column: 2;
@@ -97,7 +99,7 @@
   padding-inline: 32px;
 }
 html:has(.manuscript) {
-  scroll-padding-block: 94px calc(88px + env(safe-area-inset-bottom));
+  scroll-padding-block: var(--editor-top, 94px) var(--editor-bottom, 88px);
 }
 .format-strip.paper {
   /* Keep ink and selected-node outlines below the textured paper edge. */
@@ -227,13 +229,21 @@ html:has(.manuscript) {
 .tiptap input:checked {
   background: var(--primary);
 }
-.tiptap input:checked::after {
+.tiptap input[type='checkbox']::after {
+  scale: 0;
+  transition: scale var(--fast) var(--ease);
   content: '';
   width: 0.3em;
   height: 0.58em;
   transform: translateY(-0.06em) rotate(45deg);
   border: solid var(--on-primary);
   border-width: 0 2px 2px 0;
+}
+.tiptap input[type='checkbox']:checked::after {
+  scale: 1;
+}
+.tiptap li[data-checked] > div > p {
+  transition: color var(--fast);
 }
 .tiptap li[data-checked='true'] > div > p {
   color: var(--muted);
@@ -366,15 +376,13 @@ html:has(.manuscript) {
     grid-column: 2 / -1;
     min-width: 0;
   }
-  .byline em {
-    font-size: 1rem;
-    align-self: center;
-  }
   .editor-actions {
     grid-row: 2;
     grid-column: 3;
   }
   .byline em {
+    font-size: 1rem;
+    align-self: center;
     grid-row: 2;
     grid-column: 2;
     overflow-wrap: anywhere;
@@ -438,4 +446,9 @@ html:has(.manuscript) {
     font-size: 0.9rem;
     line-height: 1.25;
   }
+}
+
+/* A light-dismiss tap near the screen edge must not also open the drawer. */
+.workspace:has(.manuscript :popover-open) .mobile-bar > button {
+  pointer-events: none;
 }
