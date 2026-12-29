@@ -161,8 +161,29 @@ html:has(.manuscript) {
 .format .menu-trigger .lucide {
   width: 16px;
 }
-.format [aria-pressed='true'] {
+.format button {
+  transition:
+    color var(--fast),
+    background-color var(--fast),
+    box-shadow var(--fast),
+    transform var(--fast);
+}
+.format button:focus-visible {
+  outline-width: 2px;
+  outline-offset: 1px;
+}
+.format [aria-pressed='true'],
+.format .menu-trigger[aria-expanded='true'] {
   background: var(--secondary);
+  color: var(--primary);
+}
+.format .menu-trigger:active,
+.format .action-menu button:active {
+  box-shadow: inset 0 0 0 40px var(--line);
+}
+.format .action-menu {
+  --fast: 160ms;
+  width: min(13rem, 100vw - 16px);
 }
 .format button:disabled {
   opacity: 0.5;
