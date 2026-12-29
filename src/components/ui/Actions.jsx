@@ -19,7 +19,7 @@ export function Button({
       {...props}
     >
       {loading && <LoadingSpinner />}
-      {children}
+      {loading ? <span className="busy-label">{children}</span> : children}
     </button>
   )
 }

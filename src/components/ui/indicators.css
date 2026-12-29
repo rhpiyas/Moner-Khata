@@ -1,4 +1,7 @@
 .avatar {
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  font-size: calc(var(--avatar-size) * 0.38);
   display: inline-grid;
   place-items: center;
   background: var(--primary);

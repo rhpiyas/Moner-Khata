@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import NoteStar from '../components/ui/NoteStar'
 import LocalImage from '../components/common/LocalImage'
 import { Link, useLocation } from 'react-router-dom'
@@ -103,6 +104,16 @@ function Actions({ note, act }) {
 
 export default function NoteCard({ note, act }) {
   const { pathname } = useLocation()
+  const [restoring, setRestoring] = useState(false)
+  async function restore() {
+    if (restoring) return
+    setRestoring(true)
+    try {
+      await act(note, 'restore')
+    } finally {
+      setRestoring(false)
+    }
+  }
   const date = note.deletedAt || note.updatedAt
   const title = note.title.trim() || 'Untitled note'
   const pinned = !note.deletedAt && note.isPinned
@@ -168,11 +179,11 @@ export default function NoteCard({ note, act }) {
         )}
         {note.deletedAt && (
           <div className="trash-actions">
-            <Button variant="ghost" onClick={() => act(note, 'restore')}>
+            <Button variant="ghost" loading={restoring} onClick={restore}>
               <RotateCcw />
               Restore
             </Button>
-            <Button variant="ghost" onClick={() => act(note, 'delete')}>
+            <Button variant="ghost" disabled={restoring} onClick={() => act(note, 'delete')}>
               Delete Forever
             </Button>
           </div>

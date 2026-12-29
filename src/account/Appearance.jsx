@@ -68,7 +68,7 @@ export default function Appearance() {
               {value !== 'dark' && <Miniature mode="paper" />}
               {value !== 'paper' && <Miniature mode="dark" />}
             </span>
-            {theme === value && <Check />}
+            <Check aria-hidden="true" />
             {label}
           </label>
         )

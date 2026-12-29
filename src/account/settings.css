@@ -17,6 +17,7 @@
   aspect-ratio: 1.47;
   border-radius: clamp(5px, 1vw, 12px);
   box-shadow: var(--shadow);
+  transition: outline-color var(--normal), outline-offset var(--fast);
   outline: 1px solid var(--border);
   margin-bottom: 8px;
 }
@@ -151,7 +152,7 @@
   border-radius: 6px;
 }
 .setting .segments label {
-  min-height: 36px;
+  min-height: 40px;
 }
 @media (max-width: 420px) {
   .setting {
@@ -165,6 +166,7 @@
   }
 }
 button.setting {
+  transition: background-color var(--fast);
   background: transparent;
   border: 0;
   text-align: left;
@@ -228,5 +230,17 @@ button.setting.destructive {
     min-width: 0;
     font-size: 0.96rem;
     padding-inline: 9px;
+  }
+}
+.appearance label > .lucide {
+  opacity: 0;
+  transition: opacity var(--fast), scale var(--normal) var(--ease);
+}
+.appearance :checked ~ .lucide {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .appearance input:not(:checked) ~ .lucide {
+    scale: 0.75;
   }
 }

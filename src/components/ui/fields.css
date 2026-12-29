@@ -66,6 +66,7 @@
   background: var(--outline);
   width: 44px;
   height: 24px;
+  transition: background-color var(--normal);
   padding: 3px;
 }
 .check [role='switch']::before {

@@ -57,3 +57,18 @@
   border-radius: 50%;
   animation: turn 0.85s linear infinite;
 }
+
+.button[aria-busy='true'] {
+  position: relative;
+}
+.button[aria-busy='true'] .spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+.busy-label {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+  opacity: 0;
+}

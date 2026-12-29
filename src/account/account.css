@@ -25,6 +25,10 @@
   padding: 6px 20% 32px 10px;
   border-bottom: 1px solid var(--border);
 }
+.profile header > .stack {
+  min-width: 0;
+  max-width: 100%;
+}
 .profile h2 {
   font-size: clamp(1.5rem, 3vw, 2.65rem);
   overflow-wrap: anywhere;
@@ -77,9 +81,9 @@
     justify-items: center;
   }
   .profile .avatar {
-    width: 98px !important;
-    height: 98px !important;
-    font-size: 36px !important;
+    width: 98px;
+    height: 98px;
+    font-size: 36px;
   }
   .profile .branch {
     width: 23%;
