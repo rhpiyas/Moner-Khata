@@ -1,6 +1,6 @@
 # MonerKhata database setup
 
-Phase 3.2 set up the local CLI and three migration files. Phases 3.3–3.5 added the profiles, notes and user settings SQL. Phase 3.6 added indexes and JSONB checks in a fourth file. Phase 3.7B deployed all four migrations to production and verified the database catalog. Runtime behavior tests remain pending.
+Phase 3.2 set up the local CLI and three migration files. Phases 3.3–3.5 added the profiles, notes and user settings SQL. Phase 3.6 added indexes and JSONB checks in a fourth file. Phase 3.7B deployed all four migrations to production. Phase 3.7C rechecked the production catalog and verified runtime behavior in disposable local PostgreSQL databases. See the [verification report](database-verification.md) for results, grants and limitations.
 
 ## Local tools
 
@@ -10,10 +10,11 @@ The [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/gettin
 
 - On a fresh checkout, run `npm ci` from the repository root and verify with `npx supabase --version`.
 - The initial installation used `npm install --save-dev supabase`. Running `npx supabase init` once generated `supabase/config.jsonc` and supporting files. This repository is already initialized.
+- Run `npm run test:db` for the isolated database suite or `npm test` to include the application unit tests. The [test fixture](database-verification.md#repeat-the-isolated-tests) runs in memory without a hosted project link.
 
 ## Migration workflow
 
-Work on `backend/database-schema`. Before generating a migration, check `supabase/migrations/` for an existing file covering the same change. For a new change, run `npx supabase migration new <short_snake_case_name>` with a descriptive name. The CLI produces `YYYYMMDDHHMMSS_name.sql`. Check that each timestamp is unique and later than the previous one. Review the staged diff, commit each change separately and push to the tracking branch. Keep changes on the backend branch until the Phase 3.7 verification and merge.
+The initial schema was developed on `backend/database-schema`. Before generating a migration, check `supabase/migrations/` for an existing file covering the same change. For a new change, run `npx supabase migration new <short_snake_case_name>` with a descriptive name. The CLI produces `YYYYMMDDHHMMSS_name.sql`. Check that each timestamp is unique and later than the previous one. Review the staged diff, commit each change separately and push to the tracking branch. Review and run the isolated tests before merging. Production deployment requires separate approval.
 
 ### Migration progress
 
@@ -269,13 +270,12 @@ The [ER diagram](#database-relationships) shows the three direct UUID references
 
 Profiles and notes have `created_at` and `updated_at`. Settings have only `updated_at`. These timestamps default to `NOW()` on insert. The nullable notes field `deleted_at` starts as NULL. Automatic edit timestamps, signup triggers for profile and settings creation, and scheduled cleanup remain future work.
 
-The catalog confirms RLS is enabled on all three tables. With no policies, ordinary roles subject to RLS are expected to have no row access. This behavior has not been tested.
+The catalog confirms RLS is enabled on all three tables. The [access review](database-verification.md#production-access) records the current table grants. Local tests confirmed default denial for both ordinary API roles even when given temporary CRUD privileges in the fixture.
 
 ### Remaining verification
 
-- [ ] **Phase 3.7C** — Verify runtime behavior in a safe test environment. Cover defaults, constraints, invalid documents, optional sort keys, JSON nulls, cascading deletes and default denial for ordinary API roles. No test users or records were created in Phase 3.7B.
+- [x] **Phase 3.7C** — Verified defaults, constraints, invalid documents, optional sort keys, JSON nulls, cascading deletes and default denial for ordinary API roles locally. No synthetic data was created in production.
 - [ ] Compare `EXPLAIN` estimates with `EXPLAIN ANALYZE` results for representative reads. The latter runs the query. Measure latency, index size and autosave costs across note counts and favorite ratios.
-- [ ] After successful verification and approval, confirm GitHub branch status before merging into `main`. No merge was performed in Phase 3.7B.
 - [ ] **Phase 8** — Review API permissions and implement ownership policies. Test anonymous access and cross-account isolation with distinct accounts.
 
 ## Local files
