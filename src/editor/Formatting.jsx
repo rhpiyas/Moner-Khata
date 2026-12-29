@@ -1,4 +1,5 @@
-import { useRef, useSyncExternalStore } from 'react'
+import { useRef } from 'react'
+import { closeHistory } from '@tiptap/pm/history'
 import LinkDialog from './LinkDialog'
 import { useEditorState } from '@tiptap/react'
 import {
@@ -29,59 +30,90 @@ const tools = [
   ['Bullet list', List, 'bulletList', 'toggleBulletList'],
   ['Numbered list', ListOrdered, 'orderedList', 'toggleOrderedList'],
 ]
-const wide = matchMedia('(min-width: 460px)')
-function subscribe(listener) {
-  wide.addEventListener('change', listener)
-  return () => wide.removeEventListener('change', listener)
-}
 const historyTools = [
   ['Undo', Undo2, 'undo', 'Z'],
   ['Redo', Redo2, 'redo', 'Shift+Z'],
 ]
-const more = [
-  ['Heading 2', Heading2, 'heading', 'toggleHeading', { level: 2 }],
-  ['Heading 3', Heading3, 'heading', 'toggleHeading', { level: 3 }],
-  ['Normal paragraph', Pilcrow, 'paragraph', 'setParagraph'],
+const styles = [
+  ['Normal paragraph', Pilcrow, 0],
+  ['Heading 2', Heading2, 2],
+  ['Heading 3', Heading3, 3],
 ]
+
+function ParagraphStyle({ level, editor }) {
+  const [label] = styles.find(([, , value]) => value === level)
+  function select(value) {
+    const chain = editor.chain().focus()
+    if (value) chain.setHeading({ level: value })
+    else chain.setParagraph()
+    chain.run()
+  }
+  return (
+    <ActionMenu
+      label={`Paragraph style: ${label}`}
+      icon={
+        <>
+          <span>{label}</span>
+          <ChevronDown />
+        </>
+      }
+    >
+      {styles.map(([name, Icon, value]) => (
+        <button
+          type="button"
+          key={name}
+          aria-pressed={level === value}
+          onClick={() => select(value)}
+        >
+          <Icon />
+          {name}
+        </button>
+      ))}
+    </ActionMenu>
+  )
+}
 
 export default function Formatting({ editor, pictures, link, setLink }) {
   const picker = useRef(null)
-  const direct = useSyncExternalStore(subscribe, () => wide.matches)
   const current = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
       active: tools.map(([, , name]) => e.isActive(name)),
-      extra: more.map(([, , name, , attrs]) =>
-        name ? e.isActive(name, attrs) : undefined,
-      ),
+      level: [2, 3].find((level) => e.isActive('heading', { level })) ?? 0,
       link: e.isActive('link'),
       undo: e.can().undo(),
       redo: e.can().redo(),
     }),
   })
-  function run(command, attrs) {
+  function run(command) {
     const chain = editor.chain().focus()
-    if (command === 'clearNodes') chain.unsetAllMarks()
-    chain[command](attrs).run()
+    if (command === 'clearNodes') {
+      // Undo should restore formatting even immediately after applying it.
+      chain
+        .command(({ tr }) => {
+          closeHistory(tr)
+          return true
+        })
+        .unsetAllMarks()
+    }
+    chain[command]().run()
   }
   const historyButtons = historyTools.map(([label, Icon, command, key]) => (
-    <button
-      type="button"
+    <IconButton
       key={command}
-      className={direct ? 'button ghost history-tool' : undefined}
+      label={label}
       title={label + ' (Ctrl/⌘+' + key + ')'}
-      aria-label={label}
       disabled={!current[command]}
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => run(command)}
     >
       <Icon />
-      {!direct && label}
-    </button>
+    </IconButton>
   ))
   return (
     <div className="format-strip paper">
       <div className="format" role="group" aria-label="Text formatting">
+        <ParagraphStyle editor={editor} level={current.level} />
         {tools.map(([label, Icon, name, command, key], i) => (
           <IconButton
             key={name}
@@ -122,21 +154,7 @@ export default function Formatting({ editor, pictures, link, setLink }) {
             e.target.value = ''
           }}
         />
-        {direct && historyButtons}
-        <ActionMenu label="More formatting" icon={<ChevronDown />}>
-          {more.map(([label, Icon, , command, attrs], i) => (
-            <button
-              key={label}
-              disabled={current[command] === false}
-              aria-pressed={current.extra[i]}
-              onClick={() => run(command, attrs)}
-            >
-              <Icon />
-              {label}
-            </button>
-          ))}
-          {!direct && historyButtons}
-        </ActionMenu>
+        {historyButtons}
         <IconButton
           label="Clear formatting"
           onMouseDown={(e) => e.preventDefault()}
