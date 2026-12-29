@@ -1,0 +1,5 @@
+-- MonerKhata
+-- Migration: Create notes
+-- Purpose: Store personal notes and Tiptap JSON documents.
+-- Relationship: One authenticated user can own many notes.
+-- Implementation: Backend Phase 3.4
