@@ -1,6 +1,35 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { laptop, openDemo } from './demo.mjs'
+
+async function emptyFields(page, autocomplete) {
+  const inputs = page.locator('form input:not([type=checkbox])')
+  await inputs.first().waitFor()
+  assert.deepEqual(
+    await inputs.evaluateAll((fields) =>
+      fields.map((field) => [
+        field.value,
+        field.hasAttribute('placeholder'),
+        field.autocomplete,
+        !!(field.labels.length || field.getAttribute('aria-label')),
+      ]),
+    ),
+    autocomplete.map((token) => ['', false, token, true]),
+  )
+}
+
+test('login starts empty and visibility preserves the password', async (t) => {
+  const page = await openDemo(t, '/login')
+  await emptyFields(page, ['email', 'current-password'])
+  const password = page.getByLabel('Password', { exact: true })
+  await password.fill('example')
+  await page.getByRole('button', { name: 'Show password' }).click()
+  assert.equal(await password.getAttribute('type'), 'text')
+  await page.getByRole('button', { name: 'Hide password' }).click()
+  assert.equal(await password.getAttribute('type'), 'password')
+  assert.equal(await password.inputValue(), 'example')
+})
+
 async function positions(page) {
   return page.evaluate(() => {
     const rect = (selector) =>
@@ -16,6 +45,7 @@ async function positions(page) {
 
 test('short laptop keeps signup visible and stationary as errors change', async (t) => {
   const page = await openDemo(t, '/signup')
+  await emptyFields(page, ['name', 'email', 'new-password', 'new-password'])
   const start = await positions(page)
   const invalid = page.locator('input[aria-invalid=true]')
   const email = page.getByLabel('Email address')
@@ -46,8 +76,8 @@ test('short laptop keeps signup visible and stationary as errors change', async 
   await name.fill('রাকিব হাসান')
   assert.equal(await invalid.count(), 3)
   await email.fill('reader@example.test')
-  await page.getByPlaceholder('Create a password').fill('abcdefgh')
-  await page.getByPlaceholder('Confirm your password').fill('abcdefgh')
+  await page.getByLabel('Password', { exact: true }).fill('abcdefgh')
+  await page.getByLabel('Confirm password', { exact: true }).fill('abcdefgh')
   assert.equal(await invalid.count(), 0)
   assert.deepEqual(await positions(page), start)
   await page.getByText('Login', { exact: true }).click()
@@ -60,7 +90,7 @@ test('short laptop keeps signup visible and stationary as errors change', async 
   assert.deepEqual(await positions(page), start)
   assert.equal(await name.inputValue(), 'রাকিব হাসান')
   assert.equal(await email.inputValue(), 'reader@example.test')
-  assert.equal(await page.getByPlaceholder('Create a password').inputValue(), '')
+  assert.equal(await page.getByLabel('Password', { exact: true }).inputValue(), '')
 })
 
 test('mobile verification keeps all digits on one row and consumes recovery once', async (t) => {
@@ -68,6 +98,7 @@ test('mobile verification keeps all digits on one row and consumes recovery once
     width: 320,
     height: 568,
   })
+  await emptyFields(page, ['email'])
   await page.getByLabel('Email address').fill('reader@example.test')
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.locator('summary').click()
@@ -75,6 +106,7 @@ test('mobile verification keeps all digits on one row and consumes recovery once
   const digits = page
     .getByRole('group', { name: 'Verification code' })
     .locator('input')
+  await emptyFields(page, ['one-time-code', ...Array(5).fill('off')])
   const tops = await digits.evaluateAll((inputs) =>
     inputs.map((input) => input.offsetTop),
   )
@@ -89,8 +121,10 @@ test('mobile verification keeps all digits on one row and consumes recovery once
   )
   await digits.first().pressSequentially(code)
   await digits.last().press('Enter')
-  await page.getByPlaceholder('Enter a new password').fill('abcdefgh')
-  await page.getByPlaceholder('Confirm your new password').fill('abcdefgh')
+  await page.getByLabel('New password', { exact: true }).waitFor()
+  await emptyFields(page, ['new-password', 'new-password'])
+  await page.getByLabel('New password', { exact: true }).fill('abcdefgh')
+  await page.getByLabel('Confirm new password', { exact: true }).fill('abcdefgh')
   await page.getByRole('button', { name: 'Reset password' }).click()
   await page.getByText('Demo reset successful.', { exact: false }).waitFor()
   await page.reload()
