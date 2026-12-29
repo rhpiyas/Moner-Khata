@@ -23,6 +23,8 @@ export default function ActionMenu({ label, children, icon = <Ellipsis /> }) {
     if (!menu.matches(':popover-open')) return setActive(null)
     setActive(menu)
     const box = trigger.current.getBoundingClientRect()
+    const below = box.bottom + menu.offsetHeight + 12 < innerHeight
+    menu.style.transformOrigin = below ? 'top right' : 'bottom right'
     menu.style.left =
       Math.max(
         8,
@@ -36,18 +38,19 @@ export default function ActionMenu({ label, children, icon = <Ellipsis /> }) {
         8,
         Math.min(
           innerHeight - menu.offsetHeight - 8,
-          box.bottom + menu.offsetHeight + 12 < innerHeight
+          below
             ? box.bottom + 4
             : box.top - menu.offsetHeight - 4,
         ),
       ) + 'px'
-    ;(
-      menu.querySelector('[aria-pressed="true"]') ?? menu.firstElementChild
-    ).focus({ preventScroll: true })
+    const selected = menu.querySelector('[aria-pressed="true"]:enabled')
+    const first = menu.querySelector('a, button:enabled')
+    ;(selected ?? first)?.focus({ preventScroll: true })
   }
   function keys(e) {
     const menu = e.currentTarget
     const items = Array.from(menu.children).filter((item) => !item.disabled)
+    if (!items.length) return
     const index = items.indexOf(document.activeElement)
     const moves = {
       ArrowDown: index + 1,

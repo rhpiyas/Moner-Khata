@@ -3,13 +3,17 @@ html:has(dialog[open]) {
 }
 dialog.panel {
   position: fixed;
-  padding: var(--s6);
+  padding: clamp(16px, 4vw, 24px);
+  max-height: calc(100dvh - 24px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
   width: min(92%, 28rem);
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(6px) scale(0.99);
   transition:
     opacity var(--normal),
-    transform var(--normal),
+    transform var(--normal) var(--ease),
     display var(--normal) allow-discrete,
     overlay var(--normal) allow-discrete;
 }
@@ -20,7 +24,7 @@ dialog.panel[open] {
 @starting-style {
   dialog.panel[open] {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px) scale(0.99);
   }
 }
 dialog::backdrop {
@@ -34,8 +38,17 @@ dialog.panel:has(.confirmation-actions) {
   padding: clamp(16px, 4vw, 26px);
   overflow-wrap: anywhere;
 }
-dialog.panel:has(.confirmation-actions)::backdrop {
-  animation: fade 180ms var(--ease);
+dialog.panel[open]::backdrop {
+  animation: fade var(--normal) var(--ease);
+}
+dialog.panel[data-closing]::backdrop {
+  animation: veil-out var(--fast) both;
+}
+dialog.panel[data-closing] {
+  pointer-events: none;
+}
+@keyframes veil-out {
+  to { opacity: 0; }
 }
 .confirmation-actions {
   display: flex;

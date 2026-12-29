@@ -13,6 +13,24 @@ export default function Modal({ open, onClose, title, description, children }) {
     } else dialog.close()
     return () => dialog.close()
   }, [open])
+  function dismiss() {
+    const dialog = ref.current
+    if (dialog.hasAttribute('data-closing')) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return onClose()
+    dialog.setAttribute('data-closing', '')
+    // Only wait for the panel itself. Busy operations may veto dismissal.
+    const finish = () => {
+      if (!dialog.open) return
+      dialog.removeAttribute('data-closing')
+      onClose()
+    }
+    const exit = dialog.animate(
+      [{ opacity: 1 }, { opacity: 0, transform: 'translateY(5px)' }],
+      { duration: 130, easing: 'ease-out' },
+    )
+    exit.onfinish = exit.oncancel = finish
+  }
   return (
     <dialog
       className="paper card panel"
@@ -39,13 +57,13 @@ export default function Modal({ open, onClose, title, description, children }) {
       aria-describedby={description ? id + '-info' : undefined}
       onCancel={(e) => {
         e.preventDefault()
-        onClose()
+        dismiss()
       }}
     >
       <div className="stack">
         <div className="row">
           <h2 id={id}>{title}</h2>
-          <IconButton label="Close dialog" onClick={onClose}>
+          <IconButton label="Close dialog" onClick={dismiss}>
             <X />
           </IconButton>
         </div>
