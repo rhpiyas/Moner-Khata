@@ -1,0 +1,17 @@
+# Supabase
+.branches
+.temp
+
+# dotenvx
+.env.keys
+.env.local
+.env.*.local
+
+# Local runtime data and credentials
+/.cache/
+/.data/
+/.secrets/
+/secrets/
+/access-token
+/.pgpass
+/credentials.json
