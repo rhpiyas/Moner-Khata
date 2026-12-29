@@ -25,6 +25,29 @@ Work on `backend/database-schema`. Before generating a migration, check `supabas
 
 Keep the existing filenames and timestamps when completing these unapplied migrations. Check the SQL and review the Git diff without applying the files or recording the scaffolds as executed.
 
+## Profiles schema
+
+The unapplied migration `20261229175101_create_profiles.sql` defines `public.profiles` for display names and optional avatars. Supabase Auth manages identity and email.
+
+| Column | PostgreSQL type | Nullable | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | No | None | Primary key and foreign key to `auth.users(id)` |
+| `full_name` | `TEXT` | No | None | Bengali or English name. Different users may share a name. |
+| `avatar_path` | `TEXT` | Yes | `NULL` | Future Storage object path. Leave empty as `NULL` for the initials fallback. |
+| `created_at` | `TIMESTAMPTZ` | No | `NOW()` | Creation time |
+| `updated_at` | `TIMESTAMPTZ` | No | `NOW()` | Initial modification time |
+
+```mermaid
+erDiagram
+    "auth.users" ||--o| "public.profiles" : has
+```
+
+Every profile must use the UUID of exactly one existing Auth user. The shared primary key allows zero or one profile per user. Deleting the Auth user removes the associated profile via `ON DELETE CASCADE`. Automatic profile creation at signup is planned for a later phase.
+
+Both timestamp defaults apply on insert when the value is omitted. A future trigger will refresh `updated_at` on edits.
+
+The migration enables row level security (RLS) without policies. Once applied, ordinary API users will have no row access until applicable policies are added. Policies and API permissions are planned for Phase 8.
+
 ## Local files
 
 Keep local values in ignored `.env.local` and commit only empty placeholders in `.env.example`. Vite exposes `VITE_` variables to browser code. Use only the project URL and publishable key there. Keep passwords, access tokens and privileged keys out of the frontend and Git. Keep private exports in the ignored `dumps/` directory.
