@@ -1,6 +1,6 @@
 # MonerKhata database setup
 
-Phase 3.2 set up the local CLI and three migration files. Phase 3.3 implements the profiles SQL. All migrations remain unapplied. The hosted database is unchanged. Review and execution of the complete schema are planned together for Phase 3.7.
+Phase 3.2 set up the local CLI and three migration files. Phases 3.3 and 3.4 implement the profiles and notes SQL respectively. All migrations remain unapplied. The hosted database is unchanged. Review and execution of the complete schema are planned together for Phase 3.7.
 
 ## Local tools
 
@@ -17,13 +17,47 @@ Work on `backend/database-schema`. Before generating a migration, check `supabas
 
 ### Migration progress
 
-| File in `supabase/migrations/` | Purpose | Status |
-| --- | --- | --- |
-| `20261229175101_create_profiles.sql` | User profiles | SQL implemented in Phase 3.3, execution pending |
-| `20261229175110_create_notes.sql` | Notes and Tiptap JSON | Comments only, implementation pending in Phase 3.4 |
-| `20261229175116_create_user_settings.sql` | User preferences | Comments only, implementation pending in Phase 3.5 |
+All three files exist in `supabase/migrations/`. Static review checks the files without running SQL. Database verification is a separate step after execution.
+
+| Migration file | SQL implementation | Static SQL review | Executed | Database verified |
+| --- | --- | --- | --- | --- |
+| `20261229175101_create_profiles.sql` | Complete (3.3) | Passed | No | No |
+| `20261229175110_create_notes.sql` | Complete (3.4) | Passed | No | No |
+| `20261229175116_create_user_settings.sql` | Comments only (3.5 pending) | Pending | No | No |
 
 Keep the existing filenames and timestamps when completing these unapplied migrations. Check the SQL and review the Git diff without applying the files or recording the scaffolds as executed.
+
+## Planned database relationships
+
+Both tables reference Supabase Auth directly. A user can own notes before a profile exists.
+
+```mermaid
+erDiagram
+    "auth.users" ||--o| "public.profiles" : has
+    "auth.users" ||--o{ "public.notes" : owns
+
+    "auth.users" {
+        UUID id PK
+    }
+    "public.profiles" {
+        UUID id PK, FK
+        TEXT full_name
+        TEXT avatar_path
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }
+    "public.notes" {
+        UUID id PK
+        UUID user_id FK
+        TEXT title
+        JSONB doc
+        BOOLEAN is_pinned
+        BOOLEAN is_favorite
+        TIMESTAMPTZ deleted_at
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }
+```
 
 ## Profiles schema
 
@@ -36,11 +70,6 @@ The unapplied migration `20261229175101_create_profiles.sql` defines `public.pro
 | `avatar_path` | `TEXT` | Yes | `NULL` | Future Storage object path. Leave empty as `NULL` for the initials fallback. |
 | `created_at` | `TIMESTAMPTZ` | No | `NOW()` | Creation time |
 | `updated_at` | `TIMESTAMPTZ` | No | `NOW()` | Initial modification time |
-
-```mermaid
-erDiagram
-    "auth.users" ||--o| "public.profiles" : has
-```
 
 Every profile must use the UUID of exactly one existing Auth user. The shared primary key allows zero or one profile per user. Deleting the Auth user removes the associated profile via `ON DELETE CASCADE`. Automatic profile creation at signup is planned for a later phase.
 
