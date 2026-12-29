@@ -101,8 +101,13 @@ export async function storeImage(file) {
   }
 }
 
+// Concurrent previews may share a read, but each owns its own revocable URL.
+const reads = new Map()
 export async function loadImage(id) {
-  const file = await transact('readonly', (store) => store.get(id))
+  if (!reads.has(id))
+    reads.set(id, transact('readonly', (store) => store.get(id))
+      .finally(() => reads.delete(id)))
+  const file = await reads.get(id)
   if (!file || !formats.includes(file.type)) throw Error('Missing image')
   return URL.createObjectURL(file)
 }

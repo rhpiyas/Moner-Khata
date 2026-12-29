@@ -20,3 +20,27 @@
 .art {
   mix-blend-mode: var(--blend);
 }
+
+.image-placeholder {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 48px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--border) 32%, transparent);
+  font-size: var(--small);
+  white-space: normal;
+}
+.image-placeholder[role='status'] {
+  animation: breathe 1.6s ease-in-out infinite alternate;
+}
+[data-local-image] {
+  animation: fade var(--normal) var(--ease);
+}
+.picture-frame .retry-picture {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding-inline: 6px;
+}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ImageOff } from 'lucide-react'
 import { loadImage } from '../../services/imageStorage'
 
 export default function LocalImage(props) {
@@ -14,10 +15,13 @@ function ImageAttempt({ id, alt = '', retry, reportMissing, ...props }) {
     let active = true,
       url
     loadImage(id)
-      .then((value) => {
+      .then(async (value) => {
         if (!active) return URL.revokeObjectURL(value)
         url = value
-        setSrc(value)
+        const preview = new Image()
+        preview.src = value
+        await preview.decode()
+        if (active) setSrc(value)
       })
       .catch(() => {
         if (active) setSrc(null)
@@ -32,17 +36,28 @@ function ImageAttempt({ id, alt = '', retry, reportMissing, ...props }) {
     reportMissing((count) => count + 1)
     return () => reportMissing((count) => count - 1)
   }, [src, reportMissing])
+  if (src === undefined)
+    return (
+      <span
+        role="status"
+        aria-label="Loading image"
+        className={'image-placeholder ' + (props.className ?? '')}
+        style={props.width && props.height ? {
+          width: props.width, aspectRatio: props.width + ' / ' + props.height,
+        } : undefined}
+      />
+    )
   if (src === null)
     return !reportMissing ? (
-      <span className="muted art">Image unavailable</span>
+      <span className="muted art photo image-placeholder"><ImageOff />Image unavailable</span>
     ) : (
       <button
         type="button"
         className="button outline retry-picture"
         onClick={retry}
       >
-        Image unavailable · Retry
+        <ImageOff />Image unavailable · Retry
       </button>
     )
-  return <img {...props} src={src} alt={alt} onError={() => setSrc(null)} />
+  return <img data-local-image="" {...props} src={src} alt={alt} onError={() => setSrc(null)} />
 }
