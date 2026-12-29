@@ -16,3 +16,11 @@ playwright-report/
 test-results/
 tmp/
 references/
+
+# Local database exports
+/dumps/
+/supabase/dumps/
+*.dump
+dump.sql
+*.dump.sql
+*.dump.sql.gz
