@@ -70,6 +70,14 @@ export default function ActionMenu({ label, children, icon = <Ellipsis /> }) {
         type="button"
         className="menu-trigger"
         popoverTarget={id}
+        aria-expanded={!!active}
+        aria-controls={id}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault()
+            document.getElementById(id).showPopover()
+          }
+        }}
         title={label}
         ref={trigger}
         aria-label={label}
