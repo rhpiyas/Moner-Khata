@@ -1,3 +1,4 @@
+import NoteStar from '../components/ui/NoteStar'
 import LocalImage from '../components/common/LocalImage'
 import { Link, useLocation } from 'react-router-dom'
 import { checklistText } from './notes'
@@ -63,7 +64,7 @@ function Actions({ note, act }) {
         aria-pressed={note.isFavorite}
         onClick={() => act(note, 'favorite')}
       >
-        <Star fill={note.isFavorite ? 'var(--star)' : 'none'} />
+        <NoteStar selected={note.isFavorite} />
       </IconButton>
       <ActionMenu label="Open note actions">
         <Link state={{ from: pathname }} to={'/notes/' + note.id}>

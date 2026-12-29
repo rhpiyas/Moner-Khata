@@ -1,6 +1,7 @@
 import { useOutletContext } from 'react-router-dom'
-import { Copy, CopyPlus, Pin, Star, Trash2 } from 'lucide-react'
+import { Copy, CopyPlus, Pin, Trash2 } from 'lucide-react'
 import { IconButton } from '../components/ui/Actions'
+import NoteStar from '../components/ui/NoteStar'
 import ActionMenu from '../dashboard/ActionMenu'
 import { describe } from './document'
 
@@ -71,7 +72,7 @@ export default function NoteActions({ draft, note, leave, pending }) {
         aria-pressed={note.isFavorite}
         onClick={() => toggle('isFavorite')}
       >
-        <Star fill={note.isFavorite ? 'var(--star)' : 'none'} />
+        <NoteStar selected={note.isFavorite} />
       </IconButton>
       <ActionMenu label="Note options">
         <button onClick={() => act('duplicate')} disabled={pending}>

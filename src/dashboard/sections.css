@@ -190,9 +190,8 @@
     margin: -6px -8px -6px 2px;
   }
   .grid .note-actions > button {
-    width: 34px;
-    height: 36px;
-    min-height: 36px;
+    width: 40px;
+    min-height: 40px;
   }
   .grid .note-actions .lucide {
     width: 17px;
@@ -224,12 +223,6 @@
   }
   .grid .note-open time {
     grid-row: 5;
-  }
-}
-@container card (max-width:280px) {
-  .favorites .grid .note-actions > button {
-    width: 40px;
-    min-height: 40px;
   }
 }
 @media (min-width: 1280px) {
