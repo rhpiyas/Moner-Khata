@@ -50,7 +50,7 @@ function MobileHeader() {
         ref={drawer}
         aria-label="Navigation"
         onClick={(e) => {
-          if (e.target === drawer.current || e.target.closest('a'))
+          if (e.target === drawer.current || e.target.closest('a, [data-logout]'))
             drawer.current.close()
         }}
       >
@@ -96,6 +96,10 @@ function Workspace() {
   const previous = useRef(null)
   const [collections] = useState(() => new Map())
   useLayoutEffect(() => {
+    main.current.toggleAttribute(
+      'data-return',
+      previous.current?.startsWith('/notes/') && !pathname.startsWith('/notes/'),
+    )
     const promoted =
       previous.current === '/notes/new' && pathname.startsWith('/notes/')
     previous.current = pathname

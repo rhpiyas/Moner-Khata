@@ -161,7 +161,7 @@ function Writing({ initial, creating, repository }) {
         : null
   return (
     <section
-      className="manuscript fade"
+      className="manuscript page-entry"
       onPasteCapture={pictures.paste}
       onKeyDown={(e) => {
         if (

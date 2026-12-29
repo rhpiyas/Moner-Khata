@@ -31,7 +31,7 @@ export function ProfileMenu({ compact }) {
           <Settings />
           Settings
         </Link>
-        <button onClick={requestLogout}>
+        <button data-logout onClick={requestLogout}>
           <LogOut />
           Log out
         </button>

@@ -28,7 +28,7 @@ function Section({ notes, heading, act, pinned = false }) {
 export default function Sections({ scope, notes, act, mode }) {
   const { pinned, others } = groupNotes(scope, notes)
   return (
-    <div className={'collections fade ' + mode}>
+    <div className={'collections ' + mode}>
       <Section pinned notes={pinned} heading="Pinned" act={act} />
       <Section
         notes={others}

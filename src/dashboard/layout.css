@@ -75,3 +75,44 @@
     display: none;
   }
 }
+
+/* Keep the fixed New Note action outside transformed layers. */
+.page-entry,
+.library > .collections {
+  animation: page-entry var(--normal) var(--ease);
+}
+.manuscript.page-entry {
+  --entry-distance: 10px;
+  animation-duration: var(--slow);
+}
+main[data-return] .collections {
+  --entry-distance: -8px;
+}
+@keyframes page-entry {
+  from {
+    opacity: 0.45;
+    transform: translateY(var(--entry-distance, 7px));
+  }
+}
+.drawer,
+.drawer .journal-nav {
+  overscroll-behavior: contain;
+}
+.drawer:not([open]) {
+  pointer-events: none;
+}
+.drawer::backdrop {
+  opacity: 0;
+  transition:
+    opacity var(--normal) var(--ease),
+    display var(--normal) allow-discrete,
+    overlay var(--normal) allow-discrete;
+}
+.drawer[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
