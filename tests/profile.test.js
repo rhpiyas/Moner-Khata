@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { initials, validateProfile } from '../src/services/profile.js'
+import {
+  initials,
+  validateProfile,
+  createProfile,
+} from '../src/services/profile.js'
 test('initials preserve graphemes and use first and last words', () => {
   assert.equal(initials(' Rakib Hasan Piyas '), 'RP')
   assert.equal(initials('রাকিব হাসান'), 'রাহা')
@@ -15,4 +19,24 @@ test('profile accepts single names and limits the bio', () => {
     validateProfile({ name: 'নাম', bio: 'a'.repeat(250) }),
     undefined,
   )
+})
+
+test('unreadable profiles cannot be overwritten with fallback identity fields', async () => {
+  const identity = { id: 'qa', name: 'Reader' }
+  for (const raw of [
+    '{',
+    'null',
+    '{"name":"Reader","bio":"","avatar":"bad"}',
+  ]) {
+    const profile = createProfile(identity, () => ({
+      getItem: () => raw,
+      setItem: () => assert.fail('unexpected overwrite'),
+    }))
+    const previous = profile.read()
+    assert.equal(previous.unreadable, true)
+    await assert.rejects(
+      profile.save({ ...previous, name: 'New' }, previous),
+      /unavailable/,
+    )
+  }
 })

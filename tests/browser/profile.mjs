@@ -183,3 +183,13 @@ test('discarding a manual image removal and emptying Trash preserve independentl
   await p.goto('/profile')
   await p.locator('.profile .avatar img').waitFor()
 })
+
+test('Save and leave persists the profile before navigating', async (t) => {
+  const p = await start(t)
+  await p.getByLabel('Bio').fill('MK7QA — বাংলায় লেখা')
+  await p.locator('aside nav>a[href="/settings"]').click()
+  await click(p, 'Save and leave')
+  await p.waitForURL('**/settings')
+  await p.goto('/profile')
+  assert.equal(await p.getByLabel('Bio').inputValue(), 'MK7QA — বাংলায় লেখা')
+})

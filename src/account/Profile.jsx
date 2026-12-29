@@ -30,13 +30,14 @@ export default function Profile() {
     report('')
   }
   async function submit(event) {
-    event.preventDefault()
+    event?.preventDefault()
     if (!dirty || invalid || pending) return
     busy(true)
     try {
       set(await save(draft))
       report('')
       notify({ message: 'Profile updated' })
+      return true
     } catch (error) {
       report(
         error?.message?.startsWith('Profile changed')
@@ -49,7 +50,18 @@ export default function Profile() {
   }
   return (
     <AccountPage title="My Profile">
-      <LeaveGuard dirty={dirty} pending={pending} />
+      <LeaveGuard
+        dirty={dirty}
+        pending={pending}
+        save={invalid ? null : submit}
+        error={error}
+      />
+      {profile.unreadable && (
+        <p role="alert">
+          Your saved profile could not be read. We’ve kept the original data.
+          Check storage before retrying.
+        </p>
+      )}
       <form className="paper card panel stack profile" onSubmit={submit}>
         <header>
           <Avatar src={photo} name={profile.name} size={132} />

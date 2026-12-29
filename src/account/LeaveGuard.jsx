@@ -3,7 +3,7 @@ import { useBlocker } from 'react-router-dom'
 import Modal from '../components/ui/Modal'
 import { Button } from '../components/ui/Actions'
 
-export default function LeaveGuard({ dirty, pending }) {
+export default function LeaveGuard({ dirty, pending, save, error }) {
   const blocker = useBlocker(
     ({ nextLocation }) => dirty && nextLocation.pathname !== '/profile',
   )
@@ -22,9 +22,9 @@ export default function LeaveGuard({ dirty, pending }) {
       <Modal
         open
         title={pending ? 'Saving profile…' : 'Profile saved'}
-        onClose={blocker.reset}
+        onClose={pending ? () => {} : blocker.reset}
       >
-        <Button onClick={blocker.reset}>Stay here</Button>
+        {!pending && <Button onClick={blocker.reset}>Stay here</Button>}
         {!pending && <Button onClick={blocker.proceed}>Continue</Button>}
       </Modal>
     )
@@ -32,15 +32,24 @@ export default function LeaveGuard({ dirty, pending }) {
     <Modal
       open
       onClose={blocker.reset}
-      title="Discard unsaved changes?"
+      title="Save your changes?"
       description="Your profile changes have not been saved."
     >
+      {error && <p role="alert">{error}</p>}
       <div className="row account-buttons">
         <Button data-initial-focus variant="outline" onClick={blocker.reset}>
           Keep editing
         </Button>
         <Button variant="danger" onClick={blocker.proceed}>
           Discard changes
+        </Button>
+        <Button
+          disabled={!save}
+          onClick={async () => {
+            if (await save()) blocker.proceed()
+          }}
+        >
+          Save and leave
         </Button>
       </div>
     </Modal>
