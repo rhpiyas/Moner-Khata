@@ -115,6 +115,29 @@ An active note has `deleted_at IS NULL`. Moving it to Trash sets the time. Resto
 
 Both time defaults apply only when omitted on insert. The local draft currently supplies edit times on save. A later trigger will refresh `updated_at` on edits, including autosaves. Flag and Trash changes should preserve the current last-edited sorting behavior.
 
+### Frontend mapping for future CRUD
+
+A future adapter will translate JavaScript camelCase fields to PostgreSQL snake_case and back. No adapter or local data import has been implemented.
+
+| JavaScript or session source | Database column |
+| --- | --- |
+| `id` | `id` |
+| Auth user UUID | `user_id` |
+| `title` | `title` |
+| `doc` | `doc` |
+| `isPinned` | `is_pinned` |
+| `isFavorite` | `is_favorite` |
+| `deletedAt` | `deleted_at` |
+| `createdAt` | `created_at` |
+| `updatedAt` | `updated_at` |
+
+Before importing local notes, account for these differences in `src/services/noteRepository.js` and `src/editor/document.js`.
+
+- **Identity.** Local notes share browser storage across mock accounts. Confirm the intended owner before importing. Map demo IDs such as `diu360` to UUIDs. Duplicates need their own note IDs.
+- **Content.** Keep an empty title as `''` and display “Untitled note” in the UI. Derive previews and checklists from `doc`. The optional local `lang` hint has no dedicated column.
+- **Images.** Current validation accepts `local:` keys for IndexedDB blobs and `sample:` keys for bundled assets. Convert these references to Storage object paths and adapt validation when integrating Storage. Duplicated notes can share an image, so check remaining references before cleanup.
+- **Conflicts.** The local repository compares serialized revisions and tracks removed IDs to block stale saves. This schema has no revision column. Future remote writes need explicit conflict handling to avoid overwriting changes or reviving deleted notes.
+
 ## Local files
 
 Keep local values in ignored `.env.local` and commit only empty placeholders in `.env.example`. Vite exposes `VITE_` variables to browser code. Use only the project URL and publishable key there. Keep passwords, access tokens and privileged keys out of the frontend and Git. Keep private exports in the ignored `dumps/` directory.
