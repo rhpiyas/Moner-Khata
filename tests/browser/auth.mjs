@@ -58,6 +58,9 @@ test('short laptop keeps signup visible and stationary as errors change', async 
   await page.goBack()
   await page.getByRole('heading', { name: 'Create account' }).waitFor()
   assert.deepEqual(await positions(page), start)
+  assert.equal(await name.inputValue(), 'রাকিব হাসান')
+  assert.equal(await email.inputValue(), 'reader@example.test')
+  assert.equal(await page.getByPlaceholder('Create a password').inputValue(), '')
 })
 
 test('mobile verification keeps all digits on one row and consumes recovery once', async (t) => {

@@ -1,8 +1,14 @@
 import { useState } from 'react'
+import { useLocation, useOutletContext } from 'react-router-dom'
 import useAuthRequest from './useAuthRequest'
 
 export default function useAuthForm(rules, initial = {}) {
-  const [values, setValues] = useState(initial)
+  const drafts = useOutletContext()
+  const { pathname } = useLocation()
+  const [values, setValues] = useState(() => ({
+    ...initial,
+    ...drafts.get(pathname),
+  }))
   const [touched, setTouched] = useState({})
   const request = useAuthRequest()
 
@@ -19,7 +25,11 @@ export default function useAuthForm(rules, initial = {}) {
       error: touched[name] ? validate(name) : undefined,
       readOnly: !!request.pending,
       onChange(event) {
-        setValues({ ...values, [name]: event.target.value })
+        const value = event.target.value
+        // Only retain identity fields within this mounted auth spread.
+        if (name === 'email' || name === 'fullName')
+          drafts.set(pathname, { ...drafts.get(pathname), [name]: value })
+        setValues({ ...values, [name]: value })
         request.setError('')
       },
       onBlur() {

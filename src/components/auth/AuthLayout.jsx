@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import AuthTabs from './AuthTabs'
 import BrandLogo from '../common/BrandLogo'
@@ -22,6 +22,7 @@ function AuthBranding() {
 
 export default function AuthLayout() {
   const { pathname } = useLocation()
+  const [drafts] = useState(() => new Map())
   const page = useRef(null)
   useLayoutEffect(() => {
     const previousTitle = document.title
@@ -50,7 +51,7 @@ export default function AuthLayout() {
       >
         <AuthTabs />
         <div className="auth-content" key={pathname}>
-          <Outlet />
+          <Outlet context={drafts} />
         </div>
       </section>
     </main>
