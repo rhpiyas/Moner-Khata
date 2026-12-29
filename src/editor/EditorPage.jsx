@@ -6,7 +6,6 @@ import {
   useSyncExternalStore,
 } from 'react'
 import {
-  Link,
   useNavigate,
   useLocation,
   useOutletContext,
@@ -20,6 +19,7 @@ import { BookmarkRibbon } from '../components/layout/Paper'
 import { Button } from '../components/ui/Actions'
 import sprig from '../assets/illustrations/editor-sprig.svg'
 import { ImageFailures, usePictures } from './usePictures'
+import Problem from '../routes/Problem'
 import Modal from '../components/ui/Modal'
 import NoteActions from './NoteActions'
 import Formatting from './Formatting'
@@ -38,15 +38,7 @@ export default function EditorPage() {
     : (repository.failed.get(noteId)?.note ??
       notes.find((n) => n.id === noteId && !n.deletedAt))
   if (!initial || !checkDocument(initial.doc))
-    return (
-      <section className="stack">
-        <h1>Note unavailable</h1>
-        <p>
-          This note may have moved to Trash or belongs to a different device.
-        </p>
-        <Link to="/notes">Back to All Notes</Link>
-      </section>
-    )
+    return <Problem note />
   return <Writing key={initial.id} {...{ initial, creating, repository }} />
 }
 

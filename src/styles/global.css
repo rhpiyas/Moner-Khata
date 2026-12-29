@@ -45,3 +45,13 @@ textarea,
 [contenteditable='true'] {
   caret-color: var(--primary);
 }
+
+body {
+  min-height: 100dvh;
+}
+.workspace main > [role='alert'],
+.library > [role='alert'] {
+  overflow-wrap: anywhere;
+  padding-block: 8px;
+  color: var(--danger);
+}

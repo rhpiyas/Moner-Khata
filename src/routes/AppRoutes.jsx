@@ -1,6 +1,5 @@
 import { lazy, Suspense } from 'react'
 import {
-  Link,
   Navigate,
   Outlet,
   Route,
@@ -20,8 +19,7 @@ import Library from '../dashboard/Library'
 import { PageSkeleton } from '../components/ui/Placeholders'
 import { authService } from '../services/authService'
 
-import { EmptyState } from '../components/common/Artwork'
-import torn from '../assets/empty-states/not-found.svg'
+import Problem from './Problem'
 
 const Profile = lazy(() => import('../account/Profile'))
 const Settings = lazy(() => import('../account/Settings'))
@@ -38,7 +36,7 @@ function GuestRoutes() {
 
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <>
+    <Route errorElement={<Problem failure />}>
       <Route element={<AppLayout />}>
         {['notes', 'favorites', 'trash'].map((scope) => (
           <Route
@@ -102,20 +100,8 @@ const router = createBrowserRouter(
           </Suspense>
         }
       />
-      <Route
-        path="*"
-        element={
-          <main style={{ padding: '10vh var(--page)' }}>
-            <EmptyState
-              illustration={torn}
-              heading="Page not found"
-              description="This page is missing from the journal."
-              action={<Link to="/design-system">Back to Design System</Link>}
-            />
-          </main>
-        }
-      />
-    </>,
+      <Route path="*" element={<Problem />} />
+    </Route>,
   ),
 )
 export default function AppRoutes() {

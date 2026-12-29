@@ -1,0 +1,33 @@
+.problem {
+  min-height: 80dvh;
+  padding: max(24px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+}
+.problem-illustration {
+  position: relative;
+  width: min(72vw, 18rem, 40dvh);
+}
+.problem-illustration .art {
+  width: 100%;
+}
+.problem-illustration .ribbon {
+  left: 22%;
+  top: 27%;
+  width: 5%;
+  height: 22%;
+}
+.problem > strong {
+  font: 600 1.6rem var(--font-heading);
+  color: var(--muted);
+}
+.problem p {
+  max-width: 28rem;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.problem a {
+  text-decoration: none;
+}
