@@ -338,17 +338,24 @@ test('toolbar stays centered above the only divider without changing notebook ty
   await p.keyboard.insertText('আমার মনের খাতার কিছু কথা')
   for (const [width, height, size, line] of [
     [320, 568, 18, 34],
+    [360, 740, 18, 34],
     [390, 844, 18, 34],
+    [430, 932, 18, 34],
     [768, 1024, 18.72, 35],
+    [1024, 900, 20.8, 41],
+    [1280, 900, 20.8, 41],
     [1470, 735, 20.8, 36],
     [1440, 900, 20.8, 41],
   ]) {
     await p.setViewportSize({ width, height })
     const toolbar = p.locator('.format')
-    await toolbar
-      .locator('.history-tool')
-      .first()
-      .waitFor({ state: width >= 460 ? 'visible' : 'detached' })
+    await p.waitForFunction(() => {
+      const doc = globalThis.document
+      return (
+        parseInt(doc.documentElement.style.getPropertyValue('--editor-top')) ===
+        doc.querySelector('.format-strip').offsetHeight + 10
+      )
+    })
     const rect = await toolbar.boundingBox()
     const page = await body.boundingBox()
     assert.ok(Math.abs(rect.x + rect.width / 2 - page.x - page.width / 2) < 1)
@@ -369,15 +376,58 @@ test('toolbar stays centered above the only divider without changing notebook ty
       }),
       [size + 'px', line + 'px', '400', line + 'px', '0px', '1px'],
     )
-    assert.equal(
-      await toolbar.locator('.history-tool').count(),
-      width >= 460 ? 2 : 0,
+    assert.ok(rect.x >= 0 && rect.x + rect.width <= width)
+    assert.ok(rect.height <= (width < 768 ? 100 : 48))
+    const controls = await toolbar
+      .locator('.format-group > button')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const { x, y, width, height } = node.getBoundingClientRect()
+          return {
+            name: node.getAttribute('aria-label'),
+            x,
+            y,
+            width,
+            height,
+            hit: node.contains(
+              node.ownerDocument.elementFromPoint(
+                x + width / 2,
+                y + height / 2,
+              ),
+            ),
+          }
+        }),
+      )
+    assert.deepEqual(
+      controls.map(({ name }) => name),
+      [
+        'Paragraph style: Normal paragraph',
+        'Bold',
+        'Italic',
+        'Underline',
+        'Checklist',
+        'Bullet list',
+        'Numbered list',
+        'Insert link',
+        'Insert image',
+        'Undo',
+        'Redo',
+        'Clear formatting',
+      ],
     )
-    await button('More formatting')
-    assert.equal(
-      await p.locator(':popover-open button[aria-label=Undo]').count(),
-      width >= 460 ? 0 : 1,
-    )
+    assert.equal(new Set(controls.map(({ y }) => y)).size, width < 768 ? 2 : 1)
+    for (const [i, control] of controls.entries()) {
+      assert.ok(control.hit && control.width >= 32 && control.height >= 36)
+      const prev = controls[i - 1]
+      if (prev && prev.y === control.y)
+        assert.ok(control.x >= prev.x + prev.width + 4)
+    }
+    await button('Paragraph style: Normal paragraph')
+    const menu = toolbar.locator(':popover-open')
+    await menu.locator('button:focus').waitFor()
+    const box = await menu.boundingBox()
+    assert.ok(box.x >= 0 && box.x + box.width <= width)
+    assert.ok(box.y >= 0 && box.y + box.height <= height)
     await key('Escape')
     assert.equal((await toolbar.boundingBox()).x, rect.x)
   }
