@@ -150,6 +150,32 @@ Before importing local notes, account for these differences in `src/services/not
 - **Images.** Current validation accepts `local:` keys for IndexedDB blobs and `sample:` keys for bundled assets. Convert these references to Storage object paths and adapt validation when integrating Storage. Duplicated notes can share an image, so check remaining references before cleanup.
 - **Conflicts.** The local repository compares serialized revisions and tracks removed IDs to block stale saves. This schema has no revision column. Future remote writes need explicit conflict handling to avoid overwriting changes or reviving deleted notes.
 
+## User settings schema
+
+The unapplied migration `20261229175116_create_user_settings.sql` defines `public.user_settings` for account preferences. Phase 3.5 implements and statically reviews the SQL. Execution and runtime verification are pending.
+
+| Column | PostgreSQL type | Key | Nullable | Default | Purpose |
+| --- | --- | --- | --- | --- | --- |
+| `user_id` | `UUID` | PK and FK to `auth.users(id)` | No | None | Identify the account and its settings |
+| `theme` | `TEXT` | — | No | `'paper'` | Selected appearance |
+| `default_view` | `TEXT` | — | No | `'grid'` | Shared collection layout |
+| `auto_save` | `BOOLEAN` | — | No | `TRUE` | Automatic or manual note saving |
+| `sort_preferences` | `JSONB` | — | No | `'{}'::jsonb` | Optional sort choices by collection |
+| `updated_at` | `TIMESTAMPTZ` | — | No | `NOW()` | Time of the last settings change |
+
+### Identity and access
+
+Each settings row requires an existing Auth UUID. Using it as the primary key limits each user to zero or one row. Permanently deleting the Auth user removes that row via `ON DELETE CASCADE`. The migration does not create settings automatically.
+
+The migration enables RLS without policies. Once applied, ordinary API users will have no row access until applicable policies exist. Phase 8 will review API permissions and add policies for users to read, create and update only their own settings. No public or cross-account access is intended.
+
+### Preference rules
+
+- The theme check allows only `paper`, `dark` and `system`. Paper is the app's light appearance. Store the selected `theme`, including `system`. Each device resolves System to Paper or Dark based on its current OS preference.
+- The layout check allows only `grid` and `list`. Both checks require exact lowercase values. The columns also reject SQL NULL.
+- Auto-save defaults to enabled. `FALSE` selects manual saving. The editor controls save timing.
+- `NOW()` initializes the timezone-aware timestamp when omitted on insert. A future trigger will refresh it on subsequent changes.
+
 ## Local files
 
 Keep local values in ignored `.env.local` and commit only empty placeholders in `.env.example`. Vite exposes `VITE_` variables to browser code. Use only the project URL and publishable key there. Keep passwords, access tokens and privileged keys out of the frontend and Git. Keep private exports in the ignored `dumps/` directory.
