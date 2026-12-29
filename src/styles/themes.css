@@ -22,6 +22,7 @@
   --outline: #796e55;
   --accent: #a85224;
   --star: #e9ad2e;
+  --star-edge: #865111;
   --success: #385824;
   --warning: #865111;
   --danger: #992f1d;
@@ -38,7 +39,7 @@
   color-scheme: dark;
   --heading: #f4ebd4;
   --input: #151e15;
-  --grain: 86%;
+  --grain: 84.5%;
   --toast: #344528;
   --toast-error: #642e25;
   --toast-text: #fff8e9;
@@ -58,6 +59,7 @@
   --outline: #aaa98a;
   --accent: #b86635;
   --star: #d9b55c;
+  --star-edge: var(--star);
   --success: #c1dd95;
   --warning: #f4c476;
   --danger: #e8a08b;
@@ -68,5 +70,5 @@
   --texture: url('../assets/textures/paper-dark.webp');
   --blend: screen;
   --art-filter: grayscale(1) invert(1) sepia(0.68) hue-rotate(12deg)
-    brightness(0.89);
+    brightness(0.94);
 }

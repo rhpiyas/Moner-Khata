@@ -203,8 +203,6 @@
   transition: fill var(--fast);
 }
 .note .photo {
-  mix-blend-mode: normal;
-  filter: none;
   object-fit: scale-down;
 }
 

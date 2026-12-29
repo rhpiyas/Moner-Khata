@@ -33,7 +33,10 @@ export default function ThemeProvider({ children }) {
     return () => window.removeEventListener('storage', storage)
   }, [])
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = resolved
+    const root = document.documentElement
+    root.dataset.theme = resolved
+    document.querySelector('meta[name="theme-color"]').content =
+      getComputedStyle(root).getPropertyValue('--background').trim()
   }, [resolved])
   function setTheme(value) {
     if (!['paper', 'system', 'dark'].includes(value)) return

@@ -1,4 +1,5 @@
-.art {
+.art:not(.photo) {
+  mix-blend-mode: var(--blend);
   filter: var(--art-filter);
   max-width: 100%;
   height: auto;
@@ -16,9 +17,6 @@
 }
 .empty img {
   width: 10rem;
-}
-.art {
-  mix-blend-mode: var(--blend);
 }
 
 .image-placeholder {

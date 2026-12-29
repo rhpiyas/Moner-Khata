@@ -10,9 +10,13 @@
       name="description"
       content="MonerKhata, a personal paper journal for notes in English and Bengali."
     />
+    <meta name="theme-color" content="#f8efdf" />
     <link rel="icon" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/app-icon.png" />
     <style>
+      html {
+        background-color: #f8efdf;
+      }
       html[data-theme='dark'] {
         color-scheme: dark;
         background-color: #101710;
@@ -25,8 +29,10 @@
           choice === 'dark' ||
           (choice === 'system' &&
             matchMedia('(prefers-color-scheme: dark)').matches)
-        )
+        ) {
           document.documentElement.dataset.theme = 'dark'
+          document.querySelector('meta[name="theme-color"]').content = '#101710'
+        }
       } catch {
         /* Paper is the default */
       }
