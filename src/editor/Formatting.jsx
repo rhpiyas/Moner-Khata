@@ -26,8 +26,9 @@ const tools = [
   ['Italic', Italic, 'italic', 'toggleItalic', 'I'],
   ['Underline', Underline, 'underline', 'toggleUnderline', 'U'],
   ['Checklist', ListChecks, 'taskList', 'toggleTaskList'],
+  ['Bullet list', List, 'bulletList', 'toggleBulletList'],
+  ['Numbered list', ListOrdered, 'orderedList', 'toggleOrderedList'],
 ]
-// Nine 44px controls fit once the editor has room for both separators.
 const wide = matchMedia('(min-width: 460px)')
 function subscribe(listener) {
   wide.addEventListener('change', listener)
@@ -41,9 +42,6 @@ const more = [
   ['Heading 2', Heading2, 'heading', 'toggleHeading', { level: 2 }],
   ['Heading 3', Heading3, 'heading', 'toggleHeading', { level: 3 }],
   ['Normal paragraph', Pilcrow, 'paragraph', 'setParagraph'],
-  ['Bullet list', List, 'bulletList', 'toggleBulletList'],
-  ['Numbered list', ListOrdered, 'orderedList', 'toggleOrderedList'],
-  ['Clear formatting', RemoveFormatting, null, 'clearNodes'],
 ]
 
 export default function Formatting({ editor, pictures, link, setLink }) {
@@ -139,6 +137,13 @@ export default function Formatting({ editor, pictures, link, setLink }) {
           ))}
           {!direct && historyButtons}
         </ActionMenu>
+        <IconButton
+          label="Clear formatting"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => run('clearNodes')}
+        >
+          <RemoveFormatting />
+        </IconButton>
       </div>
     </div>
   )
