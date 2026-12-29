@@ -11,3 +11,13 @@ CREATE INDEX idx_notes_user_id
 CREATE INDEX idx_notes_active_user_pinned_updated
     ON public.notes (user_id, is_pinned DESC, updated_at DESC, id ASC)
     WHERE deleted_at IS NULL;
+
+-- Favorites: use the same pinned-first order within active favorites.
+CREATE INDEX idx_notes_favorites_user_pinned_updated
+    ON public.notes (user_id, is_pinned DESC, updated_at DESC, id ASC)
+    WHERE is_favorite = TRUE AND deleted_at IS NULL;
+
+-- Trash: show each owner's most recently deleted notes first.
+CREATE INDEX idx_notes_trash_user_deleted
+    ON public.notes (user_id, deleted_at DESC, id ASC)
+    WHERE deleted_at IS NOT NULL;
