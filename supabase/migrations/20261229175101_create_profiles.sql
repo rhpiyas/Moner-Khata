@@ -1,0 +1,5 @@
+-- MonerKhata
+-- Migration: Create profiles
+-- Purpose: Store application-specific user profiles.
+-- Relationship: One profile per authenticated user.
+-- Implementation: Backend Phase 3.3
