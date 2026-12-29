@@ -37,7 +37,7 @@ export default function LeaveGuard({ dirty, pending, save, error }) {
     >
       {error && <p role="alert">{error}</p>}
       <div className="row account-buttons">
-        <Button data-initial-focus variant="outline" onClick={blocker.reset}>
+        <Button data-initial-focus variant="outline" data-dismiss>
           Keep editing
         </Button>
         <Button variant="danger" onClick={blocker.proceed}>

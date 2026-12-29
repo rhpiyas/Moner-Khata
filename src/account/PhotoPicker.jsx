@@ -112,7 +112,7 @@ function Adjust({ bitmap, close, apply }) {
         <Button variant="ghost" onClick={() => set(center)}>
           Reset
         </Button>
-        <Button variant="outline" onClick={close}>
+        <Button variant="outline" data-dismiss>
           Cancel
         </Button>
         <Button loading={busy} onClick={encode}>

@@ -77,7 +77,7 @@ export default function LinkDialog({ editor, close }) {
         )}
         <div className="row">
           <Button type="submit">Apply</Button>
-          <Button variant="outline" onClick={dismiss}>
+          <Button variant="outline" data-dismiss>
             Cancel
           </Button>
         </div>

@@ -122,7 +122,7 @@ export default function Workspace() {
               <Button
                 data-initial-focus
                 variant="outline"
-                onClick={() => show(false)}
+                data-dismiss
               >
                 Cancel
               </Button>

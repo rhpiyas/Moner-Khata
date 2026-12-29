@@ -42,7 +42,7 @@ export default function ConfirmationDialog({
           data-initial-focus
           variant="outline"
           disabled={busy}
-          onClick={cancel}
+          data-dismiss
         >
           Cancel
         </Button>

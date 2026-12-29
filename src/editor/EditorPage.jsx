@@ -219,7 +219,7 @@ function Writing({ initial, creating, repository }) {
             <Button
               data-initial-focus
               variant="outline"
-              onClick={blocker.reset}
+              data-dismiss
             >
               Keep editing
             </Button>

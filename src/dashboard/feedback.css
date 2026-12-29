@@ -48,7 +48,7 @@
   text-underline-offset: 3px;
 }
 .workspace:has(.manuscript) .notice {
-  bottom: calc(92px + env(safe-area-inset-bottom));
+  bottom: var(--editor-bottom, calc(92px + env(safe-area-inset-bottom)));
 }
 @media (max-width: 1023px) {
   .workspace .notice {
@@ -64,7 +64,7 @@
       )
     )
     .notice {
-    bottom: calc(68px + max(20px, env(safe-area-inset-bottom)));
+    bottom: calc(10px + var(--shelf, 76px));
   }
 }
 @media (max-width: 380px) {

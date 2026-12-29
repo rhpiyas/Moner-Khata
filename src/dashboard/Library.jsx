@@ -98,9 +98,11 @@ export default function Library({ scope }) {
           trash.length ? () => confirm({ targets: trash, all: true }) : null
         }
       />
-      <span className="sr-only" role="status">
-        {results.length} notes
-      </span>
+      {!preview && !repository.warning && (
+        <span className="sr-only" role="status">
+          {results.length} notes
+        </span>
+      )}
       {repository.warning && !results.length ? (
         <p>Some notes may be unavailable until storage can be read.</p>
       ) : preview || !results.length ? (

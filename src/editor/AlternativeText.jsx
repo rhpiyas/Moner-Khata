@@ -38,7 +38,7 @@ export default function AlternativeText({ value, change }) {
             </label>
             <div className="row">
               <Button type="submit">Save</Button>
-              <Button variant="outline" onClick={close}>
+              <Button variant="outline" data-dismiss>
                 Cancel
               </Button>
             </div>

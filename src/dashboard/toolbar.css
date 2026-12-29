@@ -76,7 +76,7 @@
       transform var(--normal) var(--ease),
       background-color var(--fast);
   }
-  .library:has(.empty) .create-note {
+  .library:not(:has(.collections:not(.placeholders))) .create-note {
     display: none;
   }
   .create-note[inert] {

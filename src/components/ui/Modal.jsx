@@ -36,11 +36,19 @@ export default function Modal({ open, onClose, title, description, children }) {
       className="paper card panel"
       ref={ref}
       aria-modal="true"
+      onClick={(event) => {
+        if (event.target.closest('[data-dismiss]')) dismiss()
+      }}
+      onKeyDownCapture={(event) => {
+        if (!event.currentTarget.hasAttribute('data-closing')) return
+        event.stopPropagation()
+        event.preventDefault()
+      }}
       onKeyDown={(event) => {
         if (event.key !== 'Tab') return
         const controls = [
           ...event.currentTarget.querySelectorAll(
-            'button:enabled,input:enabled,textarea:enabled,select:enabled,a[href]',
+            'button:enabled,input:enabled,textarea:enabled,select:enabled,a[href],[tabindex="0"]',
           ),
         ].filter((el) => el.getClientRects().length)
         const first = controls[0],
@@ -63,7 +71,7 @@ export default function Modal({ open, onClose, title, description, children }) {
       <div className="stack">
         <div className="row">
           <h2 id={id}>{title}</h2>
-          <IconButton label="Close dialog" onClick={dismiss}>
+          <IconButton label="Close dialog" data-dismiss>
             <X />
           </IconButton>
         </div>

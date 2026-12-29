@@ -57,7 +57,7 @@ function PasswordDemo({ close, finish }) {
           />
         ))}
         <div className="row account-buttons">
-          <Button variant="outline" onClick={close}>
+          <Button variant="outline" data-dismiss>
             Cancel
           </Button>
           <Button type="submit">Update password</Button>
@@ -87,7 +87,7 @@ function DeleteDemo({ close, finish }) {
         onChange={(e) => set(e.target.value)}
       />
       <div className="confirmation-actions">
-        <Button data-initial-focus variant="outline" onClick={close}>
+        <Button data-initial-focus variant="outline" data-dismiss>
           Cancel
         </Button>
         <Button
