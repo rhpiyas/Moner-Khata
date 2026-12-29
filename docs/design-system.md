@@ -8,17 +8,17 @@ Use semantic properties from src/styles/themes.css. These values are base colors
 
 | Token | Paper | Dark |
 | --- | --- | --- |
-| --background | #f8efdf | #171e19 |
-| --sidebar-bg | #f1e4cd | #111812 |
-| --card | #fff7e9 | #262e26 |
-| --text | #172c19 | #f5ead3 |
-| --muted | #62563f | #cec3ac |
-| --primary | #19371d | #b9ca8b |
-| --on-primary | #fff8e9 | #182516 |
-| --secondary | #d9dcc0 | #3d4c2d |
-| --accent | #a85224 | #e19a63 |
-| --border | #cdbd9f | #687553 |
-| --danger | #992f1d | #ffa088 |
+| --background | #f8efdf | #101710 |
+| --sidebar-bg | #f1e4cd | #0d150e |
+| --card | #fff7e9 | #202a1e |
+| --text | #172c19 | #eae3cd |
+| --muted | #62563f | #c9c3ab |
+| --primary | #19371d | #bdc982 |
+| --on-primary | #fff8e9 | #152012 |
+| --secondary | #d9dcc0 | #354329 |
+| --accent | #a85224 | #b86635 |
+| --border | #cdbd9f | #69704d |
+| --danger | #992f1d | #e8a08b |
 
 Reserve --outline for field borders, --focus for keyboard focus, --star for favorites and --success and --warning for status. Always pair status color with text. PaperSurface accepts app, side, auth, editor, card or elevated. PaperCard supports padding, lined and ribbon. Apply .ruled to writing blocks and use the shared 2rem line height. The auth surface shades its right edge to suggest a spine.
 
@@ -36,7 +36,7 @@ Spacing follows 4px steps. Use --radius for 8px controls, --panel for 14px cards
 - TextInput, PasswordInput and TextArea accept native input props, visible label, helper, error, leading and trailing content. PasswordInput owns the visibility button. Checkbox and ToggleSwitch use native checkbox behavior.
 - SegmentedControl takes a label, options with value and label, current value and onChange. Native radio semantics support arrow keys. Supply a matching value.
 - Modal uses a controlled native dialog. Pass open, onClose, title and description. Restore focus through the native close behavior. Keep the dialog fixed even when using panel styles.
-- Prefer 140ms for presses, 220ms for selection and dialog changes and 300ms for larger entrances. Use .fade or .rise sparingly. Respect reduced motion and keep all decorative layers clear of interaction.
+- Prefer 140ms for presses, 220ms for selection and dialog changes and 280ms for larger entrances. Use .fade or .rise sparingly. Respect reduced motion and keep all decorative layers clear of interaction.
 
 ## Authentication layouts
 
@@ -44,4 +44,4 @@ The auth styles in `src/components/auth/` scope the type scale to the journal. L
 
 The 45/55 spread keeps the cover independent of the active form. At heights up to 800px, the top inset, heading gap and signup spacing contract. Mobile pages normally stack. Landscape phones use a 39/61 spread when there is enough width. Allow natural scrolling for validation, larger text and short screens.
 
-The route controls a 270ms sliding selection and a directional 10px form entrance over 220ms. Keep focus in the radio group when switching. Other route changes focus the named form region so the next Tab reaches its first control. Existing reduced-motion rules apply.
+The route controls a 280ms sliding selection and a directional 10px form entrance over 220ms. Keep focus in the radio group when switching. Other route changes focus the named form region so the next Tab reaches its first control. Existing reduced-motion rules apply.

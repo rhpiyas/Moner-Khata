@@ -1,4 +1,4 @@
-# Dashboard and editor · Phase 5.5
+# Dashboard and editor
 
 Run `npm run dev`, then sign in with the [demo account](authentication.md). Edits stay in this browser across reloads and sign-outs, shared by all demo sessions on this origin. Use sample data only.
 
@@ -22,9 +22,9 @@ Grid uses one, two or three columns based on available space. List condenses pre
 ## Card previews and mobile controls
 
 - Grid uses one column through 325px of collection width, two through 840px and three above that. In All Notes the last odd visible pin spans a two-column row. Its artwork sits beside the text. Filtering and pin changes use the same rule.
-- Titles wrap to two lines. Below 170px of card width the title moves beneath the controls. Compact cards use 17px icons with separate targets. Compact Favorites controls have 40px targets. Pinned articles include a screen reader description.
+- Titles wrap to two lines. Below 170px of card width the title moves beneath the controls. Compact cards use 17px icons with separate targets. Compact note actions have 40px targets. Pinned articles include a screen reader description.
 - Grid and List show up to three read-only checklist rows with a remaining count. Strings represent pending tasks. Objects can provide `text`, `checked` and an optional stable `id`. The first-line indicator measures 16px through 660px of collection width and 18px above. A checkmark and accessible status distinguish completion.
-- Below 1024px, the 56px New Note link hides after 28px down and returns after 14px up, within 40px of the top or within 2px of the bottom. Search focus, menus and the drawer temporarily hide it. An IntersectionObserver watches the usual bottom-right footprint and shifts the plus inward when it would cover a card control. Hidden links leave the tab order. The 14px slide takes 220ms with motion enabled. Bottom padding includes the safe area.
+- Below 1024px, the 56px New Note link hides after 28px down and returns after 14px up, within 40px of the top or within 2px of the bottom. Search focus, menus and the drawer temporarily hide it. A dedicated bottom strip reserves 76px plus the device safe area. The workspace scrolls above the strip, which releases its space when the action becomes inert. Hidden links leave the tab order. The 14px slide takes 220ms with motion enabled. Bottom padding includes the safe area.
 
 ## Phase 5.5 verification
 
@@ -84,6 +84,6 @@ A future Supabase adapter will need authenticated user IDs, private avatar stora
 
 ## Checks and next phases
 
-Run `npm test` for the note logic and authentication checks. With the dev server running and [Playwright available](phase-2.5-review.md), run `node --test tests/browser/auth.mjs tests/browser/dashboard.mjs tests/browser/editor.mjs tests/browser/management.mjs tests/browser/account.mjs tests/browser/profile.mjs`. Set MONERKHATA_URL to the Vite origin if it differs from http://localhost:5173.
+Run `npm test` for the note logic and authentication checks. With the dev server running and [Playwright available](phase-2.5-review.md), run `node --test tests/browser/*.mjs`. Set MONERKHATA_URL to the Vite origin if it differs from http://localhost:5173.
 
 Supabase integration comes later. The demo has no backend, upload service or real access control.
