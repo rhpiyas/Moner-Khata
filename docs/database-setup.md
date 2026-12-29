@@ -77,6 +77,44 @@ Both timestamp defaults apply on insert when the value is omitted. A future trig
 
 The migration enables row level security (RLS) without policies. Once applied, ordinary API users will have no row access until applicable policies are added. Policies and API permissions are planned for Phase 8.
 
+## Notes schema
+
+The unapplied migration `20261229175110_create_notes.sql` defines `public.notes` for private rich-text notes. Phase 3.4 covers the SQL and static review. Execution is pending.
+
+| Column | PostgreSQL type | Key | Nullable | Default | Purpose |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `UUID` | PK | No | `gen_random_uuid()` | Independent note identity |
+| `user_id` | `UUID` | FK to `auth.users(id)` | No | None | Required owner |
+| `title` | `TEXT` | — | No | `''` | Unicode title, including Bengali and English. Duplicates allowed. |
+| `doc` | `JSONB` | — | No | Empty document below | Tiptap document tree |
+| `is_pinned` | `BOOLEAN` | — | No | `FALSE` | Pin in the owner's list |
+| `is_favorite` | `BOOLEAN` | — | No | `FALSE` | Include in Favorites |
+| `deleted_at` | `TIMESTAMPTZ` | — | Yes | `NULL` | Time moved to Trash |
+| `created_at` | `TIMESTAMPTZ` | — | No | `NOW()` | Creation time and date sorting |
+| `updated_at` | `TIMESTAMPTZ` | — | No | `NOW()` | Last edit display and recent sorting |
+
+### Ownership and access
+
+Each note must have exactly one existing Auth user. The caller supplies `user_id`, which can repeat across notes. The app may supply a UUID from `crypto.randomUUID()`, or omit `id` for PostgreSQL to generate one. Permanently deleting the Auth user removes their note rows via `ON DELETE CASCADE`. External Storage objects require separate cleanup.
+
+The foreign key checks that the owner exists. It cannot establish that the caller is the owner. The migration enables RLS without policies, so after execution ordinary API users will have no row access until policies are added. Phase 8 will review API permissions and define policies for reading, creating, updating and deleting only one's own notes. No public access is intended.
+
+### Tiptap documents
+
+The default matches `blankNote().doc` in `src/editor/document.js`. The SQL cast `::jsonb` converts the literal into this JSON object.
+
+```json
+{"type":"doc","content":[{"type":"paragraph","content":[]}]}
+```
+
+Pass the object directly. Encoding it again would store a JSON string. JSONB preserves nested nodes, ordered content arrays, marks and attributes. These represent paragraphs, H2/H3, bold, italic, underline, links, bullet and numbered lists, checked and unchecked tasks, and image references with dimensions and alignment. PostgreSQL checks JSON syntax. The app must still validate the Tiptap schema, supported links and image references.
+
+### Trash and edit times
+
+An active note has `deleted_at IS NULL`. Moving it to Trash sets the time. Restoring it clears the time back to `NULL`. Both operations should preserve the independent pin and favorite flags, allowing all four combinations. Permanent deletion removes the row. A future retention job could use the Trash timestamp to identify expired notes. No cleanup runs in this phase.
+
+Both time defaults apply only when omitted on insert. The local draft currently supplies edit times on save. A later trigger will refresh `updated_at` on edits, including autosaves. Flag and Trash changes should preserve the current last-edited sorting behavior.
+
 ## Local files
 
 Keep local values in ignored `.env.local` and commit only empty placeholders in `.env.example`. Vite exposes `VITE_` variables to browser code. Use only the project URL and publishable key there. Keep passwords, access tokens and privileged keys out of the frontend and Git. Keep private exports in the ignored `dumps/` directory.
