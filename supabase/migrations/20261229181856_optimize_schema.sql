@@ -32,3 +32,38 @@ ALTER TABLE public.notes
         AND doc ? 'content'
         AND jsonb_typeof(doc -> 'content') = 'array'
     ) IS TRUE);
+
+-- Allow partial objects and future keys. Known keys require supported strings.
+ALTER TABLE public.user_settings
+    ADD CONSTRAINT user_settings_sort_object_check
+    CHECK (jsonb_typeof(sort_preferences) = 'object'),
+
+    ADD CONSTRAINT user_settings_notes_sort_check
+    CHECK (
+        NOT (sort_preferences ? 'notes') OR (
+            jsonb_typeof(sort_preferences -> 'notes') = 'string'
+            AND (sort_preferences ->> 'notes') IN (
+                'updatedAt', 'createdAt', 'title', 'reverseTitle'
+            )
+        ) IS TRUE
+    ),
+
+    ADD CONSTRAINT user_settings_favorites_sort_check
+    CHECK (
+        NOT (sort_preferences ? 'favorites') OR (
+            jsonb_typeof(sort_preferences -> 'favorites') = 'string'
+            AND (sort_preferences ->> 'favorites') IN (
+                'updatedAt', 'createdAt', 'title', 'reverseTitle'
+            )
+        ) IS TRUE
+    ),
+
+    ADD CONSTRAINT user_settings_trash_sort_check
+    CHECK (
+        NOT (sort_preferences ? 'trash') OR (
+            jsonb_typeof(sort_preferences -> 'trash') = 'string'
+            AND (sort_preferences ->> 'trash') IN (
+                'deletedAt', 'oldest', 'updatedAt', 'createdAt', 'title', 'reverseTitle'
+            )
+        ) IS TRUE
+    );
