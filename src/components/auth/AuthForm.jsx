@@ -10,7 +10,6 @@ export function EmailField({ field }) {
       {...field('email')}
       label="Email address"
       leading={<Mail />}
-      placeholder="you@example.com"
       type="email"
       autoComplete="email"
     />

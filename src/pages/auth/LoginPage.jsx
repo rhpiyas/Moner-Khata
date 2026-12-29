@@ -33,7 +33,6 @@ export default function LoginPage() {
           {...field('password')}
           label="Password"
           autoComplete="current-password"
-          placeholder="Enter your password"
           leading={<Lock />}
         />
         <div className="login-options">
