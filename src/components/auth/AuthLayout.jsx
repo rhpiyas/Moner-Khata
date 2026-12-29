@@ -25,17 +25,10 @@ export default function AuthLayout() {
   const [drafts] = useState(() => new Map())
   const page = useRef(null)
   useLayoutEffect(() => {
-    const previousTitle = document.title
-    const title = page.current.querySelector('h1')?.textContent
-    if (title) document.title = title + ' — MonerKhata'
-
     // Leave keyboard focus on the native radio group during tab changes.
     if (!document.activeElement?.closest('.segments')) {
       page.current.focus({ preventScroll: true })
       window.scrollTo(0, 0)
-    }
-    return () => {
-      document.title = previousTitle
     }
   }, [pathname])
   return (

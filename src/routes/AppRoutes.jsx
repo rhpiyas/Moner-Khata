@@ -18,6 +18,7 @@ import SignupPage from '../pages/auth/SignupPage'
 import { CollectionSkeleton, PageSkeleton } from '../components/ui/Placeholders'
 import { authService } from '../services/authService'
 
+import PageTitle from './PageTitle'
 import Problem from './Problem'
 
 const Workspace = lazy(() => import('../dashboard/AppLayout'))
@@ -55,7 +56,7 @@ function GuestRoutes() {
 
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <Route errorElement={<Problem failure />}>
+    <Route element={<PageTitle />} errorElement={<Problem failure />}>
       <Route element={<AppLayout />}>
         {['notes', 'favorites', 'trash'].map((scope) => (
           <Route
