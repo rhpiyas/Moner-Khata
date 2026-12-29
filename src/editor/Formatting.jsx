@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { closeHistory } from '@tiptap/pm/history'
+import { AllSelection, Selection } from '@tiptap/pm/state'
 import LinkDialog from './LinkDialog'
 import { useEditorState } from '@tiptap/react'
 import {
@@ -42,10 +43,32 @@ const styles = [
   ['Heading 3', Heading3, 3],
 ]
 
+// A mapped Select All expands to include Tiptap's new trailing paragraph.
+// Keep block commands anchored to the original text during repeated conversions.
+function formattingChain(editor) {
+  const chain = editor.chain().focus()
+  const { doc, selection } = editor.state
+  if (selection instanceof AllSelection) {
+    const last = doc.lastChild
+    const trailing =
+      doc.childCount > 1 &&
+      last.type.name === 'paragraph' &&
+      !last.content.size &&
+      doc.child(doc.childCount - 2).type.name !== 'paragraph'
+    const end = doc.content.size - (trailing ? last.nodeSize : 0)
+    const firstText = Selection.findFrom(doc.resolve(0), 1, true)
+    const lastText = Selection.findFrom(doc.resolve(end), -1, true)
+    if (firstText && lastText) {
+      chain.setTextSelection({ from: firstText.from, to: lastText.to })
+    }
+  }
+  return chain
+}
+
 function ParagraphStyle({ level, editor }) {
   const [label] = styles.find(([, , value]) => value === level)
   function select(value) {
-    const chain = editor.chain().focus()
+    const chain = formattingChain(editor)
     if (value) chain.setHeading({ level: value })
     else chain.setParagraph()
     chain.run()
@@ -90,7 +113,9 @@ export default function Formatting({ editor, pictures, link, setLink }) {
     }),
   })
   function run(command) {
-    const chain = editor.chain().focus()
+    const chain = lists.some((tool) => tool[3] === command)
+      ? formattingChain(editor)
+      : editor.chain().focus()
     if (command === 'clearNodes') {
       // Undo should restore formatting even immediately after applying it.
       chain
@@ -170,7 +195,7 @@ export default function Formatting({ editor, pictures, link, setLink }) {
               }}
             />
           </div>
-          <div className="format-group">{historyButtons}</div>
+          <div className="format-group history-tool">{historyButtons}</div>
           <div className="format-group">
             <IconButton
               label="Clear formatting"
