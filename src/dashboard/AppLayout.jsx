@@ -1,3 +1,4 @@
+import { collectionScroller } from './useFloatingAction'
 import { useFeedback } from './useFeedback'
 import { Account, useProfile } from '../account/useAccount'
 import { usePreferences } from '../hooks/usePreferences'
@@ -105,7 +106,9 @@ function Workspace() {
     previous.current = pathname
     if (promoted) return
     main.current.focus({ preventScroll: true })
-    window.scrollTo(0, collections.get(pathname)?.scroll ?? 0)
+    const scroller = collectionScroller()
+    if (scroller !== document.scrollingElement) window.scrollTo(0, 0)
+    scroller.scrollTop = collections.get(pathname)?.scroll ?? 0
   }, [pathname, collections])
   return (
     <Account.Provider value={{ ...account, requestLogout: () => show(true) }}>

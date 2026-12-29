@@ -1,5 +1,6 @@
 import { useMemo, useState, useLayoutEffect } from 'react'
 import { useOutletContext, useSearchParams } from 'react-router-dom'
+import { collectionScroller } from './useFloatingAction'
 import TrashDialog from './TrashDialog'
 import Toolbar from './Toolbar'
 import Sections from './Sections'
@@ -25,8 +26,11 @@ export default function Library({ scope }) {
   const path = '/' + scope
   const [query, setQuery] = useState(() => collections.get(path)?.query ?? '')
   useLayoutEffect(
-    () => () => {
-      collections.set(path, { query, scroll: window.scrollY })
+    () => {
+      const scroller = collectionScroller()
+      return () => {
+        collections.set(path, { query, scroll: scroller.scrollTop })
+      }
     },
     [collections, path, query],
   )

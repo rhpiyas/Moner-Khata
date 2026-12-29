@@ -29,7 +29,7 @@ export default function Toolbar({
   emptyTrash,
   results,
 }) {
-  const create = useFloatingAction(results, mode)
+  const create = useFloatingAction(results.length > 0, mode)
   const input = useRef(null)
   useEffect(() => {
     function shortcut(event) {

@@ -138,7 +138,7 @@ test('floating creation follows direction, focus and collection boundaries', asy
     await page.evaluate(
       (y) =>
         new Promise((resolve) => {
-          globalThis.scrollTo(0, y)
+          globalThis.document.querySelector('.workspace').scrollTo(0, y)
           globalThis.requestAnimationFrame(() =>
             globalThis.requestAnimationFrame(() => resolve()),
           )
@@ -229,10 +229,15 @@ test('mobile card centers stay clickable around the floating action', async (t) 
   async function verify(y) {
     const bad = await p.evaluate(async (y) => {
       const w = globalThis
-      w.scrollTo(0, y)
+      const area = w.document.querySelector('.workspace')
+      area.scrollTo(0, y)
       for (let i = 0; i < 3; i++)
         await new Promise((resolve) => w.requestAnimationFrame(resolve))
       const doc = w.document
+      const edge = area.getBoundingClientRect().top + area.clientHeight
+      const create = doc.querySelector('.create-note:not([inert])')
+      if (create && create.getBoundingClientRect().top < edge)
+        return ['New Note overlaps the scrollable preview area']
       return [
         ...doc.querySelectorAll(
           '.note-actions > button, .create-note:not([inert])',
@@ -241,7 +246,8 @@ test('mobile card centers stay clickable around the floating action', async (t) 
         const b = n.getBoundingClientRect(),
           x = b.x + b.width / 2,
           cy = b.y + b.height / 2
-        if (cy < 0 || cy >= w.innerHeight) return []
+        if (cy < 0 || cy >= w.innerHeight || (n !== create && cy >= edge))
+          return []
         const hit = doc.elementFromPoint(x, cy)
         return n.contains(hit)
           ? []

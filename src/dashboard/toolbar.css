@@ -41,9 +41,29 @@
   background: var(--line);
 }
 @media (max-width: 1023px) {
+  .workspace:has(.create-note):has(.collections) {
+    --shelf: calc(76px + env(safe-area-inset-bottom));
+    height: calc(100dvh - var(--shelf));
+    overflow-y: auto;
+    border-bottom: 1px solid var(--border);
+    scroll-padding-block: 12px;
+  }
+  .workspace:has(.create-note):has(.collections) main {
+    padding-bottom: 20px;
+  }
+  .workspace:has(.create-note[inert], .notes-tools input:focus):has(.collections) {
+    height: 100dvh;
+    border-color: transparent;
+  }
+  .workspace:has(.create-note[inert], .notes-tools input:focus):has(.collections) main {
+    padding-bottom: calc(20px + var(--shelf));
+  }
+  .workspace:has(.create-note):has(.collections):has(dialog[open]) {
+    overflow-y: hidden;
+  }
   .create-note {
     position: fixed;
-    bottom: max(20px, env(safe-area-inset-bottom));
+    bottom: calc(10px + env(safe-area-inset-bottom));
     right: max(18px, env(safe-area-inset-right));
     z-index: var(--nav-layer);
     width: 56px;
@@ -58,9 +78,6 @@
   }
   .library:has(.empty) .create-note {
     display: none;
-  }
-  .create-note[data-inset] {
-    right: calc(max(18px, env(safe-area-inset-right)) + 88px);
   }
   .create-note[inert] {
     opacity: 0;
