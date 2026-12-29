@@ -1,11 +1,12 @@
 # Artwork catalog
 
-Original project assets are local. All entries are complete for Phase 1. Paths are relative to the project root. SVG artwork uses transparent backgrounds. The logo takes the current text color through a CSS mask. Illustrations use multiply in Paper and a warm monochrome screen blend in Dark. DecorativeIllustration also supports a single-color mask.
+Original project assets are local. The catalog covers the original design assets and Phase 7 browser icons. Paths are relative to the project root. SVG artwork uses transparent backgrounds. The logo takes the current text color through a CSS mask. Illustrations use multiply in Paper and a warm monochrome screen blend in Dark. DecorativeIllustration also supports a single-color mask.
 
 | Path | Purpose and creation | Themes |
 | --- | --- | --- |
 | src/assets/branding/logo.svg | Hand-authored notebook, page edges and sprouting leaves | Both |
-| public/favicon.svg | Simplified notebook on a rounded green tile | Fixed for both |
+| public/favicon.svg | Simplified notebook and leaf with a rust bookmark on a green tile | Fixed for both |
+| public/favicon-32.png and public/apple-touch-icon.png | 32px browser fallback and 180px touch icon rendered from the SVG | Both |
 | public/app-icon.png | 512 × 512 PNG rendered locally from the favicon with Sharp | Fixed for both |
 | src/assets/textures/paper-light.webp | 384px square tile of layered periodic noise in cream tones | Paper |
 | src/assets/textures/paper-dark.webp | 384px square tile with lower grain amplitude over charcoal green | Dark |

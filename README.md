@@ -2,54 +2,76 @@
 
 মনের কথা, মনের খাতায়।
 
-MonerKhata is a personal journal for writing in English and Bengali. The full-page Tiptap editor connects to [note management](docs/dashboard.md) with scoped bilingual search, sorting, Favorites, Trash and Undo. Sign in at /login to open /notes. Open /settings to select Paper, Dark or System, set the collection layout or switch to manual saving.
+MonerKhata is a personal notebook for writing in Bengali and English. Warm paper, botanical drawings and ruled pages frame a full-page rich text editor. This project is an exercise in building a complete local frontend before learning backend integration.
 
-## Run locally
+**Frontend demo with browser-local storage.** Use sample content. Login, verification codes and account actions are simulations. There is no cloud backup or account-level protection.
 
-Use Node.js 24 and npm 11 (tested with 24.17.0 and 11.13.0). From the project root run
+## Screenshots
+
+| All Notes in Paper | Note editor in Dark |
+| --- | --- |
+| ![Pinned notes, checklist previews and Bengali cards](docs/screenshots/notebook.webp) | ![Ruled writing area with centered toolbar and an interactive checklist](docs/screenshots/editor.webp) |
+
+Captured in Chromium using the running development app, built-in examples and a fictional profile.
+
+## Features
+
+- Write rich text, format headings and lists, check off tasks, add links and undo edits.
+- Insert JPEG, PNG or WebP images. Adjust width, alignment and alternative text.
+- Pin and favorite notes, search both languages, sort each collection and switch between Grid and List.
+- Duplicate notes, move them to Trash, restore them or undo recent changes. Permanent deletion requires confirmation.
+- Choose Auto-save or manual Save. Use Ctrl/⌘ + S to save and Ctrl/⌘ + K to search a collection or edit a link while writing.
+- Edit a local profile, crop a photo and choose Paper, Dark or System. Layouts adapt to phone, tablet and desktop widths and respect reduced motion.
+
+## Getting started
+
+Use Node.js 24 and npm 11. No external account or environment file is required.
 
 ```sh
+git clone https://github.com/rhpiyas/Moner-Khata.git
+cd Moner-Khata
 npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Use `demo@monerkhata.test` with `Demo1234` or try Sign Up with sample data. Expand **Demo verification code** on the verification page. See the [authentication guide](docs/authentication.md) for recovery and session behavior. If dependencies are already installed, only the second command is needed. No environment variables or external accounts are required.
+Open the address Vite prints. Follow the [demo sign-in guide](docs/authentication.md) or choose **Sign Up** with sample information and expand **Demo verification code**. Open **DIU360 ideas** for an example checklist. Use **Settings** to try manual saving.
 
-| Script | Purpose |
+| Command | Purpose |
 | --- | --- |
-| npm run dev | Run Vite with hot reload |
-| npm test | Run Node validation, mock service and notes tests |
-| npm run lint | Check JavaScript, JSX, Hooks and component exports |
-| npm run build | Build the static bundle in dist/ |
-| npm run preview | Serve the latest build locally |
+| `npm run dev` | Start Vite with mock authentication enabled by default |
+| `npm run lint` | Check JavaScript, JSX and React Hooks |
+| `npm test` | Run the Node test suite |
+| `npm run build` | Generate the static bundle in `dist/` |
+| `npm run preview` | Inspect that build locally with mock authentication disabled |
 
-React and JSX run on Vite. React Router handles navigation, Lucide React supplies interface icons and plain CSS uses custom properties. Fontsource packages bundle the type locally.
+The [frontend checklist](docs/frontend-checklist.md) includes optional Playwright instructions and measured results. A production build does not provide sign-in yet.
 
-## Project map
+## Technology and structure
 
-| Directory | Contents |
+React and JavaScript run on Vite. React Router manages navigation, Tiptap uses ProseMirror documents, Lucide supplies icons and Fontsource bundles Lora, Source Serif 4 and Noto Serif Bengali. Plain CSS uses custom properties and container queries.
+
+| Path | Responsibility |
 | --- | --- |
-| public/ | Browser icons and font licenses |
-| src/assets/ | Branding, textures, illustrations, demo and empty-state artwork |
-| src/components/ | Common branding, layout surfaces and reusable UI controls |
-| src/context/ and src/hooks/ | Theme provider, validation, request and countdown hooks |
-| src/pages/auth/ and src/components/auth/ | Five screens, journal spread and shared controls |
-| src/services/, src/utils/ and src/constants/ | Authentication adapter, mock service, validation and limits |
-| src/styles/ | Reset, tokens, themes, typography, utilities and motion |
-| src/account/ | Profile form, photo adjustment, theme previews and account demonstrations |
-| src/dashboard/ | Signed-in layout, sample notes, collection logic and controls |
-| src/editor/ | Lazy editor, toolbar, rich document helpers and autosave |
-| src/routes/ | Route table |
-| src/pages/DesignSystem/ | Removable preview and examples |
-| docs/ | [Reference analysis](docs/design-reference.md), [design guide](docs/design-system.md) and [asset catalog](docs/assets.md) |
-| references/ | Local design images, ignored by Git and unused at runtime |
+| `src/routes/`, `src/pages/` | Route guards, page titles, authentication screens and the design preview |
+| `src/dashboard/` | Workspace, collections, search, sorting, menus and Undo |
+| `src/editor/` | Tiptap, draft lifecycle, formatting and pictures |
+| `src/account/` | Profile, photo crop, preferences and account demonstrations |
+| `src/services/`, `src/hooks/`, `src/context/` | Local persistence, authentication adapter, preferences and themes |
+| `src/components/`, `src/styles/`, `src/assets/`, `public/` | Shared UI, paper surfaces, artwork, icons and licenses |
+| `tests/` | Unit tests and isolated browser regressions |
 
-## Scope and future work
+## Data storage
 
-Authentication is currently a frontend-only simulation. No real accounts, passwords or verification emails are managed by a backend.
+Notes, Trash records, preferences and profile fields live in localStorage. IndexedDB holds note pictures and avatar blobs. Demo identities on the same origin share notes and preferences. Profiles use separate local keys. Signing out leaves local content in place. Changing the browser, hostname or port changes which storage you see. Clearing site data can permanently remove your work.
 
-The development server enables mock authentication. Production builds disable it. Notes, pictures, layout and per-page sorting preferences persist in this browser after logout. The demo identities on one origin share notes and preferences. Each profile has its own local key. Use sample content only. Clearing site data removes local edits.
+Empty Trash includes entries hidden by search. There is no automatic deletion. The editor can save locally after loading without a connection. Reloading the website offline is not supported.
 
-Trash keeps notes until you restore or permanently delete them. Empty Trash includes entries hidden by search. Permanent deletion has no Undo.
+Read the [frontend architecture](docs/frontend-architecture.md), [editor and dashboard guide](docs/dashboard.md), [design system](docs/design-system.md) and [artwork catalog](docs/assets.md).
 
-Open DIU360 ideas to try the BookLoop checklist, or choose New Note to start a draft. See [local saves and editor controls](docs/dashboard.md#local-editor). Open [My Profile](docs/dashboard.md#profile-and-settings) to edit the local display name, bio and photo. Supabase integration comes later. Remove or restrict the design preview before public release.
+## Roadmap
+
+The next learning phase will cover Supabase Authentication, email OTP, PostgreSQL, Row Level Security and private Storage. Sharing and realtime updates are longer-term goals. The [backend integration map](docs/backend-integration-map.md) identifies the local services to replace.
+
+## Author
+
+Rakib Hasan Piyas · [GitHub](https://github.com/rhpiyas) · [Portfolio](https://rhpiyas.work/)
