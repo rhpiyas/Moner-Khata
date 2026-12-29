@@ -73,9 +73,6 @@
 .auth-form > [role='alert'] {
   font-size: var(--auth-secondary);
 }
-.auth-form .primary:enabled:active {
-  transform: scale(0.988);
-}
 .auth-form .primary:disabled {
   opacity: 0.82;
 }
