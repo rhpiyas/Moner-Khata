@@ -176,6 +176,46 @@ The migration enables RLS without policies. Once applied, ordinary API users wil
 - Auto-save defaults to enabled. `FALSE` selects manual saving. The editor controls save timing.
 - `NOW()` initializes the timezone-aware timestamp when omitted on insert. A future trigger will refresh it on subsequent changes.
 
+### Collection sorting
+
+Use a single JSON object with independent, optional keys. Preserve the camelCase values from `sortOptions()` in `src/dashboard/notes.js`.
+
+```json
+{
+  "notes": "updatedAt",
+  "favorites": "title",
+  "trash": "deletedAt"
+}
+```
+
+The default `{}` leaves every choice to the app. For missing or unsupported values, `validSort()` uses the fallback below.
+
+| Scope | Supported values | Fallback |
+| --- | --- | --- |
+| `notes` | `updatedAt`, `createdAt`, `title`, `reverseTitle` | `updatedAt` |
+| `favorites` | `updatedAt`, `createdAt`, `title`, `reverseTitle` | `updatedAt` |
+| `trash` | `deletedAt`, `oldest`, `updatedAt`, `createdAt`, `title`, `reverseTitle` | `deletedAt` |
+
+JSONB enforces valid JSON but allows other shapes and unsupported sort values. Review object shape, keys and allowed values in Phase 3.6 and validate them during application integration.
+
+### Settings mapping and future synchronization
+
+LocalStorage stores strings. The dotted paths below identify keys inside the single `sort_preferences` column.
+
+| Source | Current value | PostgreSQL destination | Future conversion |
+| --- | --- | --- | --- |
+| Auth session | Auth user UUID after integration | `user_id` | Use the authenticated account ID |
+| `monerkhata.theme` | `paper`, `dark`, `system` | `theme` | Keep the selected value |
+| `monerkhata.viewMode` | `grid`, `list` | `default_view` | Keep the shared layout string |
+| `monerkhata.autoSave` | `"true"`, `"false"` | `auto_save` | Only the string `"false"` disables saving automatically. Convert to a boolean. |
+| `monerkhata.sort.notes` | All Notes sort string | `sort_preferences.notes` | Validate for `notes` and preserve case |
+| `monerkhata.sort.favorites` | Favorites sort string | `sort_preferences.favorites` | Validate for `favorites` and preserve case |
+| `monerkhata.sort.trash` | Trash sort string | `sort_preferences.trash` | Validate for `trash` and preserve case |
+
+Today these keys are browser-local and shared across mock accounts. Theme, layout and auto-save follow storage events across tabs. Each collection reads its sort when opened. If storage is unavailable, the app uses defaults and keeps changes in memory.
+
+Future integration will initialize settings after registration, load the account's preferences after login, and persist edits for other devices to retrieve. Retain local fallbacks when offline and reconcile changes per account. This migration adds no synchronization or data import.
+
 ## Local files
 
 Keep local values in ignored `.env.local` and commit only empty placeholders in `.env.example`. Vite exposes `VITE_` variables to browser code. Use only the project URL and publishable key there. Keep passwords, access tokens and privileged keys out of the frontend and Git. Keep private exports in the ignored `dumps/` directory.
