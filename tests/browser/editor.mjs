@@ -489,6 +489,10 @@ test('paragraph style follows keyboard, cursor, clear, history and reload', asyn
   await body.locator('h2').waitFor()
   await style('Heading 2')
   await style('Heading 3')
+  await button('Undo')
+  assert.equal(await trigger.innerText(), 'Heading 2')
+  await button('Redo')
+  assert.equal(await trigger.innerText(), 'Heading 3')
   assert.equal(
     await p.evaluate(() => globalThis.getSelection().toString()),
     'Alpha বাংলা',
@@ -551,6 +555,10 @@ test('direct list conversions preserve selected lines and clear restores on undo
       name === 'Checklist' ? 2 : 0,
     )
   }
+  await button('Undo')
+  assert.equal(await body.locator('ul:not([data-type]) > li').count(), 2)
+  await button('Redo')
+  assert.equal(await body.locator('input').count(), 2)
   await button('Clear formatting')
   assert.equal(await body.locator('li').count(), 0)
   await button('Undo')

@@ -45,10 +45,17 @@ const styles = [
 
 // A mapped Select All expands to include Tiptap's new trailing paragraph.
 // Keep block commands anchored to the original text during repeated conversions.
-function formattingChain(editor) {
-  const chain = editor.chain().focus()
+function formattingChain(editor, block = false) {
+  // A quick toolbar action must undo independently of typing and earlier actions.
+  const chain = editor
+    .chain()
+    .focus()
+    .command(({ tr }) => {
+      closeHistory(tr)
+      return true
+    })
   const { doc, selection } = editor.state
-  if (selection instanceof AllSelection) {
+  if (block && selection instanceof AllSelection) {
     const last = doc.lastChild
     const trailing =
       doc.childCount > 1 &&
@@ -68,7 +75,7 @@ function formattingChain(editor) {
 function ParagraphStyle({ level, editor }) {
   const [label] = styles.find(([, , value]) => value === level)
   function select(value) {
-    const chain = formattingChain(editor)
+    const chain = formattingChain(editor, true)
     if (value) chain.setHeading({ level: value })
     else chain.setParagraph()
     chain.run()
@@ -112,21 +119,6 @@ export default function Formatting({ editor, pictures, link, setLink }) {
       redo: e.can().redo(),
     }),
   })
-  function run(command) {
-    const chain = lists.some((tool) => tool[3] === command)
-      ? formattingChain(editor)
-      : editor.chain().focus()
-    if (command === 'clearNodes') {
-      // Undo should restore formatting even immediately after applying it.
-      chain
-        .command(({ tr }) => {
-          closeHistory(tr)
-          return true
-        })
-        .unsetAllMarks()
-    }
-    chain[command]().run()
-  }
   const toggles = (tools) =>
     tools.map(([label, Icon, name, command, key]) => (
       <IconButton
@@ -135,7 +127,10 @@ export default function Formatting({ editor, pictures, link, setLink }) {
         title={key ? label + ' (Ctrl/⌘+' + key + ')' : label}
         aria-pressed={current.active[name]}
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => run(command)}
+        onClick={() => {
+          const chain = formattingChain(editor, tools === lists)
+          chain[command]().run()
+        }}
       >
         <Icon />
       </IconButton>
@@ -147,7 +142,7 @@ export default function Formatting({ editor, pictures, link, setLink }) {
       title={label + ' (Ctrl/⌘+' + key + ')'}
       disabled={!current[command]}
       onMouseDown={(e) => e.preventDefault()}
-      onClick={() => run(command)}
+      onClick={() => editor.chain().focus()[command]().run()}
     >
       <Icon />
     </IconButton>
@@ -200,7 +195,9 @@ export default function Formatting({ editor, pictures, link, setLink }) {
             <IconButton
               label="Clear formatting"
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => run('clearNodes')}
+              onClick={() =>
+                formattingChain(editor).unsetAllMarks().clearNodes().run()
+              }
             >
               <RemoveFormatting />
             </IconButton>
