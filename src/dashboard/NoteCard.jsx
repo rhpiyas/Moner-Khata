@@ -164,7 +164,6 @@ export default function NoteCard({ note, act }) {
           <>
             <Link
               className="note-open"
-              aria-label={title}
               state={{ from: pathname }}
               to={'/notes/' + note.id}
               draggable={false}

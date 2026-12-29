@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router-dom'
 import { FileText, Star, Trash2, Settings, LogOut, User } from 'lucide-react'
 import BrandLogo from '../components/common/BrandLogo'
+import { initials } from '../services/profile'
 import { Avatar } from '../components/ui/Indicators'
 import { DecorativeIllustration } from '../components/common/Artwork'
 import flower from '../assets/illustrations/sidebar-flower.svg'
@@ -18,9 +19,13 @@ export function ProfileMenu({ compact }) {
   return (
     <>
       <ActionMenu
-        label={'Account menu for ' + name}
+        label={(compact && !photo ? initials(name) + ' · ' : '') + 'Account menu for ' + name}
         icon={
-          compact ? <Avatar src={photo} name={name} size={38} /> : undefined
+          compact ? (
+            <span aria-hidden="true">
+              <Avatar src={photo} name={name} size={38} />
+            </span>
+          ) : undefined
         }
       >
         <Link to="/profile">
