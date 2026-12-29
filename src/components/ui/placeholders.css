@@ -1,0 +1,44 @@
+.placeholders {
+  pointer-events: none;
+  animation: breathe 1.6s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to { opacity: 0.68; }
+}
+.placeholders .skeleton {
+  width: 88%;
+  background: color-mix(in srgb, var(--border) 44%, var(--card));
+}
+.placeholders .skeleton:first-child {
+  width: min(62%, 18rem);
+  height: 1.45em;
+}
+.placeholders .skeleton:last-child:not(:first-child) {
+  margin-top: auto;
+  width: 36%;
+}
+.placeholders .note-set .panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.placeholders.grid .panel {
+  min-height: clamp(224px, 17.5vw, 280px);
+}
+@container collection (325px < width <= 580px) {
+  .placeholders.grid .panel { min-height: 194px; }
+}
+.placeholder-tools .skeleton:first-child {
+  height: 48px;
+  margin: 24px auto;
+}
+.placeholder-photo .skeleton:first-child {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+}
+.placeholders.stack .panel > .skeleton {
+  height: 44px;
+  margin-block: 12px;
+  border-radius: var(--radius);
+}

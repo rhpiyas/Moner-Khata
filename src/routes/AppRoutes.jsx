@@ -17,13 +17,15 @@ import VerifyEmailPage from '../pages/auth/VerifyEmailPage'
 import SignupPage from '../pages/auth/SignupPage'
 import AppLayout from '../dashboard/AppLayout'
 import Library from '../dashboard/Library'
-import Profile from '../account/Profile'
-import Settings from '../account/Settings'
+import { PageSkeleton } from '../components/ui/Placeholders'
 import { authService } from '../services/authService'
-import Preview from '../pages/DesignSystem/Preview'
+
 import { EmptyState } from '../components/common/Artwork'
 import torn from '../assets/empty-states/not-found.svg'
 
+const Profile = lazy(() => import('../account/Profile'))
+const Settings = lazy(() => import('../account/Settings'))
+const Preview = lazy(() => import('../pages/DesignSystem/Preview'))
 const EditorPage = lazy(() => import('../editor/EditorPage'))
 
 function GuestRoutes() {
@@ -48,13 +50,27 @@ const router = createBrowserRouter(
         <Route
           path="/notes/:noteId"
           element={
-            <Suspense fallback={<p role="status">Opening note…</p>}>
+            <Suspense fallback={<PageSkeleton page="editor" />}>
               <EditorPage />
             </Suspense>
           }
         />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/settings" element={<Settings />} />
+        <Route
+          path="/profile"
+          element={
+            <Suspense fallback={<PageSkeleton page="profile" />}>
+              <Profile />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <Suspense fallback={<PageSkeleton page="settings" />}>
+              <Settings />
+            </Suspense>
+          }
+        />
       </Route>
       <Route
         path="/logout"
@@ -78,7 +94,14 @@ const router = createBrowserRouter(
           <Route path="signup" element={<SignupPage />} />
         </Route>
       </Route>
-      <Route path="/design-system" element={<Preview />} />
+      <Route
+        path="/design-system"
+        element={
+          <Suspense fallback={<PageSkeleton page="preview" />}>
+            <Preview />
+          </Suspense>
+        }
+      />
       <Route
         path="*"
         element={

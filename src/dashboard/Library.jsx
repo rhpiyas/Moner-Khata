@@ -103,6 +103,7 @@ export default function Library({ scope }) {
       </span>
       {preview || !results.length ? (
         <CollectionState
+          mode={mode}
           state={preview ? 'loading' : empty}
           clear={() => setQuery('')}
         />
