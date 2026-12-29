@@ -45,20 +45,27 @@ export function checklistText(item) {
   return typeof item === 'string' ? item : item.text
 }
 
+// Projected records are immutable and replaced on write. Reuse normalized
+// strings while refining a query without retaining discarded revisions.
+const searchIndex = new WeakMap()
+function matches(note, term) {
+  if (!searchIndex.has(note)) {
+    searchIndex.set(note, [
+      note.title || 'Untitled note',
+      note.content,
+      ...note.checklist.map(checklistText),
+    ].map(normalize))
+  }
+  return searchIndex.get(note).some((value) => value.includes(term))
+}
+
 export function selectNotes(notes, scope, query = '', sort) {
   const term = normalize(query)
   const order = validSort(scope, sort)
   return notes
     .filter((note) => {
       if (!inScope(note, scope)) return false
-      return (
-        !term ||
-        [
-          note.title || 'Untitled note',
-          note.content,
-          ...note.checklist.map(checklistText),
-        ].some((value) => normalize(value).includes(term))
-      )
+      return !term || matches(note, term)
     })
     .sort((a, b) => {
       if (scope === 'favorites' && a.isPinned !== b.isPinned)

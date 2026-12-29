@@ -68,6 +68,7 @@ export default function Toolbar({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return
               if (e.key === 'Escape') setQuery('')
               // Release the search keyboard before moving to the floating link.
               if (

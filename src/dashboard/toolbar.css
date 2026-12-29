@@ -231,3 +231,18 @@
     display: none;
   }
 }
+
+.notes-tools .entry,
+.notes-tools .entry > .lucide,
+.view-tools .segments label {
+  transition: color var(--fast), border-color var(--fast);
+}
+.notes-tools .entry:focus-within {
+  border-color: var(--primary);
+}
+.notes-tools .entry:focus-within > .lucide {
+  color: var(--focus);
+}
+.notes-tools .entry button {
+  animation: fade var(--fast);
+}
