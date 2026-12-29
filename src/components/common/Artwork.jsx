@@ -15,13 +15,3 @@ export function DecorativeIllustration({
     <img alt={alt} src={src} className={'art ' + className} />
   )
 }
-export function EmptyState({ illustration, heading, description, action }) {
-  return (
-    <div className="empty stack">
-      <DecorativeIllustration src={illustration} />
-      <h3>{heading}</h3>
-      <p>{description}</p>
-      {action}
-    </div>
-  )
-}

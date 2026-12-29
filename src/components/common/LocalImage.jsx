@@ -42,22 +42,39 @@ function ImageAttempt({ id, alt = '', retry, reportMissing, ...props }) {
         role="status"
         aria-label="Loading image"
         className={'image-placeholder ' + (props.className ?? '')}
-        style={props.width && props.height ? {
-          width: props.width, aspectRatio: props.width + ' / ' + props.height,
-        } : undefined}
+        style={
+          props.width && props.height
+            ? {
+                width: props.width,
+                aspectRatio: props.width + ' / ' + props.height,
+              }
+            : undefined
+        }
       />
     )
   if (src === null)
     return !reportMissing ? (
-      <span className="muted art photo image-placeholder"><ImageOff />Image unavailable</span>
+      <span className="muted art photo image-placeholder">
+        <ImageOff />
+        Image unavailable
+      </span>
     ) : (
       <button
         type="button"
         className="button outline retry-picture"
         onClick={retry}
       >
-        <ImageOff />Image unavailable · Retry
+        <ImageOff />
+        Image unavailable · Retry
       </button>
     )
-  return <img data-local-image="" {...props} src={src} alt={alt} onError={() => setSrc(null)} />
+  return (
+    <img
+      data-local-image=""
+      {...props}
+      src={src}
+      alt={alt}
+      onError={() => setSrc(null)}
+    />
+  )
 }

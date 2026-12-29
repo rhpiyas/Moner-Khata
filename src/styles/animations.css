@@ -9,6 +9,11 @@
     transform: translateY(6px);
   }
 }
+@keyframes breathe {
+  to {
+    opacity: 0.68;
+  }
+}
 @keyframes turn {
   to {
     transform: rotate(1turn);

@@ -39,7 +39,10 @@ function valid(node, depth = 0) {
   if (!types.has(node?.type) || depth > 100) return false
   if (node.content !== undefined && !Array.isArray(node.content)) return false
   if (node.marks !== undefined && !Array.isArray(node.marks)) return false
-  if (node.attrs != null && (typeof node.attrs !== 'object' || Array.isArray(node.attrs)))
+  if (
+    node.attrs != null &&
+    (typeof node.attrs !== 'object' || Array.isArray(node.attrs))
+  )
     return false
   if (node.type === 'text' && (typeof node.text !== 'string' || !node.text))
     return false

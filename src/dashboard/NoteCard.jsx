@@ -182,7 +182,11 @@ export default function NoteCard({ note, act }) {
               <RotateCcw />
               Restore
             </Button>
-            <Button variant="ghost" disabled={restoring} onClick={() => act(note, 'delete')}>
+            <Button
+              variant="ghost"
+              disabled={restoring}
+              onClick={() => act(note, 'delete')}
+            >
               Delete Forever
             </Button>
           </div>

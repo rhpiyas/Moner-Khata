@@ -7,7 +7,7 @@ import { protectPictures } from '../services/imageCleanup'
 import { createRepository } from '../services/noteRepository'
 import { useSyncExternalStore, useState, useRef, useLayoutEffect } from 'react'
 import Modal from '../components/ui/Modal'
-import { Button } from '../components/ui/Actions'
+import { Button, IconButton } from '../components/ui/Actions'
 import {
   useSubmit,
   useNavigation,
@@ -18,7 +18,6 @@ import {
 import { Menu, X } from 'lucide-react'
 import Sidebar, { ProfileMenu } from './Sidebar'
 import BrandLogo from '../components/common/BrandLogo'
-import { IconButton } from '../components/ui/Actions'
 import { sampleNotes } from './sampleNotes'
 import './layout.css'
 
@@ -49,7 +48,10 @@ function MobileHeader() {
         ref={drawer}
         aria-label="Navigation"
         onClick={(e) => {
-          if (e.target === drawer.current || e.target.closest('a, [data-logout]'))
+          if (
+            e.target === drawer.current ||
+            e.target.closest('a, [data-logout]')
+          )
             drawer.current.close()
         }}
       >
@@ -93,7 +95,8 @@ export default function Workspace() {
   useLayoutEffect(() => {
     main.current.toggleAttribute(
       'data-return',
-      previous.current?.startsWith('/notes/') && !pathname.startsWith('/notes/'),
+      previous.current?.startsWith('/notes/') &&
+        !pathname.startsWith('/notes/'),
     )
     const promoted =
       previous.current === '/notes/new' && pathname.startsWith('/notes/')
@@ -119,11 +122,7 @@ export default function Workspace() {
             onClose={() => show(false)}
           >
             <div className="row account-buttons">
-              <Button
-                data-initial-focus
-                variant="outline"
-                data-dismiss
-              >
+              <Button data-initial-focus variant="outline" data-dismiss>
                 Cancel
               </Button>
               <Button
@@ -148,7 +147,11 @@ export default function Workspace() {
           {repository.warning && (
             <p role="alert">
               {repository.warning}{' '}
-              {!editing && <Button variant="outline" onClick={repository.refresh}>Retry</Button>}
+              {!editing && (
+                <Button variant="outline" onClick={repository.refresh}>
+                  Retry
+                </Button>
+              )}
             </p>
           )}
           <Outlet

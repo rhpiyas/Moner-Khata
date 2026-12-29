@@ -38,9 +38,7 @@ export default function ActionMenu({ label, children, icon = <Ellipsis /> }) {
         8,
         Math.min(
           innerHeight - menu.offsetHeight - 8,
-          below
-            ? box.bottom + 4
-            : box.top - menu.offsetHeight - 4,
+          below ? box.bottom + 4 : box.top - menu.offsetHeight - 4,
         ),
       ) + 'px'
     const selected = menu.querySelector('[aria-pressed="true"]:enabled')

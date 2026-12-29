@@ -37,8 +37,7 @@ export default function EditorPage() {
     ? blank
     : (repository.failed.get(noteId)?.note ??
       notes.find((n) => n.id === noteId && !n.deletedAt))
-  if (!initial || !checkDocument(initial.doc))
-    return <Problem note />
+  if (!initial || !checkDocument(initial.doc)) return <Problem note />
   return <Writing key={initial.id} {...{ initial, creating, repository }} />
 }
 
@@ -102,9 +101,10 @@ function Writing({ initial, creating, repository }) {
     const root = document.documentElement.style
     function measure() {
       const top = strip.offsetHeight + 10
-      const bottom = getComputedStyle(footer).position === 'sticky'
-        ? footer.offsetHeight + 12
-        : 12
+      const bottom =
+        getComputedStyle(footer).position === 'sticky'
+          ? footer.offsetHeight + 12
+          : 12
       root.setProperty('--editor-top', top + 'px')
       root.setProperty('--editor-bottom', bottom + 'px')
       const edges = { top, bottom, left: 0, right: 0 }
@@ -216,11 +216,7 @@ function Writing({ initial, creating, repository }) {
             </p>
           )}
           <div className="stack">
-            <Button
-              data-initial-focus
-              variant="outline"
-              data-dismiss
-            >
+            <Button data-initial-focus variant="outline" data-dismiss>
               Keep editing
             </Button>
             <Button

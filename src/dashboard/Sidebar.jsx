@@ -19,7 +19,11 @@ export function ProfileMenu({ compact }) {
   return (
     <>
       <ActionMenu
-        label={(compact && !photo ? initials(name) + ' · ' : '') + 'Account menu for ' + name}
+        label={
+          (compact && !photo ? initials(name) + ' · ' : '') +
+          'Account menu for ' +
+          name
+        }
         icon={
           compact ? (
             <span aria-hidden="true">

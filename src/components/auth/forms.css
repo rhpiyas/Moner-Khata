@@ -64,8 +64,7 @@
   line-height: 1.25;
   font-style: italic;
 }
-.auth-book [role='alert'],
-.session [role='alert'] {
+.auth-book [role='alert'] {
   color: var(--danger);
   font-style: normal;
   animation: fade var(--fast) var(--ease);
@@ -119,13 +118,6 @@
   .login-options input {
     appearance: auto;
   }
-}
-.session {
-  min-height: 100dvh;
-  text-align: center;
-  align-content: center;
-  justify-items: center;
-  padding: var(--page);
 }
 @media (max-width: 850px) {
   .auth-form {

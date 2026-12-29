@@ -50,11 +50,14 @@ export function checklistText(item) {
 const searchIndex = new WeakMap()
 function matches(note, term) {
   if (!searchIndex.has(note)) {
-    searchIndex.set(note, [
-      note.title || 'Untitled note',
-      note.content,
-      ...note.checklist.map(checklistText),
-    ].map(normalize))
+    searchIndex.set(
+      note,
+      [
+        note.title || 'Untitled note',
+        note.content,
+        ...note.checklist.map(checklistText),
+      ].map(normalize),
+    )
   }
   return searchIndex.get(note).some((value) => value.includes(term))
 }

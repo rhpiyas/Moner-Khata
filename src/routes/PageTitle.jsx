@@ -20,7 +20,9 @@ export default function PageTitle() {
   const { pathname } = useLocation()
   useLayoutEffect(() => {
     const path = pathname.replace(/\/+$/, '').toLowerCase()
-    const fallback = /^\/notes\/[^/]+$/.test(path) ? 'Note Editor' : 'Page Not Found'
+    const fallback = /^\/notes\/[^/]+$/.test(path)
+      ? 'Note Editor'
+      : 'Page Not Found'
     document.title = (titles.get(path) ?? fallback) + ' — MonerKhata'
   }, [pathname])
   return <Outlet />

@@ -161,10 +161,6 @@
 .trash-actions button + button {
   position: relative;
 }
-.trash .note-body,
-.favorites .note-body {
-  white-space: pre-line;
-}
 .trash time {
   font-style: italic;
 }

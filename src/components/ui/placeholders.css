@@ -2,9 +2,6 @@
   pointer-events: none;
   animation: breathe 1.6s ease-in-out infinite alternate;
 }
-@keyframes breathe {
-  to { opacity: 0.68; }
-}
 .placeholders .skeleton {
   width: 88%;
   background: color-mix(in srgb, var(--border) 44%, var(--card));

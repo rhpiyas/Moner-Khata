@@ -105,8 +105,12 @@ export async function storeImage(file) {
 const reads = new Map()
 export async function loadImage(id) {
   if (!reads.has(id))
-    reads.set(id, transact('readonly', (store) => store.get(id))
-      .finally(() => reads.delete(id)))
+    reads.set(
+      id,
+      transact('readonly', (store) => store.get(id)).finally(() =>
+        reads.delete(id),
+      ),
+    )
   const file = await reads.get(id)
   if (!file || !formats.includes(file.type)) throw Error('Missing image')
   return URL.createObjectURL(file)
