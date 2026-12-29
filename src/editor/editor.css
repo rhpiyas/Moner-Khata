@@ -110,6 +110,9 @@ html:has(.manuscript) {
     0 4px var(--background);
 }
 .format-strip {
+  container-type: inline-size;
+  display: flex;
+  justify-content: center;
   position: sticky;
   top: 0;
   z-index: 3;
@@ -118,9 +121,7 @@ html:has(.manuscript) {
   margin-bottom: 12px;
 }
 .format {
-  margin-inline: auto;
-  width: fit-content;
-  max-width: 100%;
+  flex: none;
   padding: var(--s1);
   border-radius: 12px;
   border: 1px solid var(--outline);
@@ -165,6 +166,36 @@ html:has(.manuscript) {
 }
 .format button:disabled {
   opacity: 0.5;
+}
+/* Size against the writing column, including when the sidebar is open. */
+@container (width < 700px) {
+  .format-group > button {
+    width: 36px;
+  }
+  .format-group + .format-group::before,
+  .format-row + .format-row::before {
+    margin-inline: 1px;
+  }
+}
+@container (width < 650px) {
+  .format {
+    flex-direction: column;
+  }
+  .format-row + .format-row::before {
+    display: none;
+  }
+  .format-group > button {
+    width: clamp(32px, calc((100cqi - 59px) / 8), 44px);
+    height: 42px;
+  }
+}
+@container (width < 320px) {
+  .format {
+    padding: 3px;
+  }
+  .format-group + .format-group::before {
+    margin-inline: 0;
+  }
 }
 .sheet {
   --sprig: clamp(92px, 10vw, 158px);
