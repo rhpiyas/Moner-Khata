@@ -1,6 +1,6 @@
 # MonerKhata database setup
 
-Phase 3.2 set up the local CLI and three migration files. Phases 3.3–3.5 added the profiles, notes and user settings SQL. All migrations remain unapplied. The hosted database is unchanged.
+Phase 3.2 set up the local CLI and three migration files. Phases 3.3–3.5 added the profiles, notes and user settings SQL. Phase 3.6 adds indexes and JSONB checks in a fourth file. All migrations remain unapplied. The hosted database is unchanged.
 
 ## Local tools
 
@@ -17,17 +17,18 @@ Work on `backend/database-schema`. Before generating a migration, check `supabas
 
 ### Migration progress
 
-All three files exist in `supabase/migrations/`. Static review checks the files without running SQL. Database verification is a separate step after execution.
+All four files exist in `supabase/migrations/`. Static review checks the files without running SQL. Database verification is a separate step after execution.
 
 | Migration file | SQL implementation | Static SQL review | Executed | Database verified |
 | --- | --- | --- | --- | --- |
 | `20261229175101_create_profiles.sql` | Complete (3.3) | Passed | No | No |
 | `20261229175110_create_notes.sql` | Complete (3.4) | Passed | No | No |
 | `20261229175116_create_user_settings.sql` | Complete (3.5) | Passed | No | No |
+| `20261229181856_optimize_schema.sql` | Complete (3.6) | Passed | No | No |
 
 Keep the existing filenames and timestamps. Review changes to these files without applying them or marking them as executed.
 
-- **Phase 3.6** covers relationships, constraints, indexes and a full schema review.
+- **Phase 3.6** reviewed the schema and defined four indexes and five additional checks.
 - **Phase 3.7** will link the project, apply migrations and verify the database at runtime before merging into `main`.
 
 ## Planned database relationships
@@ -215,6 +216,27 @@ LocalStorage stores strings. The dotted paths below identify keys inside the sin
 Today these keys are browser-local and shared across mock accounts. Theme, layout and auto-save follow storage events across tabs. Each collection reads its sort when opened. If storage is unavailable, the app uses defaults and keeps changes in memory.
 
 Future integration will initialize settings after registration, load the account's preferences after login, and persist edits for other devices to retrieve. Retain local fallbacks when offline and reconcile changes per account. This migration adds no synchronization or data import.
+
+## Backend Phase 3.6 — Schema Optimization
+
+`20261229181856_optimize_schema.sql` follows the profiles, notes and user settings migrations. It adds indexes for the default library views and validates JSONB on `public.notes` and `public.user_settings`. These two tables must exist first. The migration leaves profiles unchanged and has not been applied.
+
+### Index inventory and query patterns
+
+All four definitions use PostgreSQL's default B-tree method. The three collection queries filter by one owner. The final `id ASC` gives equal timestamps a stable order for pagination.
+
+| Index | Table | Ordered columns | Type | Predicate | Intended query and potential benefit | Write and storage cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| `idx_notes_user_id` | `public.notes` | `user_id` | Full B-tree | All rows | Find all notes for an owner, including Trash, during lookups and cascading account deletion | One entry per note, maintained on insert, owner change and removal |
+| `idx_notes_active_user_pinned_updated` | `public.notes` | `user_id, is_pinned DESC, updated_at DESC, id ASC` | Partial B-tree | `deleted_at IS NULL` | All Notes in pinned-first, recently edited order may avoid a separate sort | Active rows only. Edits, pin changes and Trash transitions require maintenance |
+| `idx_notes_favorites_user_pinned_updated` | `public.notes` | `user_id, is_pinned DESC, updated_at DESC, id ASC` | Partial B-tree | `is_favorite = TRUE AND deleted_at IS NULL` | Favorites in the same order may scan fewer entries when favorites are sparse | Extra entry for each active favorite. Edits and membership changes add writes |
+| `idx_notes_trash_user_deleted` | `public.notes` | `user_id, deleted_at DESC, id ASC` | Partial B-tree | `deleted_at IS NOT NULL` | Read one user's Trash newest deletion first | Trashed rows only. Moving, restoring and purging change membership |
+
+Primary keys already index individual note IDs and the shared profile and settings UUIDs. The notes foreign key alone does not index `user_id`. No individual partial index covers all notes for a cascade. No separate flag indexes are needed for these planned queries.
+
+A query must imply the [partial index predicate](https://www.postgresql.org/docs/current/indexes-partial.html) for PostgreSQL to consider that index. The collection indexes target the default order. Title, creation date and oldest-first sorting may require separate sorts. The user-first Trash index targets per-owner reads, leaving global retention cleanup for separate evaluation.
+
+Autosaves that change `updated_at` can update both the active and Favorites indexes for one note. Compare the overlapping indexes with realistic favorite ratios, write rates and storage use before drawing performance conclusions. Evaluate full-text and Bengali search separately.
 
 ## Local files
 
