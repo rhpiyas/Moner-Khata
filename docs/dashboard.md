@@ -68,8 +68,9 @@ A future Supabase adapter will need authenticated user IDs, private avatar stora
 
 ## Local editor
 
-- The editor shares the signed-in layout. Open DIU360 ideas for the reference checklist. Enter in the title focuses the body. Select text before applying formatting. Ctrl or Command with K opens the link dialog, and S saves. The toolbar menu includes headings, lists, undo, redo and clear formatting.
-- On screens 460px and wider, Undo and Redo sit on the centered toolbar. Smaller screens keep both in More formatting. The toolbar and its divider stay above the scrolling text.
+- The editor shares the signed-in layout. Open DIU360 ideas for the reference checklist. Enter in the title focuses the body. Select text before applying formatting. Ctrl or Command with K opens the link dialog, and S saves.
+- The first control shows the current paragraph style. Choose Normal paragraph, Heading 2 or Heading 3. Open the menu with Enter, Space or an arrow key. Move with the arrow keys, select with Enter or Space and dismiss with Escape.
+- Bold, Italic and Underline can be active together. Checklist, Bullet list and Numbered list convert the current list or selected lines. Link, Image, Undo, Redo and Clear formatting follow. The centered toolbar uses two rows when the writing column is narrower than 650px. Both rows and the divider stay above the scrolling text.
 - Select an image to change alignment, edit its description or choose Small, Medium, Large, Full or Reset. Presets use 25%, 50%, 75% or 100% of the writing width, capped at the original size. On wide screens the corner handle commits one undo step on release. Escape dismisses the controls. Changes to size, alignment and alternative text belong to that document, so duplicates can safely share one image.
 - The file limit is 5,242,880 bytes, with a decoded limit of 40 million pixels and 16,384 pixels per side. Retry image repeats a failed storage write. A missing image can be retried in place without deleting the note.
 - A blank draft gets a persistent URL after its first meaningful save. Autosave waits 850ms after changes with a five-second limit during continuous input. With Auto-save enabled, Done, Back and editor cleanup flush pending edits.
