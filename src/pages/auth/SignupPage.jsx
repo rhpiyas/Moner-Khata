@@ -39,7 +39,6 @@ export default function SignupPage() {
       <TextInput
         {...field('fullName')}
         label="Full name"
-        placeholder="Your full name"
         autoComplete="name"
         leading={<User />}
       />

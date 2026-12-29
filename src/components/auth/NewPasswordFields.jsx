@@ -12,16 +12,12 @@ export default function NewPasswordFields({ field, reset = false }) {
       <PasswordInput
         {...common}
         {...field('password')}
-        placeholder={reset ? 'Enter a new password' : 'Create a password'}
         label={reset ? 'New password' : 'Password'}
         helper={`At least ${PASSWORD_MIN_LENGTH} characters`}
       />
       <PasswordInput
         {...common}
         {...field('confirmation')}
-        placeholder={
-          reset ? 'Confirm your new password' : 'Confirm your password'
-        }
         label={reset ? 'Confirm new password' : 'Confirm password'}
       />
     </>
