@@ -1,3 +1,4 @@
+import '../../dashboard/grid.css'
 import { Skeleton } from './Indicators'
 import { PaperCard } from '../layout/Paper'
 import './placeholders.css'

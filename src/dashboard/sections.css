@@ -1,6 +1,3 @@
-.collections {
-  container: collection / inline-size;
-}
 .note-section + .note-section {
   margin-top: 26px;
 }
@@ -15,18 +12,6 @@
 }
 .note-section h2 svg {
   transform: rotate(35deg);
-}
-.note-set {
-  display: grid;
-  gap: clamp(14px, 1.6vw, 28px);
-}
-.grid .note-set {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-@container collection (max-width:840px) {
-  .grid .note-set {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @container collection (325px < width <= 840px) {
   .grid .pinned > .note:last-child:nth-child(odd) {
@@ -49,11 +34,6 @@
       width: 41%;
       height: clamp(62px, 18cqi, 100px);
     }
-  }
-}
-@container collection (max-width:325px) {
-  .grid .note-set {
-    grid-template-columns: 1fr;
   }
 }
 .list .panel {

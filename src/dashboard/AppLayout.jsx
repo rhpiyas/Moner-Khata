@@ -12,7 +12,6 @@ import {
   useSubmit,
   useNavigation,
   Link,
-  Navigate,
   Outlet,
   useLocation,
 } from 'react-router-dom'
@@ -20,7 +19,6 @@ import { Menu, X } from 'lucide-react'
 import Sidebar, { ProfileMenu } from './Sidebar'
 import BrandLogo from '../components/common/BrandLogo'
 import { IconButton } from '../components/ui/Actions'
-import { authService } from '../services/authService'
 import { sampleNotes } from './sampleNotes'
 import './layout.css'
 
@@ -66,11 +64,7 @@ function MobileHeader() {
     </header>
   )
 }
-export default function AppLayout() {
-  if (!authService?.getSession()) return <Navigate to="/login" replace />
-  return <Workspace />
-}
-function Workspace() {
+export default function Workspace() {
   const [confirm, show] = useState(false)
   const submit = useSubmit()
   const { formAction } = useNavigation()

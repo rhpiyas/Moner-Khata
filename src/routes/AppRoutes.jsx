@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import {
   Navigate,
+  useOutletContext,
   Outlet,
   Route,
   createBrowserRouter,
@@ -14,17 +15,35 @@ import ResetPasswordPage from '../pages/auth/ResetPasswordPage'
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage'
 import VerifyEmailPage from '../pages/auth/VerifyEmailPage'
 import SignupPage from '../pages/auth/SignupPage'
-import AppLayout from '../dashboard/AppLayout'
-import Library from '../dashboard/Library'
-import { PageSkeleton } from '../components/ui/Placeholders'
+import { CollectionSkeleton, PageSkeleton } from '../components/ui/Placeholders'
 import { authService } from '../services/authService'
 
 import Problem from './Problem'
 
+const Workspace = lazy(() => import('../dashboard/AppLayout'))
+const Library = lazy(() => import('../dashboard/Library'))
 const Profile = lazy(() => import('../account/Profile'))
 const Settings = lazy(() => import('../account/Settings'))
 const Preview = lazy(() => import('../pages/DesignSystem/Preview'))
 const EditorPage = lazy(() => import('../editor/EditorPage'))
+
+function AppLayout() {
+  if (!authService?.getSession()) return <Navigate to="/login" replace />
+  return (
+    <Suspense fallback={<PageSkeleton page="notebook" />}>
+      <Workspace />
+    </Suspense>
+  )
+}
+
+function CollectionRoute({ scope }) {
+  const { mode } = useOutletContext()
+  return (
+    <Suspense fallback={<CollectionSkeleton mode={mode} />}>
+      <Library key={scope} scope={scope} />
+    </Suspense>
+  )
+}
 
 function GuestRoutes() {
   return authService?.getSession() ? (
@@ -42,7 +61,7 @@ const router = createBrowserRouter(
           <Route
             key={scope}
             path={'/' + scope}
-            element={<Library key={scope} scope={scope} />}
+            element={<CollectionRoute scope={scope} />}
           />
         ))}
         <Route
