@@ -1,6 +1,6 @@
 # MonerKhata database setup
 
-Phase 3.2 set up the local CLI and three migration files. Phases 3.3–3.5 added the profiles, notes and user settings SQL. Phase 3.6 adds indexes and JSONB checks in a fourth file. All migrations remain unapplied. The hosted database is unchanged.
+Phase 3.2 set up the local CLI and three migration files. Phases 3.3–3.5 added the profiles, notes and user settings SQL. Phase 3.6 added indexes and JSONB checks in a fourth file. Phase 3.7B deployed all four migrations to production and verified the database catalog. Runtime behavior tests remain pending.
 
 ## Local tools
 
@@ -17,21 +17,32 @@ Work on `backend/database-schema`. Before generating a migration, check `supabas
 
 ### Migration progress
 
-All four files exist in `supabase/migrations/`. Static review checks the files without running SQL. Database verification is a separate step after execution.
+The files in `supabase/migrations/` were applied in the order below. Each local timestamp matches its remote migration history entry. Catalog verification covers the deployed definitions. It does not establish runtime behavior.
 
-| Migration file | SQL implementation | Static SQL review | Executed | Database verified |
+| Migration file | SQL implementation | Static SQL review | Production | Catalog verification |
 | --- | --- | --- | --- | --- |
-| `20261229175101_create_profiles.sql` | Complete (3.3) | Passed | No | No |
-| `20261229175110_create_notes.sql` | Complete (3.4) | Passed | No | No |
-| `20261229175116_create_user_settings.sql` | Complete (3.5) | Passed | No | No |
-| `20261229181856_optimize_schema.sql` | Complete (3.6) | Passed | No | No |
+| `20261229175101_create_profiles.sql` | Complete (3.3) | Passed | Applied | Passed |
+| `20261229175110_create_notes.sql` | Complete (3.4) | Passed | Applied | Passed |
+| `20261229175116_create_user_settings.sql` | Complete (3.5) | Passed | Applied | Passed |
+| `20261229181856_optimize_schema.sql` | Complete (3.6) | Passed | Applied | Passed |
 
-Keep the existing filenames and timestamps. Review changes to these files without applying them or marking them as executed.
+Preserve the applied migration files and their timestamps. Use a new migration for future changes.
 
-- **Phase 3.6** reviewed the schema and defined four indexes and five additional checks.
-- **Phase 3.7** will link the project, apply migrations and verify the database at runtime before merging into `main`.
+## Phase 3.7B — Production deployment
 
-## Planned database relationships
+The local Supabase CLI 3.8.0 applied the four migrations from `backend/database-schema` at `c543062` to the linked `moner-kotha` production project. The authenticated project reference matched the approved target. Before deployment the remote migration history was empty, the read-only catalog inspection found no conflicting objects in `public`, and the dry run listed only the four files above.
+
+The push excluded Vault updates, seed data and custom roles. The final dry run reported an up-to-date database and zero pending migrations.
+
+| Table | Columns | Primary key | Foreign key to `auth.users(id)` | Validated CHECK constraints | RLS | Policies |
+| --- | ---: | --- | --- | ---: | --- | ---: |
+| `public.profiles` | 5 | `id` | `id` | 0 | Enabled | 0 |
+| `public.notes` | 9 | `id` | `user_id` | 1 | Enabled | 0 |
+| `public.user_settings` | 6 | `user_id` | `user_id` | 6 | Enabled | 0 |
+
+Read-only PostgreSQL catalog inspection confirmed column types, nullability and defaults against the definitions below, including both JSONB defaults. All three foreign keys specify `ON DELETE CASCADE`. All three primary key indexes and the four additional notes indexes were valid and ready. The B-tree keys and partial predicates matched the optimization migration. No application rows were read or written during verification.
+
+## Database relationships
 
 Each application table references Supabase Auth directly. A user can own notes or configure settings before a profile exists.
 
@@ -74,7 +85,7 @@ erDiagram
 
 ## Profiles schema
 
-The unapplied migration `20261229175101_create_profiles.sql` defines `public.profiles` for display names and optional avatars. Supabase Auth manages identity and email.
+The migration `20261229175101_create_profiles.sql` defines `public.profiles` for display names and optional avatars. Supabase Auth manages identity and email.
 
 | Column | PostgreSQL type | Nullable | Default | Meaning |
 | --- | --- | --- | --- | --- |
@@ -88,11 +99,11 @@ Every profile must use the UUID of exactly one existing Auth user. The shared pr
 
 Both timestamp defaults apply on insert when the value is omitted. A future trigger will refresh `updated_at` on edits.
 
-The migration enables row level security (RLS) without policies. Once applied, ordinary API users will have no row access until applicable policies are added. Policies and API permissions are planned for Phase 8.
+Row level security (RLS) is enabled with no policies. Policies and API permissions are planned for Phase 8.
 
 ## Notes schema
 
-The unapplied migration `20261229175110_create_notes.sql` defines `public.notes` for private rich-text notes. Phase 3.4 covers the SQL and static review. Execution is pending.
+The migration `20261229175110_create_notes.sql` defines `public.notes` for private rich-text notes.
 
 | Column | PostgreSQL type | Key | Nullable | Default | Purpose |
 | --- | --- | --- | --- | --- | --- |
@@ -110,7 +121,7 @@ The unapplied migration `20261229175110_create_notes.sql` defines `public.notes`
 
 Each note must have exactly one existing Auth user. The caller supplies `user_id`, which can repeat across notes. The app may supply a UUID from `crypto.randomUUID()`, or omit `id` for PostgreSQL to generate one. Permanently deleting the Auth user removes their note rows via `ON DELETE CASCADE`. External Storage objects require separate cleanup.
 
-The foreign key checks that the owner exists. It cannot establish that the caller is the owner. The migration enables RLS without policies, so after execution ordinary API users will have no row access until policies are added. Phase 8 will review API permissions and define policies for reading, creating, updating and deleting only one's own notes. No public access is intended.
+The foreign key checks that the owner exists. It cannot establish that the caller is the owner. RLS is enabled with no policies. Phase 8 will review API permissions and define policies for reading, creating, updating and deleting only one's own notes. No public access is intended.
 
 ### Tiptap documents
 
@@ -153,7 +164,7 @@ Before importing local notes, account for these differences in `src/services/not
 
 ## User settings schema
 
-The unapplied migration `20261229175116_create_user_settings.sql` defines `public.user_settings` for account preferences. Phase 3.5 implements and statically reviews the SQL. Execution and runtime verification are pending.
+The migration `20261229175116_create_user_settings.sql` defines `public.user_settings` for account preferences.
 
 | Column | PostgreSQL type | Key | Nullable | Default | Purpose |
 | --- | --- | --- | --- | --- | --- |
@@ -168,7 +179,7 @@ The unapplied migration `20261229175116_create_user_settings.sql` defines `publi
 
 Each settings row requires an existing Auth UUID. Using it as the primary key limits each user to zero or one row. Permanently deleting the Auth user removes that row via `ON DELETE CASCADE`. The migration does not create settings automatically.
 
-The migration enables RLS without policies. Once applied, ordinary API users will have no row access until applicable policies exist. Phase 8 will review API permissions and add policies for users to read, create and update only their own settings. No public or cross-account access is intended.
+RLS is enabled with no policies. Phase 8 will review API permissions and add policies for users to read, create and update only their own settings. No public or cross-account access is intended.
 
 ### Preference rules
 
@@ -219,7 +230,7 @@ Future integration will initialize settings after registration, load the account
 
 ## Backend Phase 3.6 — Schema Optimization
 
-`20261229181856_optimize_schema.sql` follows the profiles, notes and user settings migrations. It adds indexes for the default library views and validates JSONB on `public.notes` and `public.user_settings`. These two tables must exist first. The migration leaves profiles unchanged and has not been applied.
+`20261229181856_optimize_schema.sql` follows the profiles, notes and user settings migrations. It adds indexes for the default library views and validates JSONB on `public.notes` and `public.user_settings`. These two tables must exist first. The migration left profiles unchanged.
 
 ### Index inventory and query patterns
 
@@ -254,23 +265,18 @@ Both JSON defaults meet these rules. An empty content array in `{"type":"doc","c
 
 ### Relationships, timestamps and security
 
-The [ER diagram](#planned-database-relationships) shows the three direct UUID references to `auth.users(id)`. The shared primary and foreign keys allow at most one profile and one settings row per account. Each note has an independent primary key and one required owner, allowing many notes per account. All three foreign keys specify `ON DELETE CASCADE`. Storage cleanup remains separate.
+The [ER diagram](#database-relationships) shows the three direct UUID references to `auth.users(id)`. The shared primary and foreign keys allow at most one profile and one settings row per account. Each note has an independent primary key and one required owner, allowing many notes per account. All three foreign keys specify `ON DELETE CASCADE`. Storage cleanup remains separate.
 
 Profiles and notes have `created_at` and `updated_at`. Settings have only `updated_at`. These timestamps default to `NOW()` on insert. The nullable notes field `deleted_at` starts as NULL. Automatic edit timestamps, signup triggers for profile and settings creation, and scheduled cleanup remain future work.
 
-All three table migrations enable RLS. Static review found no policies, broad grants or bypass functions. Runtime enforcement is unverified. Phase 8 will address ownership policies, API permissions and authorization tests. Verify that anonymous users and other accounts cannot read or change private rows.
+The catalog confirms RLS is enabled on all three tables. With no policies, ordinary roles subject to RLS are expected to have no row access. This behavior has not been tested.
 
-### Phase 3.7 execution checklist
+### Remaining verification
 
-These steps are pending. Phase 3.6 used file-based checks only.
-
-- [ ] Confirm the Supabase organization, project name and project reference. Confirm the linked target is the intended remote before applying changes. Keep credentials private and out of logs and Git.
-- [ ] Check GitHub branch status and review the pending migration diff. Compare remote migration history and existing tables, indexes and constraints for conflicts. Confirm the order is profiles, notes, user settings, then optimization.
-- [ ] Apply the reviewed migrations in Phase 3.7. Check migration history and verify all three tables, column types, defaults, primary keys and cascading foreign keys.
-- [ ] Verify the four index definitions, partial predicates and all checks in PostgreSQL. With representative test data in a safe environment, test defaults, invalid documents, missing sort keys, JSON nulls and disallowed sort values.
-- [ ] Confirm RLS is enabled on all three tables and test default denial with ordinary API roles. Repeat user isolation tests with distinct accounts when Phase 8 policies are available.
-- [ ] Compare `EXPLAIN` estimates with `EXPLAIN ANALYZE` results for representative read queries. The latter runs the query. Measure actual latency, index size and autosave costs across different note counts and favorite ratios.
-- [ ] After successful verification, confirm the branch is synchronized with GitHub, merge into `main` and verify the remote commit.
+- [ ] **Phase 3.7C** — Verify runtime behavior in a safe test environment. Cover defaults, constraints, invalid documents, optional sort keys, JSON nulls, cascading deletes and default denial for ordinary API roles. No test users or records were created in Phase 3.7B.
+- [ ] Compare `EXPLAIN` estimates with `EXPLAIN ANALYZE` results for representative reads. The latter runs the query. Measure latency, index size and autosave costs across note counts and favorite ratios.
+- [ ] After successful verification and approval, confirm GitHub branch status before merging into `main`. No merge was performed in Phase 3.7B.
+- [ ] **Phase 8** — Review API permissions and implement ownership policies. Test anonymous access and cross-account isolation with distinct accounts.
 
 ## Local files
 
