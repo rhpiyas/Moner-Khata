@@ -21,3 +21,14 @@ CREATE INDEX idx_notes_favorites_user_pinned_updated
 CREATE INDEX idx_notes_trash_user_deleted
     ON public.notes (user_id, deleted_at DESC, id ASC)
     WHERE deleted_at IS NOT NULL;
+
+-- Require a Tiptap root. IS TRUE prevents an unknown result from passing.
+ALTER TABLE public.notes
+    ADD CONSTRAINT notes_doc_structure_check
+    CHECK ((
+        jsonb_typeof(doc) = 'object'
+        AND doc ? 'type'
+        AND doc ->> 'type' = 'doc'
+        AND doc ? 'content'
+        AND jsonb_typeof(doc -> 'content') = 'array'
+    ) IS TRUE);
