@@ -22,10 +22,12 @@ import {
 import ActionMenu from '../dashboard/ActionMenu'
 import { IconButton } from '../components/ui/Actions'
 
-const tools = [
+const marks = [
   ['Bold', Bold, 'bold', 'toggleBold', 'B'],
   ['Italic', Italic, 'italic', 'toggleItalic', 'I'],
   ['Underline', Underline, 'underline', 'toggleUnderline', 'U'],
+]
+const lists = [
   ['Checklist', ListChecks, 'taskList', 'toggleTaskList'],
   ['Bullet list', List, 'bulletList', 'toggleBulletList'],
   ['Numbered list', ListOrdered, 'orderedList', 'toggleOrderedList'],
@@ -78,7 +80,9 @@ export default function Formatting({ editor, pictures, link, setLink }) {
   const current = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
-      active: tools.map(([, , name]) => e.isActive(name)),
+      active: Object.fromEntries(
+        [...marks, ...lists].map(([, , name]) => [name, e.isActive(name)]),
+      ),
       level: [2, 3].find((level) => e.isActive('heading', { level })) ?? 0,
       link: e.isActive('link'),
       undo: e.can().undo(),
@@ -98,6 +102,19 @@ export default function Formatting({ editor, pictures, link, setLink }) {
     }
     chain[command]().run()
   }
+  const toggles = (tools) =>
+    tools.map(([label, Icon, name, command, key]) => (
+      <IconButton
+        key={name}
+        label={label}
+        title={key ? label + ' (Ctrl/⌘+' + key + ')' : label}
+        aria-pressed={current.active[name]}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => run(command)}
+      >
+        <Icon />
+      </IconButton>
+    ))
   const historyButtons = historyTools.map(([label, Icon, command, key]) => (
     <IconButton
       key={command}
@@ -113,55 +130,57 @@ export default function Formatting({ editor, pictures, link, setLink }) {
   return (
     <div className="format-strip paper">
       <div className="format" role="group" aria-label="Text formatting">
-        <ParagraphStyle editor={editor} level={current.level} />
-        {tools.map(([label, Icon, name, command, key], i) => (
-          <IconButton
-            key={name}
-            label={label}
-            title={key ? label + ' (Ctrl/⌘+' + key + ')' : label}
-            aria-pressed={current.active[i]}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => run(command)}
-          >
-            <Icon />
-          </IconButton>
-        ))}
-        <IconButton
-          label="Insert link"
-          title="Insert or edit link (Ctrl/⌘+K)"
-          aria-pressed={current.link}
-          onClick={() => setLink(true)}
-        >
-          <Link2 />
-        </IconButton>
-        {link && <LinkDialog editor={editor} close={() => setLink(false)} />}
-        <IconButton
-          label="Insert image"
-          disabled={pictures.pending}
-          onClick={() => picker.current.click()}
-        >
-          <ImagePlus />
-        </IconButton>
-        <input
-          hidden
-          ref={picker}
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/webp"
-          aria-label="Choose images"
-          onChange={(e) => {
-            pictures.insert(Array.from(e.target.files))
-            e.target.value = ''
-          }}
-        />
-        {historyButtons}
-        <IconButton
-          label="Clear formatting"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => run('clearNodes')}
-        >
-          <RemoveFormatting />
-        </IconButton>
+        <div className="format-row">
+          <div className="format-group">
+            <ParagraphStyle editor={editor} level={current.level} />
+          </div>
+          <div className="format-group">{toggles(marks)}</div>
+        </div>
+        <div className="format-row">
+          <div className="format-group">{toggles(lists)}</div>
+          <div className="format-group">
+            <IconButton
+              label="Insert link"
+              title="Insert or edit link (Ctrl/⌘+K)"
+              aria-pressed={current.link}
+              onClick={() => setLink(true)}
+            >
+              <Link2 />
+            </IconButton>
+            {link && (
+              <LinkDialog editor={editor} close={() => setLink(false)} />
+            )}
+            <IconButton
+              label="Insert image"
+              disabled={pictures.pending}
+              onClick={() => picker.current.click()}
+            >
+              <ImagePlus />
+            </IconButton>
+            <input
+              hidden
+              ref={picker}
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              aria-label="Choose images"
+              onChange={(e) => {
+                pictures.insert(Array.from(e.target.files))
+                e.target.value = ''
+              }}
+            />
+          </div>
+          <div className="format-group">{historyButtons}</div>
+          <div className="format-group">
+            <IconButton
+              label="Clear formatting"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => run('clearNodes')}
+            >
+              <RemoveFormatting />
+            </IconButton>
+          </div>
+        </div>
       </div>
     </div>
   )

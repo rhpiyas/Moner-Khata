@@ -119,41 +119,49 @@ html:has(.manuscript) {
 }
 .format {
   margin-inline: auto;
-  display: flex;
-  align-items: center;
   width: fit-content;
   max-width: 100%;
-  padding: 3px;
+  padding: var(--s1);
   border-radius: 12px;
   border: 1px solid var(--outline);
   background: color-mix(in srgb, var(--sidebar-bg) 45%, transparent);
   box-shadow: 0 2px 3px var(--line);
 }
-.format > button {
-  width: clamp(36px, 5vw, 62px);
-  min-height: 44px;
-  flex-shrink: 1;
+.format,
+.format-row,
+.format-group {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
 }
-.format > button .lucide {
-  width: 24px;
-  height: 24px;
-}
-.format > :is(button:nth-child(4), input[type='file'] + .history-tool) {
-  margin-left: 8px;
-  position: relative;
-}
-.format > :is(button:nth-child(4), input[type='file'] + .history-tool)::before {
+.format-group + .format-group::before,
+.format-row + .format-row::before {
   content: '';
-  position: absolute;
-  left: -5px;
-  height: 60%;
-  border-left: 1px solid var(--outline);
+  width: 1px;
+  height: 20px;
+  margin-inline: 3px;
+  background: var(--border);
+}
+.format-group > button {
+  width: 38px;
+  height: 38px;
+  min-height: 0;
+  border-radius: 7px;
+}
+.format-group > .menu-trigger {
+  display: flex;
+  justify-content: space-between;
+  width: 10rem;
+  padding-inline: var(--s2);
+  font-size: var(--small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.format .menu-trigger .lucide {
+  width: 16px;
 }
 .format [aria-pressed='true'] {
   background: var(--secondary);
-}
-.format .history-tool {
-  padding: 0;
 }
 .format button:disabled {
   opacity: 0.5;
@@ -345,18 +353,6 @@ html:has(.manuscript) {
     font-size: 1.17rem;
     min-height: 200px;
   }
-  .format > button .lucide {
-    width: 21px;
-    height: 21px;
-  }
-  .format > button {
-    flex: 1;
-    width: auto;
-    min-width: 0;
-  }
-  .format {
-    width: min(100%, 438px);
-  }
   .manuscript footer {
     gap: 10px;
     justify-content: space-between;
@@ -394,13 +390,6 @@ html:has(.manuscript) {
   .format-strip {
     padding-block: 8px 10px;
     margin-bottom: 10px;
-  }
-  .format > button {
-    min-height: 40px;
-  }
-  .format > button .lucide {
-    width: 19px;
-    height: 19px;
   }
   .writing .tiptap {
     font-size: 1.125rem;
