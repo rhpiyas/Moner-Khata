@@ -7,7 +7,10 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 const baseURL = env.MONERKHATA_URL ?? 'http://localhost:5173'
 export const laptop = { width: 1470, height: 679 }
 
-export async function openDemo(t, path, viewport = laptop, hasTouch = false) {
+export async function browserPage(
+  t,
+  { viewport = laptop, hasTouch = false, demo = false } = {},
+) {
   const browser = await chromium.launch()
   const context = await browser.newContext({
     baseURL,
@@ -40,6 +43,32 @@ export async function openDemo(t, path, viewport = laptop, hasTouch = false) {
     await browser.close()
     assert.deepEqual(errors, [])
   })
+  // Install both modules before the first import, including session restoration.
+  await context.route('**/src/lib/demoMode.js*', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: 'export const demoEnabled = ' + demo,
+    }),
+  )
+  await context.route('**/src/lib/supabase.js*', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `export const supabaseUrl = 'https://project.example.test'
+      const auth = {
+        getSession: async () => ({ data: { session: null } }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+        signUp: request => globalThis.testSignUp(request),
+        signInWithOAuth: async () => ({ error: { code: 'provider_disabled' } }),
+        ...globalThis.authFixture,
+      }
+      export const supabase = { auth }`,
+    }),
+  )
+  return page
+}
+
+export async function openDemo(t, path, viewport = laptop, hasTouch = false) {
+  const page = await browserPage(t, { viewport, hasTouch, demo: true })
   await page.goto(path)
   await page.locator('form').waitFor()
   await page.evaluate(() => globalThis.document.fonts.ready.then(() => true))
@@ -51,15 +80,14 @@ export async function openDemo(t, path, viewport = laptop, hasTouch = false) {
   return page
 }
 
-// The client module is loaded lazily on the first valid registration.
 export async function mockSignup(page, signUp) {
-  if (signUp) await page.exposeFunction('testSignUp', signUp)
+  if (signUp) return page.exposeFunction('testSignUp', signUp)
   await page.route('**/src/lib/supabase.js*', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
-      body: signUp
-        ? 'export const supabase = { auth: { signUp: globalThis.testSignUp } }'
-        : 'export const supabase = null',
+      body: 'export const supabaseUrl = ""; export const supabase = null',
     }),
   )
+  await page.reload()
+  await page.locator('form').waitFor()
 }
