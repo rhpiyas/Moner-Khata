@@ -53,7 +53,9 @@ export function createProfile(identity, storage = () => localStorage) {
   }
   async function save(draft, previous) {
     const replacement = draft.avatar instanceof Blob
-    const avatar = replacement ? await storeAvatar(draft.avatar) : draft.avatar
+    const avatar = replacement
+      ? await storeAvatar(draft.avatar, identity.scope)
+      : draft.avatar
     try {
       const latest = read()
       if (latest.unreadable) throw Error('Profile unavailable')
@@ -65,10 +67,10 @@ export function createProfile(identity, storage = () => localStorage) {
         throw Error('Profile changed in another tab. Reload before saving.')
       const saved = write({ ...draft, avatar })
       if (previous.avatar && previous.avatar !== avatar)
-        void discardImage(previous.avatar)
+        void discardImage(previous.avatar, identity.scope)
       return saved
     } catch (error) {
-      if (replacement) await discardImage(avatar)
+      if (replacement) await discardImage(avatar, identity.scope)
       throw error
     }
   }

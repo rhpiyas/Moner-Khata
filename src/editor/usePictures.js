@@ -13,7 +13,7 @@ export function usePictures(editor, repository) {
       mounted.current = false
       // Undo history ends with this editor. Never prune a key used by a saved or recoverable note.
       for (const id of uploads)
-        if (!repository.wasReferenced(id)) discardImage(id)
+        if (!repository.wasReferenced(id)) discardImage(id, repository.scope)
     }
   }, [uploads, repository])
   const [error, setError] = useState('')
@@ -50,9 +50,9 @@ export function usePictures(editor, repository) {
     let index = 0
     try {
       for (; index < files.length; index++) {
-        const attrs = await storeImage(files[index])
+        const attrs = await storeImage(files[index], repository.scope)
         if (!mounted.current || editor.isDestroyed)
-          return discardImage(attrs.src)
+          return discardImage(attrs.src, repository.scope)
         uploads.add(attrs.src)
         editor
           .chain()

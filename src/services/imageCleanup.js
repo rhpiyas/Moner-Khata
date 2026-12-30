@@ -25,7 +25,7 @@ export function orphanedPictures(removed, remaining) {
 
 // Notes and blobs cannot commit atomically. Only prune after the note commit,
 // with a fresh inventory and no other editor or retained draft using history.
-export async function prunePictures(removed, readRemaining) {
+export async function prunePictures(removed, readRemaining, scope) {
   if (!globalThis.window?.navigator.locks) return
   try {
     await navigator.locks.request(
@@ -36,7 +36,9 @@ export async function prunePictures(removed, readRemaining) {
         const remaining = readRemaining()
         if (!remaining) return
         await Promise.all(
-          orphanedPictures(removed, remaining).map(discardImage),
+          orphanedPictures(removed, remaining).map((id) =>
+            discardImage(id, scope),
+          ),
         )
       },
     )

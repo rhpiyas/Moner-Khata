@@ -1,3 +1,4 @@
+import { useAccount } from '../../account/useAccount'
 import { useEffect, useState } from 'react'
 import { ImageOff } from 'lucide-react'
 import { loadImage } from '../../services/imageStorage'
@@ -10,11 +11,12 @@ export default function LocalImage(props) {
 }
 
 function ImageAttempt({ id, alt = '', retry, reportMissing, ...props }) {
+  const scope = useAccount()?.identity.scope
   const [src, setSrc] = useState()
   useEffect(() => {
     let active = true,
       url
-    loadImage(id)
+    loadImage(id, scope)
       .then(async (value) => {
         if (!active) return URL.revokeObjectURL(value)
         url = value
@@ -30,7 +32,7 @@ function ImageAttempt({ id, alt = '', retry, reportMissing, ...props }) {
       active = false
       if (url) URL.revokeObjectURL(url)
     }
-  }, [id])
+  }, [id, scope])
   useEffect(() => {
     if (!reportMissing || src !== null) return
     reportMissing((count) => count + 1)

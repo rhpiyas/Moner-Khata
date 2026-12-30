@@ -10,7 +10,7 @@ export function useProfile() {
   const [identity] = useState(() => authService.getIdentity())
   const [store] = useState(() => createProfile(identity))
   const [profile, setProfile] = useState(store.read)
-  const { photo, missing } = usePhoto(profile.avatar)
+  const { photo, missing } = usePhoto(profile.avatar, identity.scope)
   async function save(value) {
     const saved = await store.save(value, profile)
     setProfile(saved)
@@ -18,7 +18,7 @@ export function useProfile() {
   }
   return { identity, profile, save, photo, missing }
 }
-export function usePhoto(avatar) {
+export function usePhoto(avatar, scope) {
   const [result, set] = useState({})
   useEffect(() => {
     if (!avatar) return
@@ -29,7 +29,7 @@ export function usePhoto(avatar) {
         url =
           avatar instanceof Blob
             ? URL.createObjectURL(avatar)
-            : await loadImage(avatar)
+            : await loadImage(avatar, scope)
         if (!active) return URL.revokeObjectURL(url)
         const image = new Image()
         image.src = url
@@ -44,6 +44,6 @@ export function usePhoto(avatar) {
       active = false
       if (url) URL.revokeObjectURL(url)
     }
-  }, [avatar])
+  }, [avatar, scope])
   return avatar && result.avatar === avatar ? result : {}
 }

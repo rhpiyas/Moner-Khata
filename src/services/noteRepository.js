@@ -279,10 +279,14 @@ export function createRepository(
       }
     }
     publish()
-    void prunePictures(confirmed, () => {
-      const fresh = load(samples, storage, prefix, removedKey)
-      return fresh.warning || failed.size ? null : fresh.records.values()
-    })
+    void prunePictures(
+      confirmed,
+      () => {
+        const fresh = load(samples, storage, prefix, removedKey)
+        return fresh.warning || failed.size ? null : fresh.records.values()
+      },
+      scope,
+    )
     return 'deleted'
   }
   let snapshot = [...records.values()]
