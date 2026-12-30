@@ -13,13 +13,18 @@ const register = createEmailRegistration(() => supabase)
 // The SDK can still be writing a PKCE verifier after switching form tabs.
 let busy = false
 async function exclusive(request) {
-  if (busy) throw new AuthFeedback('A request is already in progress. Please wait.')
+  if (busy)
+    throw new AuthFeedback('A request is already in progress. Please wait.')
   busy = true
   try {
     return await request()
   } finally {
     busy = false
   }
+}
+
+export function loginWithDemo(values, signal) {
+  return exclusive(() => sessions.loginDemo(values, signal))
 }
 
 export function signUpWithEmail(values, signal) {

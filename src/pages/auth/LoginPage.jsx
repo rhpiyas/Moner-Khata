@@ -6,7 +6,7 @@ import { Checkbox, PasswordInput } from '../../components/ui/Fields'
 import { AuthForm, EmailField } from '../../components/auth/AuthForm'
 import useAuthForm from '../../hooks/useAuthForm'
 import useAuth from '../../hooks/useAuth'
-import { sessions } from '../../services/authService'
+import { loginWithDemo } from '../../services/authService'
 import { email, loginPassword } from '../../utils/authValidation'
 
 export default function LoginPage() {
@@ -27,7 +27,7 @@ export default function LoginPage() {
         action="Log in"
         loading="Logging in..."
         onSubmit={submit(
-          (data, signal) => sessions.loginDemo({ ...data, remember }, signal),
+          (data, signal) => loginWithDemo({ ...data, remember }, signal),
           () => navigate('/notes', { replace: true }),
         )}
       >

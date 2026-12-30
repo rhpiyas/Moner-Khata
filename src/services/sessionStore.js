@@ -9,6 +9,7 @@ export function createSessionStore(auth, demo) {
   let signedOut = 0
   let generation = 0
   let expiryTimer
+  let allowDemoRestore = true
 
   function publish(status, identity, message) {
     clearTimeout(expiryTimer)
@@ -25,6 +26,7 @@ export function createSessionStore(auth, demo) {
   function accept(session) {
     const identity = sessionIdentity(session)
     if (!identity) return fail({ code: 'session_expired' })
+    allowDemoRestore = false
     try {
       if (demo?.getSession()) demo.clearSession()
     } catch {
@@ -40,7 +42,8 @@ export function createSessionStore(auth, demo) {
   }
 
   function restoreDemo() {
-    if (demo?.getSession()) publish('demo', demo.getIdentity())
+    if (allowDemoRestore && demo?.getSession())
+      publish('demo', demo.getIdentity())
     else publish('guest')
   }
 
@@ -126,18 +129,45 @@ export function createSessionStore(auth, demo) {
 
   async function logout(signal) {
     const current = snapshot
-    if (current.status === 'demo') await demo.logout(signal)
-    else if (current.status === 'authenticated') {
-      const { error } = await auth.signOut({ scope: 'local' })
-      if (error && snapshot.identity) throw new Error('Could not sign out.')
+    if (current.status === 'demo') {
+      await demo.logout(signal)
+      if (current === snapshot) publish('guest')
+      return
     }
-    if (current === snapshot) publish('guest')
+    if (current.status !== 'authenticated') return
+    const start = signedOut
+    try {
+      const result = await auth.signOut({ scope: 'local' })
+      if (!result || result.error) throw new Error()
+    } catch {
+      // The SDK can clear local storage and emit SIGNED_OUT before the
+      // server responds to the refresh-token revocation request.
+      if (snapshot.status === 'guest' && start !== signedOut) {
+        publish(
+          'guest',
+          undefined,
+          'Signed out on this device. We couldn’t confirm sign-out with the server.',
+        )
+        return
+      }
+      throw new Error('Could not sign out.')
+    }
+    if (
+      start === signedOut &&
+      snapshot.identity?.scope === current.identity.scope
+    )
+      publish('guest')
   }
 
   async function loginDemo(values, signal) {
+    const start = revision
     await demo.login(values, signal)
-    if (snapshot.status === 'authenticated') demo.clearSession()
-    else restoreDemo()
+    if (start !== revision || snapshot.status === 'authenticated') {
+      demo.clearSession()
+      return
+    }
+    allowDemoRestore = true
+    restoreDemo()
   }
 
   return {

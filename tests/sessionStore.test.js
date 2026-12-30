@@ -177,3 +177,56 @@ test('a missing refresh event rechecks with the SDK and never signs out on a tra
   assert.equal(store.getSnapshot().identity.id, 'reader')
   store.stop()
 })
+
+test('logout reports a failed server revocation after local removal and keeps a later session', async () => {
+  const store = setup()
+  store.emit('SIGNED_IN', session('first'))
+  store.auth.signOut = async () => {
+    store.emit('SIGNED_OUT')
+    return { error: { status: 0, message: 'private' } }
+  }
+  await store.logout()
+  assert.equal(store.getSnapshot().status, 'guest')
+  assert.match(store.getSnapshot().message, /on this device/)
+  assert.doesNotMatch(store.getSnapshot().message, /private/)
+  store.emit('SIGNED_IN', session('first'))
+  store.auth.signOut = async () => {
+    store.emit('SIGNED_OUT')
+    store.emit('SIGNED_IN', session('second'))
+    return { error: null }
+  }
+  await store.logout()
+  assert.equal(store.getSnapshot().identity.id, 'second')
+  store.stop()
+})
+
+test('a late demo login cannot replace a real account or revive after sign-out', async () => {
+  const gate = Promise.withResolvers()
+  let stale = false
+  const store = setup({
+    getSession: () => stale,
+    getIdentity: () => ({ id: 'demo' }),
+    login: () => gate.promise,
+    clearSession: () => {
+      stale = false
+    },
+  })
+  store.pending.resolve({ data: { session: null } })
+  await store.pending.promise
+  await Promise.resolve()
+  const login = store.loginDemo({})
+  store.emit('SIGNED_IN', session('reader'))
+  stale = true
+  gate.resolve()
+  await login
+  assert.equal(store.getSnapshot().identity.id, 'reader')
+  assert.equal(stale, false)
+  store.emit('SIGNED_OUT')
+  store.stop()
+  stale = true
+  const stop = store.subscribe(() => {})
+  await Promise.resolve()
+  await Promise.resolve()
+  assert.equal(store.getSnapshot().status, 'guest')
+  stop()
+})
