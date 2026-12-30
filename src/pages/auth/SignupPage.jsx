@@ -26,6 +26,7 @@ export default function SignupPage() {
   )
   return (
     <AuthForm
+      showGoogleAuth
       title="Create account"
       className="signup-form"
       pending={pending}

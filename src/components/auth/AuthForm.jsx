@@ -2,6 +2,7 @@ import { Mail } from 'lucide-react'
 import { TextInput } from '../ui/Fields'
 import { Button } from '../ui/Actions'
 import { authService } from '../../services/authService'
+import GoogleAuthButton from './GoogleAuthButton'
 import './forms.css'
 
 export function EmailField({ field }) {
@@ -25,6 +26,7 @@ export function AuthForm({
   loading,
   pending,
   error,
+  showGoogleAuth = false,
   className = '',
 }) {
   return (
@@ -42,9 +44,12 @@ export function AuthForm({
       {!authService && (
         <p>Authentication is only available in the local demo.</p>
       )}
-      <Button type="submit" loading={pending} disabled={!authService}>
-        {pending ? loading : action}
-      </Button>
+      <div className="auth-actions">
+        <Button type="submit" loading={pending} disabled={!authService}>
+          {pending ? loading : action}
+        </Button>
+        {showGoogleAuth && <GoogleAuthButton disabled={pending} />}
+      </div>
       <span className="sr-only" role="status">
         {pending && loading}
       </span>
