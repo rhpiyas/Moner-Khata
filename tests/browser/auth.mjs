@@ -99,6 +99,7 @@ test('mobile verification keeps all digits on one row and consumes recovery once
     height: 568,
   })
   await emptyFields(page, ['email'])
+  await noGoogleOption(page)
   await page.getByLabel('Email address').fill('reader@example.test')
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.locator('summary').click()
@@ -107,6 +108,7 @@ test('mobile verification keeps all digits on one row and consumes recovery once
     .getByRole('group', { name: 'Verification code' })
     .locator('input')
   await emptyFields(page, ['one-time-code', ...Array(5).fill('off')])
+  await noGoogleOption(page)
   const tops = await digits.evaluateAll((inputs) =>
     inputs.map((input) => input.offsetTop),
   )
@@ -123,6 +125,7 @@ test('mobile verification keeps all digits on one row and consumes recovery once
   await digits.last().press('Enter')
   await page.getByLabel('New password', { exact: true }).waitFor()
   await emptyFields(page, ['new-password', 'new-password'])
+  await noGoogleOption(page)
   await page.getByLabel('New password', { exact: true }).fill('abcdefgh')
   await page.getByLabel('Confirm new password', { exact: true }).fill('abcdefgh')
   await page.getByRole('button', { name: 'Reset password' }).click()
@@ -133,3 +136,73 @@ test('mobile verification keeps all digits on one row and consumes recovery once
   await page.goto('/reset-password')
   await page.waitForURL('**/forgot-password')
 })
+
+async function noGoogleOption(page) {
+  assert.equal(await page.locator('.auth-divider, .google-button').count(), 0)
+}
+
+for (const route of ['/login', '/signup']) {
+  test(route + ' keeps Google preview separate from form submission', async (t) => {
+    const page = await openDemo(t, route)
+    const signup = route === '/signup'
+    const google = page.getByRole('button', {
+      name: 'Continue with Google',
+      exact: true,
+    })
+    const primary = page.locator('form [type=submit]')
+    const notice = page.getByText('Google sign-in is coming soon.', { exact: true })
+    const email = page.getByLabel('Email address')
+    const password = page.getByLabel('Password', { exact: true })
+    const remember = page.getByLabel('Remember me')
+    const start = page.url()
+    assert.equal(await google.count(), 1)
+    assert.equal(await google.getAttribute('type'), 'button')
+    assert.equal(await page.locator('.auth-divider').innerText(), 'or')
+    await page.clock.install()
+    await page.locator('form').evaluate((form) => {
+      form.addEventListener('submit', () => { form.dataset.submitted = 'yes' })
+    })
+    await email.fill('incomplete')
+    await google.click()
+    await google.click()
+    assert.equal(await notice.count(), 1)
+    assert.equal(await email.inputValue(), 'incomplete')
+    assert.equal(await page.getByRole('alert').count(), 0)
+
+    if (signup) {
+      await page.getByLabel('Full name').fill('Demo Reader')
+      await page.getByLabel('Confirm password', { exact: true }).fill('abcdefgh')
+    } else {
+      await remember.check()
+    }
+    await email.fill('demo@monerkhata.test')
+    await password.fill(signup ? 'abcdefgh' : 'Demo1234')
+    await google.click()
+    assert.equal(await email.inputValue(), 'demo@monerkhata.test')
+    assert.equal(await password.inputValue(), signup ? 'abcdefgh' : 'Demo1234')
+    if (!signup) assert.ok(await remember.isChecked())
+
+    await primary.focus()
+    await page.keyboard.press('Tab')
+    assert.ok(await google.evaluate((button) =>
+      button.matches(':focus-visible') &&
+      globalThis.getComputedStyle(button).outlineStyle !== 'none',
+    ))
+    for (const key of ['Enter', 'Space']) {
+      await page.clock.fastForward(5000)
+      await notice.waitFor({ state: 'hidden' })
+      await page.keyboard.press(key)
+      await notice.waitFor()
+      assert.equal(page.url(), start)
+      assert.equal(await page.locator('form').getAttribute('data-submitted'), null)
+    }
+
+    await (signup ? password : email).press('Enter')
+    await primary.locator('.spinner').waitFor()
+    assert.ok(await google.isDisabled())
+    await page.waitForURL(signup ? '**/verify-email' : '**/notes')
+    await page.locator(signup ? '[autocomplete=one-time-code]' : '.workspace')
+      .first().waitFor()
+    await noGoogleOption(page)
+  })
+}
