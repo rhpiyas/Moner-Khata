@@ -6,6 +6,8 @@ Verified 2026-12-30 from `backend/database-schema`, starting at `b40777f`. See t
 
 ## Production inspection
 
+This section records the Phase 3.7C snapshot. See [Phase 4.2B](#phase-42b-production-verification) for the current five-migration history.
+
 Supabase CLI 3.8.0 identified the linked production project as `moner-kotha` on PostgreSQL 17.12. The local and remote lists contained exactly 20261229175101, 20261229175110, 20261229175116 and 20261229181856 in that order. The dry run with `--skip-vault` returned up to date with empty migrations, seeds and roles. No deployment ran.
 
 Read-only metadata checks used the information schema and PostgreSQL catalogs. No personal rows were requested. No production users, application records, schema objects, privileges or policies were changed by these checks.
@@ -61,12 +63,12 @@ Without CRUD grants, each operation failed with table permission denied. With te
 ## Remaining work
 
 - JSONB round trips verify structure and preservation. The editor must validate nested Tiptap semantics. Trash and restore use explicit changes to `deleted_at`. No automatic purge runs.
-- Hosted initialization, real authentication, edit-time triggers, frontend database CRUD and storage integration remain future work. Phase 8 must test grants and ownership policies with distinct real sessions.
+- Hosted signup testing, real authentication, edit-time triggers, frontend database CRUD and storage integration remain future work. Phase 8 must test grants and ownership policies with distinct real sessions.
 - Use representative data in a separate benchmark environment for EXPLAIN ANALYZE, write costs and pagination. Plans alone do not establish speedups.
 
 ## Phase 4.2 isolated results
 
-The fifth migration ran in memory only. The 100 existing database tests passed with the trigger enabled. Direct insert tests clear the relevant synthetic rows inside their transactions. Cascade tests use the automatically created records.
+Phase 4.2A exercised the fifth migration in memory. The 100 existing database tests passed with the trigger enabled. Direct insert tests clear the relevant synthetic rows inside their transactions. Cascade tests use the automatically created records.
 
 | Additional tests | Passed | Evidence |
 | --- | ---: | --- |
@@ -75,12 +77,34 @@ The fifth migration ran in memory only. The 100 existing database tests passed w
 | Lifecycle and rollback | 3 | Replay preserves edits, updates skip backfill, a settings constraint failure rolls back Auth and profile without affecting another account |
 | Trigger and privileges | 4 | Row event, owner privileges, empty search path, restricted execution, RLS and an insert-only fixture writer |
 
-`npm run test:db` passed 127/127. The application suite passed 35/35 and `npm test` passed 162/162 combined. Lint and the production build passed. The fixture uses synthetic roles and no external Auth provider. Its grants differ from the [hosted baseline](#production-access). Hosted permissions and signup behavior remain unverified.
+`npm run test:db` passed 127/127. The application suite passed 35/35 and `npm test` passed 162/162 combined. Lint and the production build passed. The fixture uses synthetic roles and no external Auth provider. Its grants differ from the [hosted baseline](#production-access). Phase 4.2B checked the hosted permissions separately.
+
+## Phase 4.2B production verification
+
+On 2026-12-30 UTC, the authenticated project-local Supabase CLI 3.8.0 confirmed the linked production project `moner-kotha`. The clean `backend/authentication` checkout matched GitHub at `62215e2`. The first four files matched main. All 127 database and 35 application tests passed again, along with lint and the production build.
+
+### Before deployment
+
+- The four remote versions matched the first four local versions. The dry run listed only `20261230174858_initialize_new_users.sql` and no seeds or roles.
+- Read-only inspection found no private schema, conflicting function or custom trigger on `auth.users`. The UUID and JSONB metadata columns matched the function inputs. The Auth count was zero with no active RLS filtering for the inspection role. No user details were read and no backfill ran.
+- The expected owner, `postgres`, had schema creation, PL/pgSQL usage, required schema access and trigger privileges on `auth.users`. It owned the application tables with FORCE RLS off and had INSERT and SELECT privileges. No global function or schema default ACL overrides appeared for that owner.
+
+### Deployment and catalog results
+
+The CLI applied only `20261230174858` with `--skip-vault`. The final migration list matched all [five local versions](database-setup.md#migration-progress). The second dry run returned up to date with empty migration, seed and role lists.
+
+| Read-only check | Production result |
+| --- | --- |
+| Function | `private.handle_new_user()` returns `trigger` in PL/pgSQL. Its stored body checksum matched the migration. |
+| Owner and execution | `postgres` owns the schema, function and both target tables. SECURITY DEFINER is enabled with an explicitly empty search path. The owner has public schema usage, target INSERT privileges and SELECT on both conflict keys. |
+| Direct invocation | PUBLIC has no EXECUTE grant. Neither anon nor authenticated has effective EXECUTE or private schema USAGE. |
+| Trigger | `on_auth_user_created` is the sole custom trigger on `auth.users`. It is enabled for normal writes and calls `private.handle_new_user()` AFTER INSERT FOR EACH ROW. |
+| Application tables | Before and after snapshots matched for all 20 columns and defaults, table owners and grant checksums, three primary keys, three cascading foreign keys, seven CHECK constraints and seven valid, ready indexes. RLS stayed enabled with zero policies on each table. |
 
 ## Phase 4.2 hosted checklist
 
-- [ ] Confirm the intended project and four deployed versions. Review a dry run for only the fifth migration under separate deployment approval.
-- [ ] Inspect existing triggers on `auth.users` and check for `on_auth_user_created`, `private.handle_new_user()` and equivalent initialization logic. Stop on conflicts. Review private schema ownership, grants and API exposure.
-- [ ] Confirm the migration role can attach the trigger and that the trusted function owner can insert under RLS and read the conflict keys. Review default privileges. Apply creation and revocation in one transaction.
-- [ ] After an approved deployment, inspect migration history, trigger event, function owner, search path, effective execution privileges and unchanged table policies.
-- [ ] In an authorized test environment verify email and Google signup, confirmation, existing identities and rollback. Monitor signup failures. Review any need for a separate backfill before onboarding older accounts.
+**Real signup testing is still pending.** The catalog confirms the deployed definitions and permissions. No production insert exercised the trigger. Phase 4.2B created no test identities, sent no emails and made no Google OAuth requests.
+
+- [ ] In an authorized test environment, verify email signup and first Google signup each create one profile and one settings row with the expected UUID, display name, avatar and defaults.
+- [ ] Verify confirmation and session access independently of profile creation. Check repeated login and identity linking preserve edits.
+- [ ] Check signup error handling and rollback in an isolated environment. Monitor Auth errors when enabling real signup. A trigger failure can block registration.
