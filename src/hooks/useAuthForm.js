@@ -33,7 +33,12 @@ export default function useAuthForm(rules, initial = {}) {
         setValues({ ...values, [name]: value })
         request.setError('')
       },
-      onBlur() {
+      onBlur(event) {
+        if (
+          request.pending === 'google' ||
+          event.relatedTarget?.closest('.google-button')
+        )
+          return
         setTouched((previous) => ({ ...previous, [name]: true }))
       },
     }

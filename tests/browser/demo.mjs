@@ -53,7 +53,7 @@ export async function browserPage(
   await context.route('**/src/lib/supabase.js*', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
-      body: `export const supabaseUrl = 'https://project.example.test'
+      body: `export const supabaseUrl = globalThis.location.origin
       const auth = {
         getSession: async () => ({ data: { session: null } }),
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
