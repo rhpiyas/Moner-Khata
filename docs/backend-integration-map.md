@@ -1,13 +1,13 @@
 # Backend integration map
 
-This is a learning plan. The application currently runs with browser storage and development-only mock authentication. No backend is configured.
+Email registration uses Supabase. The notebook still uses browser storage and development-only demo login. See the [registration guide](authentication.md).
 
 Keep React forms, editor commands, dialogs and previews responsible for presentation. Replace the adapters in stages. File paths below are relative to `src/`.
 
 | Area | Current boundary and source | Future Supabase responsibility | Safety consideration |
 | --- | --- | --- | --- |
-| Login and signup | `pages/auth/` → `services/authService.js` → `mockAuthService.js` with a fixed demo login and tab-local signup challenge | Auth handles identities and credentials | Remove demo credentials and code disclosure. Keep passwords out of logs and browser persistence |
-| OTP and recovery | `verifyOtp`, `resendOtp`, `requestPasswordReset` and `resetPassword` use sessionStorage challenges and deadlines | Auth sends email, validates purpose and grants recovery | Enforce expiry, rate limits and single use on the server. Treat countdowns as hints |
+| Login and signup | `pages/auth/` → `services/authService.js` → `mockAuthService.js` for demo login only. Signup calls Supabase through `emailRegistration.js`. | Add real login and session restoration | Remove demo credentials. Keep passwords out of logs and browser persistence |
+| OTP and recovery | `verifyOtp`, `resendOtp`, `requestPasswordReset` and `resetPassword` use sessionStorage challenges and deadlines for demo recovery only | Auth sends email, validates purpose and grants recovery | Enforce expiry, rate limits and single use on the server. Treat countdowns as hints |
 | Session and account actions | `routes/AppRoutes.jsx`, `dashboard/AppLayout.jsx` and `account/AccountActions.jsx` use demo flags, guarded logout and UI-only password/deletion flows | Restore Auth sessions, subscribe to changes and implement confirmed account operations separately | Resolve the session before showing protected content. Protect dirty drafts and clear user-specific caches when identity changes |
 | Profile | `account/useAccount.js` and `services/profile.js` read a local identity key | Associate profile fields with the authenticated user in PostgreSQL | Use stable user IDs and enforce ownership. Reject stale edits |
 | Note CRUD | `services/noteRepository.js` reads and saves document JSON in localStorage. `editor/draft.js` flushes synchronously | Database adapter loads scoped records and confirms asynchronous writes | Preserve IDs, schema versions, timestamps and Unicode. Add revision checks, retry semantics and explicit pending states before switching storage |

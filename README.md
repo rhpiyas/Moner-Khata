@@ -4,7 +4,7 @@
 
 MonerKhata is a personal notebook for writing in Bengali and English. Warm paper, botanical drawings and ruled pages frame a full-page rich text editor. This project is an exercise in building a complete local frontend before learning backend integration.
 
-**Frontend demo with browser-local storage.** Use sample content. Login, verification codes and account actions are simulations. There is no cloud backup or account-level protection.
+**Sign Up uses real Supabase email registration**, including in development. Login and password recovery are still demos. Notes use browser-local storage without cloud backup or account-level protection. Use sample content.
 
 ## Screenshots
 
@@ -25,7 +25,7 @@ Captured in Chromium using the running development app, built-in examples and a 
 
 ## Getting started
 
-Use Node.js 24 and npm 11. No external account or environment file is required.
+Use Node.js 24 and npm 11. The local notebook demo needs no external account. See the [registration guide](docs/authentication.md) for Supabase configuration.
 
 ```sh
 git clone https://github.com/rhpiyas/Moner-Khata.git
@@ -34,11 +34,11 @@ npm ci
 npm run dev
 ```
 
-Open the address Vite prints. Follow the [demo sign-in guide](docs/authentication.md) or choose **Sign Up** with sample information and expand **Demo verification code**. Open **DIU360 ideas** for an example checklist. Use **Settings** to try manual saving.
+Open the address Vite prints. Use the [fixed demo login](docs/authentication.md) to explore the notebook. Submitting Sign Up can create an identity and send email. Open **DIU360 ideas** for an example checklist. Use **Settings** to try manual saving.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start Vite with mock authentication enabled by default |
+| `npm run dev` | Start Vite with demo login and recovery enabled by default |
 | `npm run lint` | Check JavaScript, JSX and React Hooks |
 | `npm test` | Run the Node test suite |
 | `npm run build` | Generate the static bundle in `dist/` |
@@ -70,7 +70,7 @@ Read the [frontend architecture](docs/frontend-architecture.md), [editor and das
 
 ## Roadmap
 
-The next learning phase will cover Supabase Authentication, email OTP, PostgreSQL, Row Level Security and private Storage. Sharing and realtime updates are longer-term goals. The [backend integration map](docs/backend-integration-map.md) identifies the local services to replace.
+Upcoming phases cover sign-in, email verification, session management, ownership policies and private Storage. Sharing and realtime updates are longer-term goals. The [backend integration map](docs/backend-integration-map.md) identifies the local services to replace.
 
 ## Author
 

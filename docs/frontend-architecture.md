@@ -4,7 +4,7 @@
 
 `src/main.jsx` mounts React in Strict Mode with `ThemeProvider`. The app uses a React Router browser router in `src/routes/AppRoutes.jsx`. `PageTitle` uses static route names so note content stays out of the tab title.
 
-The five guest forms share `AuthLayout`. It remembers names and email addresses by route for the lifetime of the layout. Passwords stay in the current form. The development adapter in `src/services/authService.js` selects `mockAuthService.js`. Verification and recovery challenges use tab storage. Remember me uses localStorage for the demo session flag. A production build disables the adapter. See [authentication](authentication.md).
+The five guest forms share `AuthLayout`. It remembers names and email addresses by route for the lifetime of the layout. Passwords stay in the current form. Signup uses the Supabase client and passes a masked address to the pending screen. The development adapter in `src/services/authService.js` handles only demo login, recovery and local sessions. Recovery challenges use tab storage. Remember me uses localStorage for the demo session flag. Production disables the demo adapter. See [authentication](authentication.md).
 
 The protected layout loads after the session check. `src/dashboard/AppLayout.jsx` owns the repository, account provider, preferences, sidebar, drawer, toast queue and outlet. Library, editor, profile, settings and the design preview load on demand. Suspense shows page or collection placeholders while modules load. Local note and profile reads are synchronous. The router error element handles rendering and route failures. Individual services handle failed writes and image reads.
 

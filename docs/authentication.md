@@ -1,60 +1,48 @@
 # Authentication
 
-Authentication is currently a frontend-only simulation. No real accounts, passwords or verification emails are managed by a backend.
+**Sign Up makes a real Supabase request in both development and production.** It can create an identity and send email. For a local notebook demo, use Login with `demo@monerkhata.test` and `Demo1234`. Never enter a real password on the demo Login page.
 
-## Try the local demo
+## Email registration (Phase 4.3A)
 
-Run `npm run dev` and open the address Vite prints. Use sample data throughout. The fixed demo login is `demo@monerkhata.test` with password `Demo1234`. Login is case-insensitive for the email and compares the password exactly. The checkbox starts unchecked.
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the intended environment before starting Vite or building. Use only a publishable browser key. Missing configuration shows an error on submission. There is no demo registration fallback.
 
-| Route | Behavior |
-| --- | --- |
-| `/` | Opens Login for guests or All Notes for a restored demo session |
-| `/login` | Checks the demo login and opens `/notes` |
-| `/signup` | Validates name, email and matching passwords, then starts signup verification |
-| `/verify-email` | Requires an active signup or recovery challenge, otherwise returns to Login |
-| `/forgot-password` | Starts recovery verification for any syntactically valid email, with no account lookup |
-| `/reset-password` | Requires verified recovery. Otherwise resumes a pending recovery challenge or opens Forgot Password |
-| `/notes` | Opens the [dashboard](dashboard.md) with Log out in the account menu. Guests return to Login |
-| `/design-system` | Keeps the Phase 1 preview and appearance selector available |
+1. `SignupPage` uses `useAuthForm` and `authValidation.js`. The first invalid field gets focus. Names allow Bengali and other Unicode letters, marks, spaces and common punctuation. The existing rules require two letters and at most 80 code points. Email must have a valid local part and dotted domain. The password must contain 8–128 code points including at least one non-whitespace character. Confirmation must match exactly.
+2. `signUpWithEmail` in `services/authService.js` loads the single client from `lib/supabase.js` on demand. The registration service trims outer name and email whitespace, preserves internal spaces and sends the password unchanged. Only these fields reach [Supabase signUp](https://supabase.com/docs/reference/javascript/auth-signup).
 
-### Sign up or recover access
+   ```js
+   await supabase.auth.signUp({
+     email: address,
+     password,
+     options: { data: { full_name: fullName.trim() } },
+   })
+   ```
 
-1. Choose **Sign Up** or follow **Forgot password?** from Login. Submit the form with sample values.
-2. Check the masked address, then expand **Demo verification code** below the resend control. No email is sent. **Change email** returns to the originating form. The email and optional name travel in browser history state for this action. Passwords and codes never travel in router state or URLs.
-3. Type the six digits or paste the whole string into any slot. Leading zeroes count. Use Left and Right to move, Delete to clear, and Backspace on an empty slot to return to the previous digit. Press Enter or **Verify code**.
-4. Signup opens a tab session only after verification. Recovery grants a single reset for the next five minutes. Submit matching new passwords to clear that permission and return to Login. The fixed demo login still works. Neither flow creates reusable credentials.
+3. Supabase places the name in `auth.users.raw_user_meta_data`. On a new identity, the [deployed database trigger](database-setup.md#phase-42--automatic-user-initialization) creates a profile and default settings using the Auth UUID. The browser never inserts or queries these rows during signup. A profile may exist before email confirmation.
+4. `useAuthRequest` locks the form, shows progress and ignores results after unmount. A service lock prevents duplicate requests across form remounts in the same tab. Leaving before client loading finishes cancels submission. A request already sent may still complete on the server. There is no automatic retry.
+5. On success the form unmounts and its identity draft is cleared. The router replaces the signup entry with `/verify-email`. Only a status and, when pending, a masked email travel in history state. No passwords, full name, provider responses or tokens are stored there.
 
-A challenge lasts **five minutes**. Resend unlocks after **60 seconds**, invalidates the previous code, clears and focuses the inputs, and restarts both clocks. An expired challenge can be replaced. A successfully verified challenge is removed. Reloading or switching tabs preserves the original deadlines. The UI calculates remaining time from the current clock, `issuedAt` and `expiresAt`. The service independently checks deadlines before accepting a code.
+## What the response means
 
-## State and limitations
+- **User with a null session.** Show “Check your email for verification instructions.” This also covers obfuscated responses. Never inspect identities to determine whether an address is registered. Refreshing this entry cannot grant access. **Back to Sign Up** opens a fresh form.
+- **Session returned.** This differs from the expected confirmation configuration. The SDK holds the session in memory only. The app shows a completion notice and leaves the workspace closed. Persistence, automatic refresh and URL callback handling are disabled for this registration-only client. Review these options when adding session management.
+- **Failure.** Stay on Signup and re-enable the form. `utils/authErrors.js` maps [provider codes](https://supabase.com/docs/guides/auth/debugging/error-codes) and HTTP statuses to safe feedback. Account conflicts and unknown errors share a generic message. Never log submitted credentials, tokens or complete responses.
 
-- `monerkhata.mock.session` contains only an active flag. Login uses sessionStorage by default or localStorage with **Remember me**. Logout clears both flags and temporary flow state in the current tab. The theme preference is independent.
-- `monerkhata.mock.verification` in sessionStorage contains the masked address, purpose, demo code and timestamps. Signup also retains the supplied name and email for the profile. Verification transfers those values to `monerkhata.mock.displayName` and `monerkhata.mock.email` in the current tab until logout. Only that simulated verification produces the Verified badge. `monerkhata.mock.recovery` holds a reset deadline. Use the same tab and origin to continue a flow.
-- Browser storage must be available. The demo stores no submitted passwords, real tokens or credential database. Browser password managers are separate from the app.
-- All checks run on the client. Anyone can alter local storage or the clock. Route guards only control the demonstration and cannot protect data. The mock is enabled by the development entry in `src/services/authService.js`. Run `VITE_MOCK_AUTH=false npm run dev` to disable it. Production builds and `npm run preview` disable mock actions and the code helper.
+## Demo boundaries
 
-## Components and validation
+- Login and Remember me control a browser-only demo flag. Login, account recovery and demo workspace access are disabled in production or with `VITE_MOCK_AUTH=false`. This switch does not disable real registration.
+- Only demo **Forgot password** issues a local six-digit challenge. Resend has a 60-second cooldown and the code expires after five minutes. Verification allows one temporary demo reset. It never signs anyone in. Legacy signup codes are ignored.
+- A signup result takes priority over a recovery challenge on `/verify-email`. Without either context the route returns to Login. There is no signup OTP, resend, Google OAuth or real login yet. Google shows a preview in development and is disabled in production.
+- Browser-local notes are shared across demo identities. A demo session flag cannot authorize database access. Keep real sessions separate from local sample data.
 
-React Router nests the five pages under `AuthLayout`. Its branding and journal stay mounted while the form changes. `AuthTabs` reads the route and uses the shared radio control. The layout stacks at 850px and below, with a compact spread for landscape phones at least 560px wide and at most 500px tall. Change Paper, Dark or System at `/design-system` on the same origin.
+## Verification
 
-`AuthForm`, `EmailField` and `NewPasswordFields` reuse the Phase 1 controls. `useAuthForm` checks touched fields and focuses the first invalid input on submit. `useAuthRequest` locks duplicate submissions and aborts outstanding work when the page unmounts. `OTPInput` and `useCountdown` handle entry and timing separately. Only expiry and resend availability trigger timer announcements.
+Run `npm test`, `npm run lint` and `npm run build`. For [optional Chromium tests](phase-2.5-review.md#repeat-the-focused-browser-tests), reuse the development server and run `node --test tests/browser/auth.mjs tests/browser/registration.mjs` with Playwright available via NODE_PATH. The tests stub the client and block external HTTP. They do not verify hosted registration.
 
-| Field | Rules |
-| --- | --- |
-| Full name | Trim outer spaces. Require at least two Unicode letters and at most 80 code points. Allow marks, spaces, periods, apostrophes and hyphens. Reject control characters and digits |
-| Email | Trim outer whitespace. Require one @, a local part and a complete dotted domain. Allow aliases and general providers |
-| Login password | Required, compared without changes |
-| Signup or reset password | 8–128 code points, with at least one non-whitespace character. No composition rules, trimming or paste restrictions |
-| Confirmation | Required and identical to the original, checked again when either changes |
+For a manual test, first confirm a separately authorized **test project** and a mailbox you control. A valid submission may send email.
 
-Run `npm test` for validation, cancellation, storage, resend, expiry and one-time use. The tests inject a clock and memory storage. Run `npm run lint` and `npm run build` for static checks. Limits and the 650 ms simulated delay live in `src/constants/auth.js`.
+1. Open `/signup`. Try a blank name, invalid email, short password and mismatched confirmation. Check the first error receives focus.
+2. Enter a Bengali or English name, a test address and a unique matching password. Submit once. Check the loading state and masked email. Do not share credentials or email links.
+3. Refresh the verification screen. Confirm there is no demo code, resend or workspace access. Return to Signup and check that the fields are empty.
+4. In that test project, verify email delivery and the profile and settings for the new UUID through authorized checks. Check that the name is trimmed and the avatar path is empty.
 
-Password fields show text prompts until a user types or autofills a value. Each visibility toggle affects only its own field. On desktop the layout reserves one line per field for feedback. A password error takes the place of its helper. Longer messages can wrap. Verification and reset confirmations disappear after five seconds and do not replay on refresh or history navigation.
-
-The [Phase 2.5 review](phase-2.5-review.md) explains how to run the optional Chromium tests.
-
-## Future Supabase Auth integration
-
-Replace the development adapter in `src/services/authService.js`. Keep the pages calling login, signup, requestPasswordReset, verifyOtp, resendOtp, resetPassword and logout through that boundary. Translate provider responses into the current promise results and user-facing errors. Handle asynchronous session restoration before evaluating routes, and update the UI when the provider reports session changes.
-
-Replace the mock challenge and recovery readers with provider-backed flow state. Remove the demo helper, fixed credentials and all mock storage keys. Let the provider handle credentials, email delivery, code validity and recovery authorization. Treat countdowns as display hints. Enforce access to future private notes on the backend independently of the router.
+Before Phase 5, confirm whether the email template supplies a link or a numeric code. Only implement the matching verification flow once confirmed. Verify expiry and resend limits with Supabase and establish a trusted session before opening protected routes.
