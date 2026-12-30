@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  AuthFeedback,
+  formFeedback,
   registrationError,
   oauthError,
   sessionFailure,
@@ -69,4 +71,15 @@ test('session feedback distinguishes revoked sessions from temporary failures', 
     assert.equal(result.status, 'unavailable')
     assert.doesNotMatch(result.message, /expired|private/)
   }
+})
+
+test('the form renders only app-authored errors, including after unexpected throws', () => {
+  assert.equal(formFeedback(new AuthFeedback('Please retry.')), 'Please retry.')
+  for (const error of [
+    null,
+    'private',
+    Error('private'),
+    { message: 'private', name: 'SecurityError' },
+  ])
+    assert.doesNotMatch(formFeedback(error), /private/)
 })

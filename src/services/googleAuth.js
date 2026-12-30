@@ -1,4 +1,4 @@
-import { oauthError } from '../utils/authErrors.js'
+import { AuthFeedback, oauthError } from '../utils/authErrors.js'
 
 export const callbackPath = '/auth/callback'
 
@@ -38,5 +38,5 @@ export async function startGoogle(
   } catch (error) {
     failure = oauthError(error)
   }
-  throw new Error(failure)
+  throw new AuthFeedback(failure)
 }

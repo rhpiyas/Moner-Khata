@@ -1,3 +1,4 @@
+import { formFeedback } from '../utils/authErrors'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 export default function useAuthRequest() {
@@ -17,13 +18,7 @@ export default function useAuthRequest() {
       const result = await request(controller.signal)
       if (!controller.signal.aborted) onSuccess(result)
     } catch (error) {
-      if (!controller.signal.aborted) {
-        setError(
-          error instanceof DOMException
-            ? 'Please allow browser storage to use the demo.'
-            : error.message || 'Something went wrong. Please try again.',
-        )
-      }
+      if (!controller.signal.aborted) setError(formFeedback(error))
     } finally {
       active.current = null
       if (!controller.signal.aborted) setPending('')

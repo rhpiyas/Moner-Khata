@@ -57,7 +57,6 @@ function DemoRecovery({ initial }) {
   const [challenge, setChallenge] = useState(initial)
   const [digits, setDigits] = useState(emptyCode)
   const group = useRef(null)
-  const { state } = useLocation()
   const navigate = useNavigate()
   const { run, pending, error, setError } = useAuthRequest()
   const { expires, cooldown } = useCountdown(challenge)
@@ -96,9 +95,7 @@ function DemoRecovery({ initial }) {
 
   return (
     <>
-      <BackLink to="/forgot-password" state={state}>
-        Change email
-      </BackLink>
+      <BackLink to="/forgot-password">Change email</BackLink>
       <form className="auth-form verification" onSubmit={verify}>
         <header>
           <h1 id="auth-title">Verify your email</h1>

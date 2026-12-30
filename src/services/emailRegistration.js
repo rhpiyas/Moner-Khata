@@ -1,4 +1,4 @@
-import { registrationError } from '../utils/authErrors.js'
+import { AuthFeedback, registrationError } from '../utils/authErrors.js'
 import maskEmail from '../utils/maskEmail.js'
 
 export function createEmailRegistration(getClient) {
@@ -6,7 +6,7 @@ export function createEmailRegistration(getClient) {
   let inFlight = false
 
   return async function signUpWithEmail({ fullName, email, password }, signal) {
-    if (inFlight) throw new Error('Registration is already in progress.')
+    if (inFlight) throw new AuthFeedback('Registration is already in progress.')
     let failure
     inFlight = true
     try {
@@ -24,7 +24,7 @@ export function createEmailRegistration(getClient) {
 
       // The SDK owns any session. Never pass tokens or the user to the router.
       if (data?.session) return { status: 'session' }
-      if (!data?.user) throw new Error('Missing signup result')
+      if (!data?.user) throw { code: 'invalid_response' }
       return { status: 'pending', maskedEmail: maskEmail(address) }
     } catch (error) {
       // Discard the original error, which can contain private provider details.
@@ -32,6 +32,6 @@ export function createEmailRegistration(getClient) {
     } finally {
       inFlight = false
     }
-    throw new Error(failure)
+    throw new AuthFeedback(failure)
   }
 }

@@ -1,3 +1,13 @@
+// Only locally authored or mapped messages may cross the form boundary.
+export class AuthFeedback extends Error {}
+
+export function formFeedback(error) {
+  if (error instanceof AuthFeedback) return error.message
+  if (error?.name === 'SecurityError' || error?.name === 'QuotaExceededError')
+    return 'Please check your browser storage settings and try again.'
+  return 'Something went wrong. Please try again.'
+}
+
 const rateLimit = 'Too many requests. Please try again later.'
 const connection = 'Unable to connect. Check your internet connection.'
 const timeout = 'The request timed out.'

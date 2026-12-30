@@ -1,3 +1,4 @@
+import { AuthFeedback } from '../utils/authErrors.js'
 import {
   MOCK_DELAY_MS,
   OTP_LENGTH,
@@ -55,7 +56,9 @@ export function createMockAuth({
       email.trim().toLowerCase() !== 'demo@monerkhata.test' ||
       password !== 'Demo1234'
     )
-      throw new Error('Incorrect email or password. Use the demo account.')
+      throw new AuthFeedback(
+        'Incorrect email or password. Use the demo account.',
+      )
     startSession(remember)
   }
 
@@ -113,7 +116,9 @@ export function createMockAuth({
   function requireChallenge() {
     const current = getChallenge()
     if (!current)
-      throw new Error('This code was already used or is no longer available.')
+      throw new AuthFeedback(
+        'This code was already used or is no longer available.',
+      )
     return current
   }
 
@@ -122,7 +127,7 @@ export function createMockAuth({
     await wait(signal)
     const current = requireChallenge()
     if (requestedAt < current.issuedAt + OTP_RESEND_SECONDS * 1000)
-      throw new Error('Please wait before requesting another code.')
+      throw new AuthFeedback('Please wait before requesting another code.')
     return issue(current.maskedEmail)
   }
 
@@ -130,9 +135,9 @@ export function createMockAuth({
     await wait(signal)
     const current = requireChallenge()
     if (now() >= current.expiresAt)
-      throw new Error('This code has expired. Please request a new one.')
+      throw new AuthFeedback('This code has expired. Please request a new one.')
     if (current.demoCode !== code)
-      throw new Error('The verification code is incorrect.')
+      throw new AuthFeedback('The verification code is incorrect.')
     storage.sessionStorage.setItem(
       recoveryKey,
       String(now() + OTP_EXPIRY_SECONDS * 1000),
@@ -151,7 +156,7 @@ export function createMockAuth({
 
   async function resetPassword(_values, signal) {
     await wait(signal)
-    if (!canReset()) throw new Error('Please verify your email again.')
+    if (!canReset()) throw new AuthFeedback('Please verify your email again.')
     storage.sessionStorage.removeItem(recoveryKey)
   }
 
