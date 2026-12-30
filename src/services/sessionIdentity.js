@@ -31,7 +31,11 @@ export function sessionIdentity(session) {
     !/^[\w-]+$/.test(text(user?.id))
   )
     return null
-  if (session.expires_at != null && !(session.expires_at > Date.now() / 1000))
+  if (
+    session.expires_at != null &&
+    (!Number.isFinite(session.expires_at) ||
+      session.expires_at <= Date.now() / 1000)
+  )
     return null
   const metadata = user.user_metadata
   const names = [metadata?.full_name, metadata?.name].map(text)

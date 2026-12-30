@@ -37,6 +37,7 @@ test('one subscription, no stale restore or late initial event after a sign-in',
   store.emit('SIGNED_IN', session('new'))
   store.pending.resolve({ data: { session: session('old') } })
   await store.pending.promise
+  await Promise.resolve()
   store.emit('INITIAL_SESSION', session('old'))
   assert.equal(store.getSnapshot().identity.id, 'new')
   for (const event of ['TOKEN_REFRESHED', 'USER_UPDATED']) {
@@ -64,6 +65,7 @@ test('restoration prefers real sessions, local logout never falls through to dem
   })
   store.pending.resolve({ data: { session: session('reader') } })
   await store.pending.promise
+  await Promise.resolve()
   assert.ok(cleared)
   assert.equal(store.getSnapshot().status, 'authenticated')
   store.auth.signOut = async () => ({ error: { message: 'private' } })
@@ -86,6 +88,7 @@ test('a failed restore fails closed and an old exchange cannot undo logout', asy
   assert.deepEqual(store.getSnapshot(), {
     status: 'error',
     identity: undefined,
+    message: 'We couldn’t restore your session. Please sign in again.',
   })
   store.auth.exchangeCodeForSession = async () => ({
     data: { session: session('reader') },
@@ -94,5 +97,83 @@ test('a failed restore fails closed and an old exchange cannot undo logout', asy
   store.emit('SIGNED_OUT')
   await assert.rejects(completing)
   assert.equal(store.getSnapshot().status, 'guest')
+  store.stop()
+})
+
+test('StrictMode remount reads once and a temporary failure permits one explicit retry', async () => {
+  const store = setup()
+  store.stop()
+  let reads = 0
+  const gate = Promise.withResolvers()
+  store.auth.getSession = async () =>
+    ++reads === 1
+      ? { error: { name: 'AuthRetryableFetchError', status: 0 } }
+      : gate.promise
+  const stop = store.subscribe(() => {})
+  await Promise.resolve()
+  await Promise.resolve()
+  assert.equal(reads, 1)
+  assert.equal(store.getSnapshot().status, 'unavailable')
+  assert.equal(store.getSnapshot().identity, undefined)
+  const retry = store.retry()
+  store.retry()
+  assert.equal(reads, 2)
+  gate.resolve({ data: { session: session('reader') } })
+  await retry
+  assert.equal(store.getSnapshot().identity.id, 'reader')
+  stop()
+})
+
+test('expired and malformed sessions never grant demo or workspace access', async () => {
+  for (const result of [
+    { error: { code: 'refresh_token_not_found' } },
+    { data: {} },
+    { data: { session: { ...session('reader'), expires_at: 1 } } },
+    { data: { session: { ...session('reader'), expires_at: 'invalid' } } },
+  ]) {
+    const store = setup({
+      getSession: () => true,
+      getIdentity: () => ({ id: 'demo' }),
+    })
+    store.pending.resolve(result)
+    await store.pending.promise
+    await Promise.resolve()
+    assert.equal(store.getSnapshot().status, 'error')
+    assert.equal(store.getSnapshot().identity, undefined)
+    store.stop()
+  }
+})
+
+test('a sign-out from another tab wins over stale token, profile and initialization results', async () => {
+  const store = setup()
+  await Promise.resolve()
+  store.emit('SIGNED_IN', session('reader'))
+  store.emit('SIGNED_OUT', null)
+  store.emit('TOKEN_REFRESHED', session('reader'))
+  store.emit('USER_UPDATED', session('reader'))
+  store.pending.resolve({ data: { session: session('reader') } })
+  await store.pending.promise
+  assert.equal(store.getSnapshot().status, 'guest')
+  store.stop()
+})
+
+test('a missing refresh event rechecks with the SDK and never signs out on a transport error', async () => {
+  const store = setup()
+  await Promise.resolve()
+  let reads = 0
+  store.auth.getSession = async () => {
+    reads++
+    return { error: { name: 'AuthRetryableFetchError', status: 503 } }
+  }
+  store.emit('SIGNED_IN', {
+    ...session('reader'),
+    expires_at: (Date.now() + 40) / 1000,
+  })
+  assert.equal(store.getSnapshot().status, 'authenticated')
+  await new Promise((resolve) => globalThis.setTimeout(resolve, 80))
+  assert.equal(reads, 1)
+  assert.equal(store.getSnapshot().status, 'unavailable')
+  store.emit('TOKEN_REFRESHED', session('reader'))
+  assert.equal(store.getSnapshot().identity.id, 'reader')
   store.stop()
 })

@@ -1,3 +1,4 @@
+import { sessionFailure } from '../utils/authErrors.js'
 import { sessionIdentity } from './sessionIdentity.js'
 
 export function createSessionStore(auth, demo) {
@@ -7,22 +8,35 @@ export function createSessionStore(auth, demo) {
   let subscription
   let signedOut = 0
   let generation = 0
+  let expiryTimer
 
-  function publish(status, identity) {
+  function publish(status, identity, message) {
+    clearTimeout(expiryTimer)
     revision++
-    snapshot = { status, identity }
+    snapshot = { status, identity, message }
     for (const listener of listeners) listener()
+  }
+
+  function fail(error) {
+    const { status, message } = sessionFailure(error)
+    publish(status, undefined, message)
   }
 
   function accept(session) {
     const identity = sessionIdentity(session)
-    if (!identity) return publish('error')
+    if (!identity) return fail({ code: 'session_expired' })
     try {
       if (demo?.getSession()) demo.clearSession()
     } catch {
       // Unavailable demo storage must never override a real session.
     }
     publish('authenticated', identity)
+    // Normal SDK refresh events replace this deadline. If no event arrives
+    // before expiry, ask the SDK to recheck before exposing the notebook.
+    if (session.expires_at && listeners.size) {
+      const remaining = session.expires_at * 1000 - Date.now()
+      expiryTimer = setTimeout(restore, Math.min(remaining, 2147483647))
+    }
   }
 
   function restoreDemo() {
@@ -31,29 +45,28 @@ export function createSessionStore(auth, demo) {
   }
 
   async function restore() {
-    publish('initializing')
+    if (snapshot.status !== 'initializing') publish('initializing')
     const start = revision
     try {
       if (!auth) return restoreDemo()
       const { data, error } = await auth.getSession()
       if (start !== revision) return
-      if (error || !data) return publish('error')
-      if (data.session) accept(data.session)
-      else restoreDemo()
-    } catch {
-      if (start === revision) publish('error')
+      if (error || data?.session === undefined) return fail(error)
+      if (data.session === null) restoreDemo()
+      else accept(data.session)
+    } catch (error) {
+      if (start === revision) fail(error)
     }
   }
 
   function onShow(event) {
-    if (event.persisted) void restore()
+    if (event.persisted && snapshot.status !== 'initializing') void restore()
   }
 
   function subscribe(listener) {
     listeners.add(listener)
     if (listeners.size === 1) {
       globalThis.window?.addEventListener('pageshow', onShow)
-      void restore()
       const start = revision
       const active = ++generation
       try {
@@ -64,16 +77,33 @@ export function createSessionStore(auth, demo) {
           if (event === 'SIGNED_OUT') {
             signedOut++
             publish('guest')
-          } else if (session) accept(session)
+          } else if (session) {
+            // A delayed refresh or profile update cannot reopen a signed-out tab.
+            if (
+              ['USER_UPDATED', 'TOKEN_REFRESHED'].includes(event) &&
+              (snapshot.status === 'guest' ||
+                snapshot.status === 'error' ||
+                (snapshot.identity &&
+                  snapshot.identity.id !== session.user?.id))
+            )
+              return
+            accept(session)
+          }
         }).data.subscription
-      } catch {
-        publish('error')
+        // StrictMode can clean up and resubscribe in the same turn. Start
+        // the read only for the surviving subscription, outside the listener.
+        queueMicrotask(() => {
+          if (generation === active && start === revision) void restore()
+        })
+      } catch (error) {
+        fail(error)
       }
     }
     return () => {
       listeners.delete(listener)
       if (listeners.size) return
       generation++
+      clearTimeout(expiryTimer)
       subscription?.unsubscribe()
       globalThis.window?.removeEventListener('pageshow', onShow)
       revision++
@@ -110,5 +140,14 @@ export function createSessionStore(auth, demo) {
     else restoreDemo()
   }
 
-  return { subscribe, getSnapshot: () => snapshot, exchange, logout, loginDemo }
+  return {
+    subscribe,
+    getSnapshot: () => snapshot,
+    exchange,
+    logout,
+    loginDemo,
+    retry() {
+      if (snapshot.status === 'unavailable') return restore()
+    },
+  }
 }

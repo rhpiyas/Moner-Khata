@@ -10,7 +10,7 @@ import { sessions } from '../../services/authService'
 import { email, loginPassword } from '../../utils/authValidation'
 
 export default function LoginPage() {
-  const { status } = useAuth()
+  const { message } = useAuth()
   const navigate = useNavigate()
   const [remember, setRemember] = useState(false)
   const { field, submit, google, pending, error } = useAuthForm({
@@ -23,11 +23,7 @@ export default function LoginPage() {
         google={google}
         title="Welcome back"
         pending={pending}
-        error={
-          error ||
-          (status === 'error' &&
-            'We couldn’t restore your session. Please sign in again.')
-        }
+        error={error || message}
         action="Log in"
         loading="Logging in..."
         onSubmit={submit(

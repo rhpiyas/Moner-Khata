@@ -32,8 +32,18 @@ const Preview = lazy(() => import('../pages/DesignSystem/Preview'))
 const EditorPage = lazy(() => import('../editor/EditorPage'))
 
 function AppLayout() {
-  const { status, identity } = useAuth()
+  const { status, identity, message } = useAuth()
   if (status === 'initializing') return <PageSkeleton page="notebook" />
+  if (status === 'unavailable')
+    return (
+      <main className="problem stack">
+        <h1>Couldn’t check your session</h1>
+        <p role="alert">{message}</p>
+        <button className="button primary" onClick={sessions.retry}>
+          Try again
+        </button>
+      </main>
+    )
   if (!identity) return <Navigate to="/login" replace />
   return (
     <Suspense fallback={<PageSkeleton page="notebook" />}>
