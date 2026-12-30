@@ -326,3 +326,52 @@ test('changing accounts resets preferences and cross-tab sign-out preserves save
     'false',
   )
 })
+
+test('an offline Google click stays local and a late start cannot redirect a different form', async (t) => {
+  const page = await openAuth(t)
+  const gate = Promise.withResolvers()
+  let calls = 0
+  await page.exposeFunction('start', () => {
+    calls++
+    return gate.promise
+  })
+  await page.goto('/signup')
+  const google = page.locator('.google-button')
+  await google.waitFor()
+  await page.evaluate(() =>
+    Object.defineProperty(globalThis.navigator, 'onLine', {
+      configurable: true,
+      value: false,
+    }),
+  )
+  await google.click()
+  await page.getByText(/internet connection/).waitFor()
+  assert.equal(calls, 0)
+  assert.ok(await google.isEnabled())
+  await page.evaluate(() => delete globalThis.navigator.onLine)
+  await google.click()
+  await google.locator('.spinner').waitFor()
+  await page.getByText('Login', { exact: true }).click()
+  await page.getByRole('heading', { name: 'Welcome back' }).waitFor()
+  await google.click()
+  await page.getByText(/already in progress/).waitFor()
+  const origin = new globalThis.URL(page.url()).origin
+  gate.resolve({
+    data: {
+      url:
+        origin +
+        '/auth/v1/authorize?provider=google&redirect_to=' +
+        encodeURIComponent(origin + '/auth/callback'),
+    },
+  })
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        globalThis.requestAnimationFrame(() =>
+          globalThis.requestAnimationFrame(resolve),
+        ),
+      ),
+  )
+  assert.ok(page.url().endsWith('/login'))
+  assert.equal(calls, 1)
+})

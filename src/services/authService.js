@@ -33,20 +33,31 @@ export function signUpWithEmail(values, signal) {
 
 export function signInWithGoogle(signal) {
   return exclusive(async () => {
+    // OAuth setup can succeed entirely locally. Avoid leaving the form for
+    // a browser error page when the browser already reports being offline.
+    if (navigator.onLine === false)
+      throw new AuthFeedback(
+        'Unable to connect. Check your internet connection.',
+      )
     await startGoogle({ auth: supabase?.auth, supabaseUrl }, signal)
     if (signal.aborted) return
     // Keep both actions locked during navigation. Recover after Back, or
     // when a browser cancels the outgoing navigation without a page event.
-    await new Promise((resolve) => {
-      function release() {
+    const timedOut = await new Promise((resolve) => {
+      function release(expired = false) {
         window.clearTimeout(timer)
-        window.removeEventListener('pageshow', release)
+        window.removeEventListener('pageshow', onShow)
         signal.removeEventListener('abort', release)
-        resolve()
+        resolve(expired === true)
       }
-      const timer = window.setTimeout(release, 15000)
-      window.addEventListener('pageshow', release)
+      function onShow(event) {
+        if (event.persisted) release()
+      }
+      const timer = window.setTimeout(() => release(true), 15000)
+      window.addEventListener('pageshow', onShow)
       signal.addEventListener('abort', release)
     })
+    if (timedOut)
+      throw new AuthFeedback('Google sign-in did not open. Please try again.')
   })
 }
