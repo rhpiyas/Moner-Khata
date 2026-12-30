@@ -47,3 +47,31 @@ test('schema defaults determine initial preferences', async () => {
   assert.deepEqual(await one('SELECT theme FROM user_settings WHERE user_id = $1', [reader]),
     { theme: 'system' })
 })
+
+for (const [label, metadata, expected = 'User'] of [
+  ['SQL NULL', undefined],
+  ['JSON null', null],
+  ['empty object', {}],
+  ['scalar', 'display'],
+  ['array', [{ full_name: 'Nested' }]],
+  ['unrelated fields', { email: 'unused@example.test', role: 'ignored' }],
+  ['empty names', { full_name: '', name: '' }],
+  ['whitespace', { full_name: '\t\r\n ', name: '\u00a0\u3000' }],
+  ['invalid secondary name', { name: { nested: 'Other' } }],
+  ['trimmed fallback', { full_name: '\u2003', name: '\u00a0Ana-María\u3000' }, 'Ana-María'],
+  ['SQL-like text', { full_name: "O'Neil'); SELECT 1; --" }, "O'Neil'); SELECT 1; --"],
+]) {
+  test('display name handles ' + label, async () => {
+    await rows(insert, [reader, JSON.stringify(metadata) ?? null])
+    await initialized(reader, expected)
+  })
+}
+
+for (const value of [null, 123, false, ['Alice'], { name: 'Nested' }]) {
+  test('reject non-string name candidates ' + JSON.stringify(value), async () => {
+    await rows(insert, [reader, JSON.stringify({ full_name: value, name: 'Backup' })])
+    await rows(insert, [writer, JSON.stringify({ name: value })])
+    await initialized(reader, 'Backup')
+    await initialized(writer, 'User')
+  })
+}
