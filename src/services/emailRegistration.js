@@ -1,3 +1,4 @@
+import { sessionIdentity } from './sessionIdentity.js'
 import { AuthFeedback, registrationError } from '../utils/authErrors.js'
 import maskEmail from '../utils/maskEmail.js'
 
@@ -23,8 +24,12 @@ export function createEmailRegistration(getClient) {
       if (error) throw error
 
       // The SDK owns any session. Never pass tokens or the user to the router.
-      if (data?.session) return { status: 'session' }
-      if (!data?.user) throw { code: 'invalid_response' }
+      if (data?.session != null) {
+        if (!sessionIdentity(data.session)) throw { code: 'invalid_response' }
+        return { status: 'session' }
+      }
+      if (typeof data?.user?.id !== 'string' || !data.user.id.trim())
+        throw { code: 'invalid_response' }
       return { status: 'pending', maskedEmail: maskEmail(address) }
     } catch (error) {
       // Discard the original error, which can contain private provider details.

@@ -45,7 +45,7 @@ function RegistrationResult({ registration }) {
               <strong>{registration.maskedEmail}</strong>
             </p>
           ) : (
-            <p>Your account is ready. Workspace access is not available yet.</p>
+            <p>Return to Login to continue.</p>
           )}
         </header>
       </div>

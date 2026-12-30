@@ -192,7 +192,7 @@ test('missing configuration cannot start a demo signup', async (t) => {
 test('a returned session never becomes a demo login or enters history', async (t) => {
   const page = await registration(t, () => ({
     data: {
-      session: { access_token: 'synthetic-marker' },
+      session: { access_token: 'synthetic-marker', user: { id: 'reader' } },
       user: { id: 'reader' },
     },
   }))

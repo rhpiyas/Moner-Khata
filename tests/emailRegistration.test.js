@@ -33,7 +33,7 @@ test('signup forwards only normalized identity and the original password', async
 test('obfuscated responses and explicit account conflicts do not reveal status', async () => {
   for (const identities of [[], [{ provider: 'email' }]]) {
     const register = service(() => ({
-      data: { user: { identities }, session: null },
+      data: { user: { id: 'synthetic', identities }, session: null },
     }))
     assert.deepEqual(await register(form), pending)
     assert.equal(
@@ -53,7 +53,7 @@ test('session result carries no user or credentials into navigation', async () =
   const register = service(() => ({
     data: {
       user: { id: 'synthetic' },
-      session: { access_token: 'private-marker' },
+      session: { access_token: 'private-marker', user: { id: 'synthetic' } },
     },
   }))
   assert.deepEqual(await register(form), { status: 'session' })
@@ -100,4 +100,15 @@ test('leaving while loading the client prevents the request', async () => {
   controller.abort()
   await assert.rejects(request)
   assert.equal(calls, 0)
+})
+
+test('malformed signup responses cannot report registration success', async () => {
+  for (const data of [
+    { user: {} },
+    { user: true },
+    { session: {} },
+    { session: { access_token: 'private-marker' } },
+  ]) {
+    await assert.rejects(service(() => ({ data }))(form), /couldn’t confirm/)
+  }
 })

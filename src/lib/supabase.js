@@ -1,3 +1,4 @@
+import { createAuthFetch } from './authFetch'
 import { createClient } from '@supabase/supabase-js'
 
 export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim()
@@ -7,6 +8,7 @@ function configuredClient() {
   if (!supabaseUrl || !supabaseKey) return null
   try {
     return createClient(supabaseUrl, supabaseKey, {
+      global: { fetch: createAuthFetch() },
       auth: {
         flowType: 'pkce',
         persistSession: true,
