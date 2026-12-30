@@ -9,10 +9,15 @@ export function createSessionStore(auth, demo) {
   let signedOut = 0
   let generation = 0
   let expiryTimer
+  let refreshOwner
   let allowDemoRestore = true
 
   function publish(status, identity, message) {
     clearTimeout(expiryTimer)
+    // Keep only the last confirmed owner across a temporary outage.
+    if (status === 'authenticated') refreshOwner = identity.id
+    else if (status !== 'initializing' && status !== 'unavailable')
+      refreshOwner = undefined
     revision++
     snapshot = { status, identity, message }
     for (const listener of listeners) listener()
@@ -81,13 +86,13 @@ export function createSessionStore(auth, demo) {
             signedOut++
             publish('guest')
           } else if (session) {
-            // A delayed refresh or profile update cannot reopen a signed-out tab.
+            // Refresh and profile events update an established account. Only
+            // restoration or a sign-in may establish a different account.
             if (
               ['USER_UPDATED', 'TOKEN_REFRESHED'].includes(event) &&
-              (snapshot.status === 'guest' ||
-                snapshot.status === 'error' ||
-                (snapshot.identity &&
-                  snapshot.identity.id !== session.user?.id))
+              (snapshot.status === 'initializing' ||
+                !refreshOwner ||
+                refreshOwner !== session.user?.id)
             )
               return
             accept(session)
@@ -106,6 +111,7 @@ export function createSessionStore(auth, demo) {
       listeners.delete(listener)
       if (listeners.size) return
       generation++
+      refreshOwner = undefined
       clearTimeout(expiryTimer)
       subscription?.unsubscribe()
       globalThis.window?.removeEventListener('pageshow', onShow)

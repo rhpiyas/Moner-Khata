@@ -173,6 +173,8 @@ test('a missing refresh event rechecks with the SDK and never signs out on a tra
   await new Promise((resolve) => globalThis.setTimeout(resolve, 80))
   assert.equal(reads, 1)
   assert.equal(store.getSnapshot().status, 'unavailable')
+  store.emit('TOKEN_REFRESHED', session('other'))
+  assert.equal(store.getSnapshot().identity, undefined)
   store.emit('TOKEN_REFRESHED', session('reader'))
   assert.equal(store.getSnapshot().identity.id, 'reader')
   store.stop()
@@ -229,4 +231,26 @@ test('a late demo login cannot replace a real account or revive after sign-out',
   await Promise.resolve()
   assert.equal(store.getSnapshot().status, 'guest')
   stop()
+})
+
+test('a refresh for another account cannot open a workspace during a restore or retry', async () => {
+  const store = setup()
+  await Promise.resolve()
+  store.emit('USER_UPDATED', session('previous'))
+  assert.equal(store.getSnapshot().status, 'initializing')
+  store.pending.resolve({ error: { status: 503 } })
+  await store.pending.promise
+  assert.equal(store.getSnapshot().status, 'unavailable')
+  store.emit('TOKEN_REFRESHED', session('previous'))
+  assert.equal(store.getSnapshot().identity, undefined)
+
+  const retry = Promise.withResolvers()
+  store.auth.getSession = () => retry.promise
+  const checking = store.retry()
+  store.emit('TOKEN_REFRESHED', session('previous'))
+  assert.equal(store.getSnapshot().status, 'initializing')
+  retry.resolve({ data: { session: session('current') } })
+  await checking
+  assert.equal(store.getSnapshot().identity.id, 'current')
+  store.stop()
 })
