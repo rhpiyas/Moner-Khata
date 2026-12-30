@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { registrationError } from '../src/utils/authErrors.js'
+import {
+  registrationError,
+  oauthError,
+  sessionFailure,
+} from '../src/utils/authErrors.js'
 
 test('registration feedback uses provider codes before status', () => {
   for (const [code, pattern] of [
@@ -26,6 +30,43 @@ test('unknown errors and account conflicts never echo provider details', () => {
   }
   assert.match(
     registrationError({ status: 500, code: 'unexpected_failure', message }),
-    /^Registration is temporarily unavailable\. Please try again later\.$/,
+    /^Registration is temporarily unavailable\. Check your inbox before trying again\.$/,
   )
+})
+
+test('only structured transport failures trigger network guidance', () => {
+  for (const map of [registrationError, oauthError]) {
+    assert.doesNotMatch(map(new TypeError('private')), /connection|private/)
+    assert.match(
+      map({ name: 'AuthRetryableFetchError', status: 0 }),
+      /connection/,
+    )
+    assert.match(map({ status: 503 }), /temporarily/)
+    assert.match(map({ status: 429 }), /Too many/)
+    assert.match(map({ status: 408 }), /timed out/)
+    assert.match(map({ code: 'request_timeout' }), /timed out/)
+  }
+  assert.match(registrationError({ status: 0 }), /inbox/)
+  assert.match(oauthError({ code: 'bad_oauth_callback' }), /invalid/)
+  assert.match(oauthError({ code: 'bad_code_verifier' }), /expired/)
+  assert.match(oauthError({ code: 'redirect_uri_mismatch' }), /unavailable/)
+})
+
+test('session feedback distinguishes revoked sessions from temporary failures', () => {
+  for (const code of [
+    'session_expired',
+    'session_not_found',
+    'refresh_token_not_found',
+    'refresh_token_already_used',
+    'bad_jwt',
+  ]) {
+    const result = sessionFailure({ code, message: 'private' })
+    assert.equal(result.status, 'error')
+    assert.match(result.message, /expired/)
+  }
+  for (const status of [0, 408, 429, 503]) {
+    const result = sessionFailure({ status, message: 'private' })
+    assert.equal(result.status, 'unavailable')
+    assert.doesNotMatch(result.message, /expired|private/)
+  }
 })

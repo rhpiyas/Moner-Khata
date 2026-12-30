@@ -38,7 +38,7 @@ test('invalid destinations, missing configuration and private failures stay on t
       { error: { code: 'provider_disabled', message: 'private' } },
       /unavailable/,
     ],
-    [{ error: new TypeError('private') }, /connection/],
+    [{ error: new TypeError('private') }, /couldn’t sign/],
   ]) {
     const client = result && {
       supabaseUrl,

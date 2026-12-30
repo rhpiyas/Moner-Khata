@@ -44,7 +44,7 @@ test('obfuscated responses and explicit account conflicts do not reveal status',
   for (const code of ['email_exists', 'user_already_exists']) {
     await assert.rejects(
       service(() => ({ error: { code } }))(form),
-      /couldn’t complete/,
+      /couldn’t confirm/,
     )
   }
 })
@@ -63,13 +63,13 @@ test('missing client, empty responses and exceptions cannot simulate success', a
   await assert.rejects(createEmailRegistration(() => null)(form), /unavailable/)
   await assert.rejects(
     service(() => ({ data: { user: null, session: null } }))(form),
-    /couldn’t complete/,
+    /couldn’t confirm/,
   )
   const register = service(() => {
     throw new TypeError('private-marker')
   })
   await assert.rejects(register(form), (error) => {
-    assert.match(error.message, /internet connection/)
+    assert.match(error.message, /couldn’t confirm/)
     assert.equal(error.cause, undefined)
     assert.ok(!error.message.includes('private-marker'))
     return true
