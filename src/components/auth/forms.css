@@ -151,6 +151,14 @@
   --field-height: clamp(46px, 5.9svh, 52px);
   gap: clamp(8px, 1.25svh, 18px);
 }
+.signup-form .primary[aria-busy='true'] .spinner {
+  position: static;
+  margin: 0;
+  flex: none;
+}
+.signup-form .primary .busy-label {
+  opacity: 1;
+}
 .signup-form .field {
   gap: 2px;
 }

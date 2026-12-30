@@ -62,8 +62,10 @@ test('slow signup locks the form and passes only a masked address to verificatio
     calls.push(payload)
     return gate.promise
   })
+  await page.setViewportSize({ width: 320, height: 568 })
   await fill(page)
   const button = page.locator('form [type=submit]')
+  await button.scrollIntoViewIfNeeded()
   const before = await button.boundingBox()
   await button.dblclick()
   await input(page, 'confirmation').press('Enter')
@@ -74,6 +76,12 @@ test('slow signup locks the form and passes only a masked address to verificatio
   assert.match(
     await page.locator('form > [role=status]').textContent(),
     /Creating account/,
+  )
+  assert.equal(
+    await button
+      .locator('.busy-label')
+      .evaluate((label) => globalThis.getComputedStyle(label).opacity),
+    '1',
   )
   assert.deepEqual(await button.boundingBox(), before)
   assert.equal(await input(page, 'email').isEditable(), false)
