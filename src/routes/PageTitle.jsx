@@ -1,7 +1,10 @@
+import useAuth from '../hooks/useAuth'
+import ThemeProvider from '../context/ThemeProvider'
 import { useLayoutEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
 const titles = new Map([
+  ['/auth/callback', 'Sign In'],
   ['/login', 'Login'],
   ['/signup', 'Create Account'],
   ['/verify-email', 'Verify Email'],
@@ -25,5 +28,10 @@ export default function PageTitle() {
       : 'Page Not Found'
     document.title = (titles.get(path) ?? fallback) + ' — MonerKhata'
   }, [pathname])
-  return <Outlet />
+  const scope = useAuth().identity?.scope ?? ''
+  return (
+    <ThemeProvider key={scope} scope={scope}>
+      <Outlet />
+    </ThemeProvider>
+  )
 }

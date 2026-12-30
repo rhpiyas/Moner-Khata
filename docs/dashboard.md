@@ -1,6 +1,6 @@
 # Dashboard and editor
 
-Run `npm run dev`, then sign in with the [demo account](authentication.md). Edits stay in this browser across reloads and sign-outs, shared by all demo sessions on this origin. Use sample data only.
+Run `VITE_MOCK_AUTH=true npm run dev` for the [demo account](authentication.md#demo-boundaries). Demo edits stay in this browser across reloads and sign-outs. Real accounts use separate local storage keyed by Auth UUID and start without examples. Use sample data only.
 
 ## Navigation and layout
 
@@ -12,7 +12,7 @@ React Router mounts `src/dashboard/AppLayout.jsx` for the signed-in routes. Gues
 | /favorites | Active starred entries |
 | /trash | Deleted entries, newest deletion first |
 | /notes/new and /notes/:noteId | Full-page editor for a blank draft or an active note |
-| /profile | Edit name, bio and photo for the current demo identity |
+| /profile | Edit name, bio and photo for the current identity |
 | /settings | Appearance, note preferences and account controls |
 
 At 1024px and wider the sidebar stays visible. Below that width the header opens a modal navigation drawer. Escape, the backdrop, a route link or the close button dismisses it. On mobile the floating plus opens New Note on populated All Notes and Favorites views. Empty views use their illustrated action. Search with no matches offers Clear Search. The account menu includes Profile, Settings and Log out.
@@ -58,11 +58,11 @@ Grid and List geometry checks covered Paper, Dark and System at the sizes above 
 
 ## Profile and settings
 
-Use sample information only. The email comes from the demo session and stays read-only. Save changes stores the trimmed display name, optional bio and avatar reference under `monerkhata.profile.v1.<identity>`. Cancel restores the saved values. Signup uses the normalized email as part of its local identity. The fixed login has a separate profile.
+Use sample information only. The email comes from the session and stays read-only. Save changes stores the trimmed display name, optional bio and avatar reference under `monerkhata.profile.v1.<identity>`. Cancel restores the saved values. Google metadata supplies display defaults until you save a local profile. The fixed demo login has a separate profile.
 
 Choose a JPEG, PNG or WebP up to 5 MB. Drag the crop or focus the preview and press the arrow keys. Zoom and Reset adjust the selection. Apply photo keeps a temporary square crop up to 512 pixels wide. Save changes writes the blob to the existing IndexedDB pictures store under an `avatar:` key before updating the profile. A replacement failure leaves the old reference intact. Note cleanup considers only `local:` keys.
 
-The device stores Paper, Dark or System in `monerkhata.theme`. System follows the browser’s color preference. The head script resolves it before React loads. Theme, layout and Auto-save changes propagate across tabs. Log out clears mock session state. Change password and Delete account only demonstrate the forms. Use dummy inputs.
+The device stores Paper, Dark or System in `monerkhata.theme`. System follows the browser’s color preference. The head script resolves the guest theme before React loads. Signed-in users get their own theme after session restoration. Theme, layout and Auto-save changes propagate across tabs. Log out ends the current Supabase or demo session. Change password and Delete account appear only in the local demo. Use dummy inputs.
 
 A future Supabase adapter will need authenticated user IDs, private avatar storage and authorization for each profile and note. Replace the local profile and image services and the preference storage functions when those services exist. Local key separation provides no access control.
 

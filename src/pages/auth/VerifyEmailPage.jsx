@@ -19,20 +19,47 @@ function format(seconds) {
 const emptyCode = Array(OTP_LENGTH).fill('')
 
 export default function VerifyEmailPage() {
+  const registration = useLocation().state?.registration
+  if (registration?.status === 'pending' || registration?.status === 'session')
+    return <RegistrationResult registration={registration} />
+
   const challenge = authService?.getChallenge()
-  if (!challenge) return <Navigate to="/login" replace />
-  return <Verification initial={challenge} />
+  if (challenge?.purpose !== 'recovery') return <Navigate to="/login" replace />
+  return <DemoRecovery initial={challenge} />
 }
 
-function Verification({ initial }) {
+function RegistrationResult({ registration }) {
+  const pending = registration.status === 'pending'
+  return (
+    <>
+      <BackLink to="/signup">Back to Sign Up</BackLink>
+      <div className="auth-form verification">
+        <header>
+          <h1 id="auth-title">
+            {pending ? 'Check your email' : 'Registration complete'}
+          </h1>
+          {pending ? (
+            <p>
+              Check your email for verification instructions.
+              <br />
+              <strong>{registration.maskedEmail}</strong>
+            </p>
+          ) : (
+            <p>Return to Login to continue.</p>
+          )}
+        </header>
+      </div>
+    </>
+  )
+}
+
+function DemoRecovery({ initial }) {
   const [challenge, setChallenge] = useState(initial)
   const [digits, setDigits] = useState(emptyCode)
   const group = useRef(null)
-  const { state } = useLocation()
   const navigate = useNavigate()
   const { run, pending, error, setError } = useAuthRequest()
   const { expires, cooldown } = useCountdown(challenge)
-  const recovery = challenge.purpose === 'recovery'
   const verifying = pending === 'verify'
   const resending = pending === 'resend'
 
@@ -48,8 +75,8 @@ function Verification({ initial }) {
     run(
       'verify',
       (signal) => authService.verifyOtp(digits.join(''), signal),
-      (purpose) => {
-        navigate(purpose === 'signup' ? '/notes' : '/reset-password', {
+      () => {
+        navigate('/reset-password', {
           replace: true,
           state: { verified: true },
         })
@@ -68,9 +95,7 @@ function Verification({ initial }) {
 
   return (
     <>
-      <BackLink to={recovery ? '/forgot-password' : '/signup'} state={state}>
-        Change email
-      </BackLink>
+      <BackLink to="/forgot-password">Change email</BackLink>
       <form className="auth-form verification" onSubmit={verify}>
         <header>
           <h1 id="auth-title">Verify your email</h1>

@@ -13,13 +13,19 @@ const db = new PGlite()
 before(async () => {
   await db.exec(`
     CREATE SCHEMA auth;
-    CREATE TABLE auth.users (id uuid PRIMARY KEY);
+    CREATE TABLE auth.users (id uuid PRIMARY KEY, raw_user_meta_data jsonb);
     CREATE ROLE anon NOLOGIN NOBYPASSRLS;
     CREATE ROLE authenticated NOLOGIN NOBYPASSRLS;
   `)
   const dir = new URL('../../migrations/', import.meta.url)
   const files = (await readdir(dir)).filter(name => name.endsWith('.sql')).sort()
-  assert.equal(files.length, 4, 'Review the fixture when adding migrations')
+  assert.deepEqual(files, [
+    '20261229175101_create_profiles.sql',
+    '20261229175110_create_notes.sql',
+    '20261229175116_create_user_settings.sql',
+    '20261229181856_optimize_schema.sql',
+    '20261230174858_initialize_new_users.sql',
+  ])
   for (const file of files) {
     await db.exec(await readFile(new URL(file, dir), 'utf8'))
   }
@@ -27,7 +33,7 @@ before(async () => {
 
 beforeEach(async () => {
   await db.exec('BEGIN')
-  await db.query('INSERT INTO auth.users VALUES ($1), ($2)', [alice, bob])
+  await db.query('INSERT INTO auth.users (id) VALUES ($1), ($2)', [alice, bob])
 })
 
 afterEach(async () => {

@@ -3,7 +3,12 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../constants/auth.js'
 export function fullName(value) {
   const name = value.trim()
   if (!name) return 'Please enter your full name.'
-  if (/\p{Cc}/u.test(value) || !/^[\p{L}\p{M} .’'-]+$/u.test(name))
+  // A joiner can shape a conjunct (e.g. র‍্য). Keep it in the submitted name.
+  const visible = name.replace(
+    /([\p{L}\p{M}])[\u200c\u200d](?=[\p{L}\p{M}])/gu,
+    '$1',
+  )
+  if (/\p{Cc}/u.test(value) || !/^[\p{L}\p{M}\p{Zs} .’'-]+$/u.test(visible))
     return 'Please enter a valid name.'
   if ((name.match(/\p{L}/gu) ?? []).length < 2)
     return 'Your name must contain at least 2 letters.'
@@ -14,13 +19,16 @@ export function email(value) {
   const address = value.trim()
   if (!address) return 'Please enter your email address.'
   const [local, domain, extra] = address.split('@')
-  const validLabel = /^[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?$/u
+  const validLabel = /^[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}-]*[\p{L}\p{M}\p{N}])?$/u
   if (
+    /[\p{Cc}\p{Cf}\s]/u.test(address) ||
     extra !== undefined ||
     !domain?.includes('.') ||
-    !domain.split('.').every((part) => validLabel.test(part)) ||
+    !domain
+      .split('.')
+      .every((part) => part.length <= 63 && validLabel.test(part)) ||
     !local ||
-    /[\s<>(),:;"\\[\]]|^\.|\.$|\.\./.test(local)
+    /[<>(),:;"\\[\]]|^\.|\.$|\.\./.test(local)
   )
     return 'Please enter a valid email address.'
 }

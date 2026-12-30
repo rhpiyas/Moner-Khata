@@ -1,0 +1,123 @@
+// Only locally authored or mapped messages may cross the form boundary.
+export class AuthFeedback extends Error {}
+
+export function formFeedback(error) {
+  if (error instanceof AuthFeedback) return error.message
+  if (error?.name === 'SecurityError' || error?.name === 'QuotaExceededError')
+    return 'Please check your browser storage settings and try again.'
+  return 'Something went wrong. Please try again.'
+}
+
+const rateLimit = 'Too many requests. Please try again later.'
+const connection = 'Unable to connect. Check your internet connection.'
+const timeout = 'The request timed out.'
+const checkInbox = ' Check your inbox before trying again.'
+
+function requestError(error) {
+  if (error?.code === 'over_request_rate_limit' || error?.status === 429)
+    return rateLimit
+  if (
+    error?.code === 'request_timeout' ||
+    error?.status === 408 ||
+    error?.name === 'TimeoutError'
+  )
+    return timeout
+  if (
+    error?.status === 0 ||
+    (error?.name === 'AuthRetryableFetchError' && !error.status)
+  )
+    return connection
+}
+
+export function sessionFailure(error) {
+  if (
+    [
+      'session_not_found',
+      'session_expired',
+      'refresh_token_not_found',
+      'refresh_token_already_used',
+      'bad_jwt',
+    ].includes(error?.code) ||
+    error?.name === 'AuthSessionMissingError' ||
+    error?.status === 401
+  )
+    return {
+      status: 'error',
+      message: 'Your session has expired. Please sign in again.',
+    }
+
+  const reason = requestError(error)
+  if (
+    reason ||
+    error?.status >= 500 ||
+    error?.name === 'AuthRetryableFetchError'
+  )
+    return {
+      status: 'unavailable',
+      message:
+        reason || 'Sign-in is temporarily unavailable. Please try again later.',
+    }
+  return {
+    status: 'error',
+    message: 'We couldn’t restore your session. Please sign in again.',
+  }
+}
+
+// Never forward provider messages, database diagnostics or account details.
+export function registrationError(error) {
+  switch (error?.code) {
+    case 'email_address_invalid':
+      return 'Please enter a valid email address.'
+    case 'weak_password':
+      return 'Please choose a stronger password with at least 8 characters.'
+    case 'signup_disabled':
+    case 'email_provider_disabled':
+    case 'missing_configuration':
+      return 'Email registration is currently unavailable.'
+    case 'email_address_not_authorized':
+      return 'We can’t send verification instructions to this address.'
+    case 'over_email_send_rate_limit':
+      return 'Too many email requests. Please wait before trying again.'
+    case 'unexpected_failure':
+      return 'Registration is temporarily unavailable.' + checkInbox
+  }
+  const reason = requestError(error)
+  if (reason === rateLimit) return reason
+  if (reason) return reason + checkInbox
+  if (error?.status >= 500)
+    return 'Registration is temporarily unavailable.' + checkInbox
+  return 'We couldn’t confirm your registration.' + checkInbox
+}
+
+export function oauthError(error) {
+  switch (error?.code) {
+    case 'access_denied':
+      return 'Sign-in was cancelled. You can try again.'
+    case 'missing_configuration':
+    case 'provider_disabled':
+    case 'oauth_provider_not_supported':
+    case 'invalid_client':
+    case 'redirect_uri_mismatch':
+      return 'This sign-in option is currently unavailable.'
+    case 'flow_state_expired':
+    case 'flow_state_not_found':
+    case 'bad_code_verifier':
+    case 'pkce_code_verifier_not_found':
+    case 'invalid_grant':
+      return 'Your sign-in request has expired. Please try again in the same browser.'
+    case 'bad_oauth_state':
+    case 'bad_oauth_callback':
+    case 'invalid_response':
+    case 'validation_failed':
+      return 'This sign-in link is invalid. Please start again.'
+    case 'server_error':
+    case 'unexpected_failure':
+    case 'temporarily_unavailable':
+      return 'Sign-in is temporarily unavailable. Please try again later.'
+  }
+  const reason = requestError(error)
+  if (reason) return reason
+  if (error?.status >= 500)
+    return 'Sign-in is temporarily unavailable. Please try again later.'
+  return 'We couldn’t sign you in. Please try again.'
+}

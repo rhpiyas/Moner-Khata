@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate, useOutletContext } from 'react-router-dom'
 import { AuthForm, EmailField } from '../../components/auth/AuthForm'
 import BackLink from '../../components/auth/BackLink'
 import useAuthForm from '../../hooks/useAuthForm'
@@ -7,11 +7,8 @@ import { email } from '../../utils/authValidation'
 
 export default function ForgotPasswordPage() {
   const navigate = useNavigate()
-  const { state } = useLocation()
-  const { field, submit, pending, error } = useAuthForm(
-    { email },
-    { email: state?.email ?? '' },
-  )
+  const drafts = useOutletContext()
+  const { field, submit, pending, error } = useAuthForm({ email })
   return (
     <>
       <BackLink />
@@ -23,9 +20,10 @@ export default function ForgotPasswordPage() {
         loading="Sending code..."
         pending={pending}
         error={error}
-        onSubmit={submit(authService?.requestPasswordReset, ({ email }) =>
-          navigate('/verify-email', { state: { email } }),
-        )}
+        onSubmit={submit(authService?.requestPasswordReset, ({ email }) => {
+          drafts.set('/forgot-password', { email })
+          navigate('/verify-email')
+        })}
       >
         <EmailField field={field} />
       </AuthForm>

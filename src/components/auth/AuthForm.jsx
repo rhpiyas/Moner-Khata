@@ -26,32 +26,47 @@ export function AuthForm({
   loading,
   pending,
   error,
-  showGoogleAuth = false,
+  available = Boolean(authService),
+  google,
   className = '',
 }) {
   return (
     <form
       className={'auth-form ' + className}
+      aria-labelledby="auth-title"
+      aria-describedby={error ? 'auth-feedback' : undefined}
       noValidate
-      onSubmit={authService ? onSubmit : (e) => e.preventDefault()}
+      onSubmit={available ? onSubmit : (e) => e.preventDefault()}
     >
       <header>
         <h1 id="auth-title">{title}</h1>
         {description && <p>{description}</p>}
       </header>
       {children}
-      {error && <p role="alert">{error}</p>}
-      {!authService && (
-        <p>Authentication is only available in the local demo.</p>
+      {error && (
+        <p id="auth-feedback" role="alert">
+          {error}
+        </p>
+      )}
+      {!available && (
+        <p>
+          {google
+            ? 'Email login is available in the local demo only.'
+            : 'This action is only available in the local demo.'}
+        </p>
       )}
       <div className="auth-actions">
-        <Button type="submit" loading={pending} disabled={!authService}>
+        <Button
+          type="submit"
+          loading={pending}
+          disabled={!available || google?.loading}
+        >
           {pending ? loading : action}
         </Button>
-        {showGoogleAuth && <GoogleAuthButton disabled={pending} />}
+        {google && <GoogleAuthButton {...google} disabled={pending} />}
       </div>
       <span className="sr-only" role="status">
-        {pending && loading}
+        {google?.loading ? 'Connecting to Google…' : pending && loading}
       </span>
     </form>
   )

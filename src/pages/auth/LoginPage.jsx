@@ -5,27 +5,29 @@ import { Lock } from 'lucide-react'
 import { Checkbox, PasswordInput } from '../../components/ui/Fields'
 import { AuthForm, EmailField } from '../../components/auth/AuthForm'
 import useAuthForm from '../../hooks/useAuthForm'
-import { authService } from '../../services/authService'
+import useAuth from '../../hooks/useAuth'
+import { loginWithDemo } from '../../services/authService'
 import { email, loginPassword } from '../../utils/authValidation'
 
 export default function LoginPage() {
+  const { message } = useAuth()
   const navigate = useNavigate()
   const [remember, setRemember] = useState(false)
-  const { field, submit, pending, error } = useAuthForm({
+  const { field, submit, google, pending, error } = useAuthForm({
     email,
     password: loginPassword,
   })
   return (
     <>
       <AuthForm
-        showGoogleAuth
+        google={google}
         title="Welcome back"
         pending={pending}
-        error={error}
+        error={error || message}
         action="Log in"
         loading="Logging in..."
         onSubmit={submit(
-          (data, signal) => authService.login({ ...data, remember }, signal),
+          (data, signal) => loginWithDemo({ ...data, remember }, signal),
           () => navigate('/notes', { replace: true }),
         )}
       >
@@ -40,7 +42,7 @@ export default function LoginPage() {
           <Checkbox
             label="Remember me"
             checked={remember}
-            disabled={pending}
+            disabled={pending || google.loading}
             onChange={(event) => setRemember(event.target.checked)}
           />
           <Link to="/forgot-password">Forgot password?</Link>

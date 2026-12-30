@@ -73,12 +73,12 @@ export async function decodeImage(file) {
     throw error
   }
 }
-export async function storeAvatar(blob) {
+export async function storeAvatar(blob, scope = '') {
   const key = 'avatar:' + crypto.randomUUID()
-  await transact('readwrite', (store) => store.add(blob, key))
+  await transact('readwrite', (store) => store.add(blob, scope + key))
   return key
 }
-export async function storeImage(file) {
+export async function storeImage(file, scope = '') {
   const bitmap = await decodeImage(file)
   const { width, height } = bitmap
   bitmap.close()
@@ -90,7 +90,7 @@ export async function storeImage(file) {
     alignment: 'center',
   }
   try {
-    await transact('readwrite', (store) => store.add(file, attrs.src))
+    await transact('readwrite', (store) => store.add(file, scope + attrs.src))
     return attrs
   } catch (error) {
     const message =
@@ -103,21 +103,24 @@ export async function storeImage(file) {
 
 // Concurrent previews may share a read, but each owns its own revocable URL.
 const reads = new Map()
-export async function loadImage(id) {
-  if (!reads.has(id))
+export async function loadImage(id, scope = '') {
+  const key = scope + id
+  if (!reads.has(key))
     reads.set(
-      id,
-      transact('readonly', (store) => store.get(id)).finally(() =>
-        reads.delete(id),
+      key,
+      transact('readonly', (store) => store.get(key)).finally(() =>
+        reads.delete(key),
       ),
     )
-  const file = await reads.get(id)
+  const file = await reads.get(key)
   if (!file || !formats.includes(file.type)) throw Error('Missing image')
   return URL.createObjectURL(file)
 }
 
-export function discardImage(id) {
-  return transact('readwrite', (store) => store.delete(id)).catch(() => {
-    // Best effort only. A cleanup failure must not block saving a note.
-  })
+export function discardImage(id, scope = '') {
+  return transact('readwrite', (store) => store.delete(scope + id)).catch(
+    () => {
+      // Best effort only. A cleanup failure must not block saving a note.
+    },
+  )
 }

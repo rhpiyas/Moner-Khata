@@ -1,3 +1,5 @@
+import AuthCallbackPage from '../pages/auth/AuthCallbackPage'
+import { callbackPath } from '../services/googleAuth'
 import { lazy, Suspense } from 'react'
 import {
   Navigate,
@@ -16,7 +18,8 @@ import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage'
 import VerifyEmailPage from '../pages/auth/VerifyEmailPage'
 import SignupPage from '../pages/auth/SignupPage'
 import { CollectionSkeleton, PageSkeleton } from '../components/ui/Placeholders'
-import { authService } from '../services/authService'
+import useAuth from '../hooks/useAuth'
+import { sessions } from '../services/authService'
 
 import PageTitle from './PageTitle'
 import Problem from './Problem'
@@ -29,10 +32,22 @@ const Preview = lazy(() => import('../pages/DesignSystem/Preview'))
 const EditorPage = lazy(() => import('../editor/EditorPage'))
 
 function AppLayout() {
-  if (!authService?.getSession()) return <Navigate to="/login" replace />
+  const { status, identity, message } = useAuth()
+  if (status === 'initializing') return <PageSkeleton page="notebook" />
+  if (status === 'unavailable')
+    return (
+      <main className="problem stack">
+        <h1>Couldn’t check your session</h1>
+        <p role="alert">{message}</p>
+        <button className="button primary" onClick={sessions.retry}>
+          Try again
+        </button>
+      </main>
+    )
+  if (!identity) return <Navigate to="/login" replace />
   return (
     <Suspense fallback={<PageSkeleton page="notebook" />}>
-      <Workspace />
+      <Workspace key={identity.scope ?? identity.id} identity={identity} />
     </Suspense>
   )
 }
@@ -47,16 +62,20 @@ function CollectionRoute({ scope }) {
 }
 
 function GuestRoutes() {
-  return authService?.getSession() ? (
-    <Navigate to="/notes" replace />
-  ) : (
-    <Outlet />
-  )
+  const { status, identity } = useAuth()
+  if (status === 'initializing') return <PageSkeleton page="notebook" />
+  return identity ? <Navigate to="/notes" replace /> : <Outlet />
 }
 
 const router = createBrowserRouter(
   createRoutesFromElements(
     <Route element={<PageTitle />} errorElement={<Problem failure />}>
+      <Route element={<AuthLayout />}>
+        <Route
+          path={callbackPath}
+          element={<AuthCallbackPage exchange={sessions.exchange} />}
+        />
+      </Route>
       <Route element={<AppLayout />}>
         {['notes', 'favorites', 'trash'].map((scope) => (
           <Route
@@ -95,7 +114,7 @@ const router = createBrowserRouter(
         element={<Navigate to="/notes" replace />}
         action={async ({ request }) => {
           try {
-            await authService.logout(request.signal)
+            await sessions.logout(request.signal)
             return redirect('/login')
           } catch {
             return redirect('/notes?logoutFailed=1')

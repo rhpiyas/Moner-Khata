@@ -18,7 +18,7 @@ The initial schema was developed on `backend/database-schema`. Before generating
 
 ### Migration progress
 
-The files in `supabase/migrations/` were applied in the order below. Each local timestamp matches its remote migration history entry. Catalog verification covers the deployed definitions. It does not establish runtime behavior.
+All five timestamps match the production migration history as of Phase 4.2B. Catalog verification covers the deployed definitions. It does not establish runtime behavior.
 
 | Migration file | SQL implementation | Static SQL review | Production | Catalog verification |
 | --- | --- | --- | --- | --- |
@@ -26,12 +26,13 @@ The files in `supabase/migrations/` were applied in the order below. Each local 
 | `20261229175110_create_notes.sql` | Complete (3.4) | Passed | Applied | Passed |
 | `20261229175116_create_user_settings.sql` | Complete (3.5) | Passed | Applied | Passed |
 | `20261229181856_optimize_schema.sql` | Complete (3.6) | Passed | Applied | Passed |
+| `20261230174858_initialize_new_users.sql` | Complete (4.2) | Passed | Applied | Passed |
 
 Preserve the applied migration files and their timestamps. Use a new migration for future changes.
 
 ## Phase 3.7B — Production deployment
 
-The local Supabase CLI 3.8.0 applied the four migrations from `backend/database-schema` at `c543062` to the linked `moner-kotha` production project. The authenticated project reference matched the approved target. Before deployment the remote migration history was empty, the read-only catalog inspection found no conflicting objects in `public`, and the dry run listed only the four files above.
+The local Supabase CLI 3.8.0 applied the first four migrations from `backend/database-schema` at `c543062` to the linked `moner-kotha` production project. The authenticated project reference matched the approved target. Before deployment the remote migration history was empty, the read-only catalog inspection found no conflicting objects in `public`, and the dry run listed only those four files.
 
 The push excluded Vault updates, seed data and custom roles. The final dry run reported an up-to-date database and zero pending migrations.
 
@@ -42,6 +43,33 @@ The push excluded Vault updates, seed data and custom roles. The final dry run r
 | `public.user_settings` | 6 | `user_id` | `user_id` | 6 | Enabled | 0 |
 
 Read-only PostgreSQL catalog inspection confirmed column types, nullability and defaults against the definitions below, including both JSONB defaults. All three foreign keys specify `ON DELETE CASCADE`. All three primary key indexes and the four additional notes indexes were valid and ready. The B-tree keys and partial predicates matched the optimization migration. No application rows were read or written during verification.
+
+## Phase 4.2 — Automatic user initialization
+
+[Migration five](../supabase/migrations/20261230174858_initialize_new_users.sql) was applied to `moner-kotha` production on 2026-12-30 UTC from `backend/authentication` at `62215e2`. The CLI applied only version `20261230174858`, skipping Vault, seeds and roles. The final dry run found zero pending migrations.
+
+The [hosted catalog review](database-verification.md#phase-42b-production-verification) verified the function, trigger and permissions. The pre-deployment Auth count was zero. PGlite covered synthetic inserts and rollback. The [Phase 4.5 owner report](database-verification.md#phase-45-and-46-evidence) confirms Google user initialization. Hosted email registration and delivery still need testing.
+
+```mermaid
+flowchart TD
+    A[Email signup] --> C[auth.users INSERT]
+    B[First Google signup] --> C
+    C --> D[on_auth_user_created]
+    D --> E["private.handle_new_user()"]
+    E --> F[public.profiles]
+    F --> G[public.user_settings]
+```
+
+The arrows show execution order. Both inserts use the same Auth UUID from `NEW.id`. The trigger runs `AFTER INSERT FOR EACH ROW` on `auth.users`. Login, linking Google to an existing identity and metadata updates do not initialize rows unless Auth inserts a new identity. Earlier identities receive no backfill.
+
+Email signup can supply `options.data` as `{"full_name":"Sam Writer"}`. Google metadata may look like `{"full_name":"Sam Writer","name":"Sam","picture":"https://example.test/photo"}`. The function reads only string values from `NEW.raw_user_meta_data`. It trims surrounding whitespace and selects the first usable value from `full_name`, then `name`, then the literal `User`. Internal spaces, punctuation and Unicode survive. Metadata never decides permissions.
+
+1. The profile receives `id` and `full_name`. Timestamps use database defaults. The initial `avatar_path` stays NULL for a future Storage object path. Provider URLs, email fields and tokens are ignored.
+2. Settings receive only `user_id`. The database supplies paper, grid, automatic saving, empty sort preferences and the initial timestamp. No notes are created.
+
+Each insert ignores only a conflict on its own primary key, preserving edits on retry. Other errors propagate and can block signup. The Auth insert and both writes share a transaction and roll back together. Email confirmation may happen later. Never infer verification or authorize access from a profile's existence.
+
+The [security definer](https://www.postgresql.org/docs/17/sql-createfunction.html) runs with the function owner's privileges. It has an empty search path, schema-qualified target tables and no dynamic SQL. The local API configuration excludes `private`. The migration revokes direct execution from PUBLIC, anon and authenticated. It adds no frontend grants or RLS policies. See [runtime observations and pending checks](database-verification.md#phase-45-and-46-evidence).
 
 ## Database relationships
 
@@ -96,7 +124,7 @@ The migration `20261229175101_create_profiles.sql` defines `public.profiles` for
 | `created_at` | `TIMESTAMPTZ` | No | `NOW()` | Creation time |
 | `updated_at` | `TIMESTAMPTZ` | No | `NOW()` | Initial modification time |
 
-Every profile must use the UUID of exactly one existing Auth user. The shared primary key allows zero or one profile per user. Deleting the Auth user removes the associated profile via `ON DELETE CASCADE`. Automatic profile creation at signup is planned for a later phase.
+Every profile must use the UUID of exactly one existing Auth user. The shared primary key allows zero or one profile per user. Deleting the Auth user removes the associated profile via `ON DELETE CASCADE`. The deployed Phase 4.2 trigger is configured to create profiles when Auth inserts new identities.
 
 Both timestamp defaults apply on insert when the value is omitted. A future trigger will refresh `updated_at` on edits.
 
@@ -178,7 +206,7 @@ The migration `20261229175116_create_user_settings.sql` defines `public.user_set
 
 ### Identity and access
 
-Each settings row requires an existing Auth UUID. Using it as the primary key limits each user to zero or one row. Permanently deleting the Auth user removes that row via `ON DELETE CASCADE`. The migration does not create settings automatically.
+Each settings row requires an existing Auth UUID. Using it as the primary key limits each user to zero or one row. Permanently deleting the Auth user removes that row via `ON DELETE CASCADE`. The Phase 4.2 trigger inserts only the Auth UUID so the table determines the initial preferences.
 
 RLS is enabled with no policies. Phase 8 will review API permissions and add policies for users to read, create and update only their own settings. No public or cross-account access is intended.
 
@@ -217,7 +245,7 @@ LocalStorage stores strings. The dotted paths below identify keys inside the sin
 
 | Source | Current value | PostgreSQL destination | Future conversion |
 | --- | --- | --- | --- |
-| Auth session | Auth user UUID after integration | `user_id` | Use the authenticated account ID |
+| Auth session | Current Supabase Auth user UUID | `user_id` | Use the authenticated account ID |
 | `monerkhata.theme` | `paper`, `dark`, `system` | `theme` | Keep the selected value |
 | `monerkhata.viewMode` | `grid`, `list` | `default_view` | Keep the shared layout string |
 | `monerkhata.autoSave` | `"true"`, `"false"` | `auto_save` | Only the string `"false"` disables saving automatically. Convert to a boolean. |
@@ -227,7 +255,7 @@ LocalStorage stores strings. The dotted paths below identify keys inside the sin
 
 Today these keys are browser-local and shared across mock accounts. Theme, layout and auto-save follow storage events across tabs. Each collection reads its sort when opened. If storage is unavailable, the app uses defaults and keeps changes in memory.
 
-Future integration will initialize settings after registration, load the account's preferences after login, and persist edits for other devices to retrieve. Retain local fallbacks when offline and reconcile changes per account. This migration adds no synchronization or data import.
+Future integration will load the account's preferences after login, and persist edits for other devices to retrieve. Retain local fallbacks when offline and reconcile changes per account. This migration adds no synchronization or data import.
 
 ## Backend Phase 3.6 — Schema Optimization
 
@@ -268,7 +296,7 @@ Both JSON defaults meet these rules. An empty content array in `{"type":"doc","c
 
 The [ER diagram](#database-relationships) shows the three direct UUID references to `auth.users(id)`. The shared primary and foreign keys allow at most one profile and one settings row per account. Each note has an independent primary key and one required owner, allowing many notes per account. All three foreign keys specify `ON DELETE CASCADE`. Storage cleanup remains separate.
 
-Profiles and notes have `created_at` and `updated_at`. Settings have only `updated_at`. These timestamps default to `NOW()` on insert. The nullable notes field `deleted_at` starts as NULL. Automatic edit timestamps, signup triggers for profile and settings creation, and scheduled cleanup remain future work.
+Profiles and notes have `created_at` and `updated_at`. Settings have only `updated_at`. These timestamps default to `NOW()` on insert. The nullable notes field `deleted_at` starts as NULL. Automatic edit timestamps and scheduled cleanup remain future work.
 
 The catalog confirms RLS is enabled on all three tables. The [access review](database-verification.md#production-access) records the current table grants. Local tests confirmed default denial for both ordinary API roles even when given temporary CRUD privileges in the fixture.
 

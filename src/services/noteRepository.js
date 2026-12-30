@@ -2,10 +2,8 @@ import { prunePictures } from './imageCleanup.js'
 import { changeNote } from '../dashboard/notes.js'
 import { describe, migrate, safeLink, duplicate } from '../editor/document.js'
 
-const prefix = 'monerkhata.note.v1.'
-const removedKey = 'monerkhata.removed.v1'
 // Serialize restorations with permanent deletion. Soft deletion stays synchronous for pagehide.
-async function withTrashLock(commit, onFailure) {
+async function withTrashLock(removedKey, commit, onFailure) {
   try {
     const locks = globalThis.window?.navigator.locks
     return locks ? await locks.request(removedKey, commit) : commit()
@@ -13,7 +11,7 @@ async function withTrashLock(commit, onFailure) {
     return onFailure
   }
 }
-function removedIds(db) {
+function removedIds(db, removedKey) {
   const ids = JSON.parse(db.getItem(removedKey) ?? '[]')
   if (
     !Array.isArray(ids) ||
@@ -83,13 +81,13 @@ function valid(node, depth = 0) {
   )
 }
 
-function load(samples, storage) {
+function load(samples, storage, prefix, removedKey) {
   const records = new Map(),
     revisions = new Map()
   let warning = ''
   try {
     const db = storage()
-    const removed = removedIds(db)
+    const removed = removedIds(db, removedKey)
     for (const sample of samples)
       if (!removed.has(sample.id)) records.set(sample.id, migrate(sample))
     for (let i = 0; i < db.length; i++) {
@@ -165,14 +163,20 @@ function load(samples, storage) {
 }
 
 // One synchronous write per changed document also works during pagehide.
-export function createRepository(samples, storage = () => localStorage) {
+export function createRepository(
+  samples,
+  storage = () => localStorage,
+  scope = '',
+) {
+  const prefix = scope + 'monerkhata.note.v1.'
+  const removedKey = scope + 'monerkhata.removed.v1'
   const referenced = new Set()
   const art = new Map(
     samples.filter((n) => n.image).map((n) => ['sample:' + n.id, n.image]),
   )
   const failed = new Map(),
     listeners = new Set()
-  const initial = load(samples, storage)
+  const initial = load(samples, storage, prefix, removedKey)
   const { records, revisions } = initial
   let warning = initial.warning
   const actions = new Map()
@@ -211,7 +215,7 @@ export function createRepository(samples, storage = () => localStorage) {
     listeners.forEach((fn) => fn())
   }
   function refresh() {
-    const latest = load(samples, storage)
+    const latest = load(samples, storage, prefix, removedKey)
     let changed = warning !== latest.warning
     warning = latest.warning
     // A failed read is not a deletion. Preserve the last good revisions.
@@ -237,7 +241,7 @@ export function createRepository(samples, storage = () => localStorage) {
     if (changed) publish()
   }
   function purge(confirmed, all) {
-    const latest = load(samples, storage)
+    const latest = load(samples, storage, prefix, removedKey)
     if (latest.warning) return 'failed'
     const ids = new Set(confirmed.map((n) => n?.id))
     const stale =
@@ -259,7 +263,7 @@ export function createRepository(samples, storage = () => localStorage) {
       return 'changed'
     }
     const db = storage()
-    const removed = removedIds(db)
+    const removed = removedIds(db, removedKey)
     for (const id of ids) removed.add(id)
     // One commit point for the entire set. This also masks the original sample
     // and blocks stale autosaves even after its last record has been removed.
@@ -275,14 +279,19 @@ export function createRepository(samples, storage = () => localStorage) {
       }
     }
     publish()
-    void prunePictures(confirmed, () => {
-      const fresh = load(samples, storage)
-      return fresh.warning || failed.size ? null : fresh.records.values()
-    })
+    void prunePictures(
+      confirmed,
+      () => {
+        const fresh = load(samples, storage, prefix, removedKey)
+        return fresh.warning || failed.size ? null : fresh.records.values()
+      },
+      scope,
+    )
     return 'deleted'
   }
   let snapshot = [...records.values()]
   return {
+    scope,
     get warning() {
       return warning
     },
@@ -357,7 +366,9 @@ export function createRepository(samples, storage = () => localStorage) {
         actions.get(id).set(field, token)
         return token
       }
-      return action === 'restore' ? withTrashLock(apply, null) : apply()
+      return action === 'restore'
+        ? withTrashLock(removedKey, apply, null)
+        : apply()
     },
     canUndo,
     async undo(token) {
@@ -370,11 +381,11 @@ export function createRepository(samples, storage = () => localStorage) {
         )
       }
       return token?.field === 'deletedAt' && !token.previous
-        ? withTrashLock(apply, false)
+        ? withTrashLock(removedKey, apply, false)
         : apply()
     },
     deleteForever(confirmed, { all = false } = {}) {
-      return withTrashLock(() => purge(confirmed, all), 'failed')
+      return withTrashLock(removedKey, () => purge(confirmed, all), 'failed')
     },
     save(note, { retainDraft = true } = {}) {
       if (!note?.id || !/^[\w-]+$/.test(note.id) || note.id === 'new')
@@ -398,7 +409,7 @@ export function createRepository(samples, storage = () => localStorage) {
       } = n
       try {
         const db = storage()
-        if (removedIds(db).has(id)) throw Error('Note removed')
+        if (removedIds(db, removedKey).has(id)) throw Error('Note removed')
         const raw = JSON.stringify({
           id,
           title,

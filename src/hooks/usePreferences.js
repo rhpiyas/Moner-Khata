@@ -1,6 +1,4 @@
 import { useState, useLayoutEffect } from 'react'
-const viewKey = 'monerkhata.viewMode'
-const autoKey = 'monerkhata.autoSave'
 function read(key) {
   try {
     return localStorage.getItem(key)
@@ -16,7 +14,9 @@ function write(key, value) {
   }
 }
 const view = (value) => (value === 'list' ? 'list' : 'grid')
-export function usePreferences() {
+export function usePreferences(scope = '') {
+  const viewKey = scope + 'monerkhata.viewMode'
+  const autoKey = scope + 'monerkhata.autoSave'
   const [mode, select] = useState(() => view(read(viewKey)))
   const [autoSave, toggle] = useState(() => read(autoKey) !== 'false')
   useLayoutEffect(() => {
@@ -26,7 +26,7 @@ export function usePreferences() {
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
-  }, [])
+  }, [autoKey, viewKey])
   return {
     mode,
     autoSave,
