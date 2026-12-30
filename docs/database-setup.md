@@ -18,7 +18,7 @@ The initial schema was developed on `backend/database-schema`. Before generating
 
 ### Migration progress
 
-The first four timestamps match the recorded production history. The fifth file is pending deployment. Catalog verification covers the deployed definitions. It does not establish runtime behavior.
+All five timestamps match the production migration history as of Phase 4.2B. Catalog verification covers the deployed definitions. It does not establish runtime behavior.
 
 | Migration file | SQL implementation | Static SQL review | Production | Catalog verification |
 | --- | --- | --- | --- | --- |
@@ -26,13 +26,13 @@ The first four timestamps match the recorded production history. The fifth file 
 | `20261229175110_create_notes.sql` | Complete (3.4) | Passed | Applied | Passed |
 | `20261229175116_create_user_settings.sql` | Complete (3.5) | Passed | Applied | Passed |
 | `20261229181856_optimize_schema.sql` | Complete (3.6) | Passed | Applied | Passed |
-| `20261230174858_initialize_new_users.sql` | Complete (4.2) | Passed | Pending | Pending |
+| `20261230174858_initialize_new_users.sql` | Complete (4.2) | Passed | Applied | Passed |
 
 Preserve the applied migration files and their timestamps. Use a new migration for future changes.
 
 ## Phase 3.7B — Production deployment
 
-The local Supabase CLI 3.8.0 applied the four migrations from `backend/database-schema` at `c543062` to the linked `moner-kotha` production project. The authenticated project reference matched the approved target. Before deployment the remote migration history was empty, the read-only catalog inspection found no conflicting objects in `public`, and the dry run listed only the four files above.
+The local Supabase CLI 3.8.0 applied the first four migrations from `backend/database-schema` at `c543062` to the linked `moner-kotha` production project. The authenticated project reference matched the approved target. Before deployment the remote migration history was empty, the read-only catalog inspection found no conflicting objects in `public`, and the dry run listed only those four files.
 
 The push excluded Vault updates, seed data and custom roles. The final dry run reported an up-to-date database and zero pending migrations.
 
@@ -46,7 +46,9 @@ Read-only PostgreSQL catalog inspection confirmed column types, nullability and 
 
 ## Phase 4.2 — Automatic user initialization
 
-[Migration five](../supabase/migrations/20261230174858_initialize_new_users.sql) has run only in PGlite. Hosted deployment is pending.
+[Migration five](../supabase/migrations/20261230174858_initialize_new_users.sql) was applied to `moner-kotha` production on 2026-12-30 UTC from `backend/authentication` at `62215e2`. The CLI applied only version `20261230174858`, skipping Vault, seeds and roles. The final dry run found zero pending migrations.
+
+The [hosted catalog review](database-verification.md#phase-42b-production-verification) verified the function, trigger and permissions. The pre-deployment Auth count was zero. PGlite covered synthetic inserts and rollback. Real email and Google signup tests remain pending.
 
 ```mermaid
 flowchart TD
@@ -67,7 +69,7 @@ Email signup can supply `options.data` as `{"full_name":"Sam Writer"}`. Google m
 
 Each insert ignores only a conflict on its own primary key, preserving edits on retry. Other errors propagate and can block signup. The Auth insert and both writes share a transaction and roll back together. Email confirmation may happen later. Never infer verification or authorize access from a profile's existence.
 
-The [security definer](https://www.postgresql.org/docs/17/sql-createfunction.html) runs with the function owner's privileges. It has an empty search path, schema-qualified target tables and no dynamic SQL. The local API configuration excludes `private`. The migration revokes direct execution from PUBLIC, anon and authenticated. It adds no frontend grants or RLS policies. See the [hosted checklist](database-verification.md#phase-42-hosted-checklist) before deployment.
+The [security definer](https://www.postgresql.org/docs/17/sql-createfunction.html) runs with the function owner's privileges. It has an empty search path, schema-qualified target tables and no dynamic SQL. The local API configuration excludes `private`. The migration revokes direct execution from PUBLIC, anon and authenticated. It adds no frontend grants or RLS policies. See the [runtime checklist](database-verification.md#phase-42-hosted-checklist) for Phase 4.3.
 
 ## Database relationships
 
@@ -122,7 +124,7 @@ The migration `20261229175101_create_profiles.sql` defines `public.profiles` for
 | `created_at` | `TIMESTAMPTZ` | No | `NOW()` | Creation time |
 | `updated_at` | `TIMESTAMPTZ` | No | `NOW()` | Initial modification time |
 
-Every profile must use the UUID of exactly one existing Auth user. The shared primary key allows zero or one profile per user. Deleting the Auth user removes the associated profile via `ON DELETE CASCADE`. The pending Phase 4.2 trigger creates profiles for new identities.
+Every profile must use the UUID of exactly one existing Auth user. The shared primary key allows zero or one profile per user. Deleting the Auth user removes the associated profile via `ON DELETE CASCADE`. The deployed Phase 4.2 trigger is configured to create profiles when Auth inserts new identities.
 
 Both timestamp defaults apply on insert when the value is omitted. A future trigger will refresh `updated_at` on edits.
 
@@ -204,7 +206,7 @@ The migration `20261229175116_create_user_settings.sql` defines `public.user_set
 
 ### Identity and access
 
-Each settings row requires an existing Auth UUID. Using it as the primary key limits each user to zero or one row. Permanently deleting the Auth user removes that row via `ON DELETE CASCADE`. The separate Phase 4.2 trigger supplies the initial row for new identities after deployment.
+Each settings row requires an existing Auth UUID. Using it as the primary key limits each user to zero or one row. Permanently deleting the Auth user removes that row via `ON DELETE CASCADE`. The Phase 4.2 trigger inserts only the Auth UUID so the table determines the initial preferences.
 
 RLS is enabled with no policies. Phase 8 will review API permissions and add policies for users to read, create and update only their own settings. No public or cross-account access is intended.
 
