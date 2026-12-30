@@ -1,8 +1,7 @@
 import { createEmailRegistration } from './emailRegistration'
 import { createMockAuth } from './mockAuthService'
 
-const enableLocalDemo =
-  import.meta.env.DEV && import.meta.env.VITE_MOCK_AUTH !== 'false'
+import { demoEnabled } from '../lib/demoMode'
 
 // Load the existing client on demand, independently of the development demo.
 export const signUpWithEmail = createEmailRegistration(async () => {
@@ -10,4 +9,4 @@ export const signUpWithEmail = createEmailRegistration(async () => {
   return supabase
 })
 
-export const authService = enableLocalDemo ? createMockAuth() : null
+export const authService = demoEnabled ? createMockAuth() : null

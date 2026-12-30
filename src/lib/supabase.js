@@ -3,13 +3,22 @@ import { createClient } from '@supabase/supabase-js'
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim()
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
 
-// Registration only. Session restoration and URL callbacks are separate work.
-export const supabase = supabaseUrl && supabaseKey
-  ? createClient(supabaseUrl, supabaseKey, {
+function configuredClient() {
+  if (!supabaseUrl || !supabaseKey) return null
+  try {
+    return createClient(supabaseUrl, supabaseKey, {
       auth: {
-        persistSession: false,
-        autoRefreshToken: false,
+        flowType: 'pkce',
+        persistSession: true,
+        autoRefreshToken: true,
+        // Only the dedicated callback route exchanges authorization codes.
         detectSessionInUrl: false,
       },
     })
-  : null
+  } catch {
+    // An invalid project URL should leave the public forms usable.
+    return null
+  }
+}
+
+export const supabase = configuredClient()
