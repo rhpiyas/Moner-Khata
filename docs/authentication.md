@@ -2,9 +2,41 @@
 
 Both **Continue with Google** buttons and **Create account** use the configured Supabase project, even in development. They can create real identities. Email signup can send email. Email/password login and recovery are still development demos.
 
+## Phase 4 architecture
+
+```mermaid
+flowchart TD
+    Email[Email signup] -->|signUp with full_name| Auth[Supabase Auth]
+    Buttons[Login or Signup] -->|Google via Supabase| Google[Google consent]
+    Google -->|Provider callback| Auth
+    Auth -->|New auth.users row| Trigger[on_auth_user_created]
+    Trigger --> Profile[profiles]
+    Trigger --> Settings[user_settings]
+    Auth -->|Signup with null session| Pending[Check email]
+    Auth -->|Google authorization code| Callback["/auth/callback"]
+    Callback -->|One PKCE exchange| SDK[Supabase client]
+    Auth -->|Session events| SDK
+    SDK -->|getSession and auth events| Store[Session store]
+    Store --> Guard{Authenticated?}
+    Guard -->|Yes| Workspace[Local notebook]
+    Guard -->|No| Guest[Public pages]
+```
+
+The trigger runs when Auth creates an identity. Its rows can exist before the user confirms an email or signs in. Only a session opens the notebook. Database permissions and ownership policies are a separate layer.
+
 ## Local setup and redirects
 
 Use the project URL in `VITE_SUPABASE_URL` and its browser publishable key in `VITE_SUPABASE_PUBLISHABLE_KEY`. Keep local values out of Git. Restart Vite after environment changes. Google credentials belong in the Supabase Google provider settings. Anything exposed through Vite is public.
+
+Copy the variable names from [the example](../.env.example) into an ignored `.env.local` at the project root. Replace these placeholders with values for your intended test project.
+
+```dotenv
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+VITE_MOCK_AUTH=false
+```
+
+Run `npm ci` on a fresh checkout and `npm run dev` once. Use `http://localhost:5173` for the documented callback. Check that the email provider requires confirmation, that its password policy matches the app and that the Google provider is enabled. Keep service role keys, database passwords and the Google client secret out of Vite.
 
 The redirect chain has two separate callbacks. See [Supabase Google setup](https://supabase.com/docs/guides/auth/social-login/auth-google).
 
@@ -27,10 +59,10 @@ Use `http://localhost:5173` as the local website origin. Switching to the numeri
 
 `src/lib/supabase.js` creates one client with `flowType: 'pkce'`, `persistSession: true`, `autoRefreshToken: true` and `detectSessionInUrl: false`. The SDK owns stored tokens and refresh. The app keeps a display identity in memory.
 
-- `useAuth` subscribes to `sessionStore.js`. The first subscriber starts `getSession()` and one [auth state listener](https://supabase.com/docs/reference/javascript/auth-onauthstatechange). The last unsubscribes. New events invalidate old reads. The synchronous listener handles initial sessions, sign-in, token refresh, user updates and sign-out. Returning from the browser back-forward cache triggers another read.
+- `useAuth` subscribes to `sessionStore.js`. The first subscriber starts `getSession()` and one [auth state listener](https://supabase.com/docs/reference/javascript/auth-onauthstatechange). The last unsubscribes. Sign-in and sign-out invalidate old reads. A late refresh or profile event cannot choose the account during restoration. The synchronous listener handles initial sessions, sign-in, token refresh, user updates and sign-out. Returning from the browser back-forward cache triggers another read.
 - Guards show a placeholder while initializing. Guests can open public auth pages. Protected routes require an identity. Signed-in users visiting Login or Signup go to Notes. A rejected session returns to Login. Temporary connection failures offer a retry on the protected route. The callback sits outside both guards.
 - The existing confirmation dialog and unsaved-edit checks lead to [local sign-out](https://supabase.com/docs/reference/javascript/auth-signout) with `scope: 'local'`. This ends the current Supabase session. Other devices and the Google browser account can stay signed in. If sign-out fails while the session is still active, retry from the workspace.
-- The display name uses a valid `full_name`, then `name`, then “User”. A local profile takes precedence. The email comes from the Auth user. A trusted HTTPS Google photo may display when no local avatar is set. Initials cover unavailable photos. Metadata has no authorization role.
+- The display name uses a valid `full_name`, then `name`, then “User”. The fallback follows Auth metadata updates. An open draft or a saved local profile takes precedence. The email comes from the Auth user. A trusted HTTPS Google photo may display when no local avatar is set. Initials cover unavailable photos. Metadata has no authorization role.
 - For a new Auth user, the existing `on_auth_user_created` trigger calls `private.handle_new_user()` to initialize `public.profiles` and `public.user_settings`. React does no application-table reads or writes to sign in. Returning users keep their saved data.
 
 ## What remains local
@@ -74,8 +106,8 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the intended env
 
 ## What the response means
 
-- **User with a null session.** Show “Check your email for verification instructions.” This also covers obfuscated responses. Never inspect identities to determine whether an address is registered. Refreshing this entry cannot grant access. **Back to Sign Up** opens a fresh form.
-- **Session returned.** With confirmation disabled the SDK may immediately emit a valid signed-in session. The shared guard then opens Notes. A registration status by itself only displays completion and cannot grant access.
+- **User with an explicit null session.** Show “Check your email for verification instructions.” This also covers obfuscated responses. Never inspect identities to determine whether an address is registered. Refreshing this entry cannot grant access. **Back to Sign Up** opens a fresh form.
+- **Session returned.** With confirmation disabled the SDK may immediately emit a valid signed-in session. The shared guard then opens Notes. Registration checks that the returned user and session have the same ID. Missing or inconsistent responses produce safe feedback. A registration status by itself cannot grant access.
 - **Failure.** Stay on Signup and re-enable the form. `utils/authErrors.js` maps [provider codes](https://supabase.com/docs/guides/auth/debugging/error-codes) and HTTP statuses to safe feedback. Account conflicts and unknown errors share a generic message. Never log submitted credentials, tokens or complete responses.
 
 ## Demo boundaries
@@ -118,9 +150,23 @@ For a manual test, first confirm a separately authorized **test project** and a 
 3. Refresh the verification screen. Confirm there is no demo code, resend or workspace access. Return to Signup and check that the fields are empty.
 4. In that test project, verify email delivery and the profile and settings for the new UUID through authorized checks. Check that the name is trimmed and the avatar path is empty.
 
-Before Phase 5, confirm whether the email template supplies a link or a numeric code. Only implement the matching verification flow once confirmed. Verify expiry and resend limits with Supabase and establish a trusted session before opening protected routes.
+## Phase 4.5 manual results
 
-## Manual checklist for Phase 4.5
+The project owner reported successful real Google sign-in, cancellation, Dashboard access, matching Auth and application UUIDs, automatic profile and settings creation, and repeat login without duplicate rows. Sessions survived refresh and browser restart. The owner also confirmed logout across tabs, guest protection for `/notes`, redirection away from `/login` when signed in, and validation for empty fields, invalid email, short passwords, mismatched confirmation and subsequent corrections.
+
+Phase 4.6 used isolated PGlite fixtures and mocked external authentication. The new regression cases exercise stale events during restoration, incomplete registration responses and profile metadata changes. Hosted email delivery and numeric verification are still unverified. See [database verification](database-verification.md#phase-45-and-46-evidence) for the evidence boundaries.
+
+## Future work
+
+| Phase | Planned work |
+| --- | --- |
+| 5 | Numeric email OTP verification, email template, resend, SMTP and delivery tests |
+| 6 | Real email/password login and additional session management |
+| 7 | Forgot password, recovery and reset |
+| 8 | Application RLS policies, API permissions and user ownership enforcement |
+| Later | Database-backed notes, profile and settings integration, private image storage, production deployment, Google OAuth brand verification, Privacy Policy and Terms of Service |
+
+## Repeatable manual checks
 
 Use an approved test project, synthetic content and accounts you control. Start with demo mode off. Keep credentials, codes and links private.
 

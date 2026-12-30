@@ -48,7 +48,7 @@ Read-only PostgreSQL catalog inspection confirmed column types, nullability and 
 
 [Migration five](../supabase/migrations/20261230174858_initialize_new_users.sql) was applied to `moner-kotha` production on 2026-12-30 UTC from `backend/authentication` at `62215e2`. The CLI applied only version `20261230174858`, skipping Vault, seeds and roles. The final dry run found zero pending migrations.
 
-The [hosted catalog review](database-verification.md#phase-42b-production-verification) verified the function, trigger and permissions. The pre-deployment Auth count was zero. PGlite covered synthetic inserts and rollback. Real email and Google signup tests remain pending.
+The [hosted catalog review](database-verification.md#phase-42b-production-verification) verified the function, trigger and permissions. The pre-deployment Auth count was zero. PGlite covered synthetic inserts and rollback. The [Phase 4.5 owner report](database-verification.md#phase-45-and-46-evidence) confirms Google user initialization. Hosted email registration and delivery still need testing.
 
 ```mermaid
 flowchart TD
@@ -69,7 +69,7 @@ Email signup can supply `options.data` as `{"full_name":"Sam Writer"}`. Google m
 
 Each insert ignores only a conflict on its own primary key, preserving edits on retry. Other errors propagate and can block signup. The Auth insert and both writes share a transaction and roll back together. Email confirmation may happen later. Never infer verification or authorize access from a profile's existence.
 
-The [security definer](https://www.postgresql.org/docs/17/sql-createfunction.html) runs with the function owner's privileges. It has an empty search path, schema-qualified target tables and no dynamic SQL. The local API configuration excludes `private`. The migration revokes direct execution from PUBLIC, anon and authenticated. It adds no frontend grants or RLS policies. See the [runtime checklist](database-verification.md#phase-42-hosted-checklist) for Phase 4.3.
+The [security definer](https://www.postgresql.org/docs/17/sql-createfunction.html) runs with the function owner's privileges. It has an empty search path, schema-qualified target tables and no dynamic SQL. The local API configuration excludes `private`. The migration revokes direct execution from PUBLIC, anon and authenticated. It adds no frontend grants or RLS policies. See [runtime observations and pending checks](database-verification.md#phase-45-and-46-evidence).
 
 ## Database relationships
 
@@ -245,7 +245,7 @@ LocalStorage stores strings. The dotted paths below identify keys inside the sin
 
 | Source | Current value | PostgreSQL destination | Future conversion |
 | --- | --- | --- | --- |
-| Auth session | Auth user UUID after integration | `user_id` | Use the authenticated account ID |
+| Auth session | Current Supabase Auth user UUID | `user_id` | Use the authenticated account ID |
 | `monerkhata.theme` | `paper`, `dark`, `system` | `theme` | Keep the selected value |
 | `monerkhata.viewMode` | `grid`, `list` | `default_view` | Keep the shared layout string |
 | `monerkhata.autoSave` | `"true"`, `"false"` | `auto_save` | Only the string `"false"` disables saving automatically. Convert to a boolean. |

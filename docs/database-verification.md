@@ -63,7 +63,7 @@ Without CRUD grants, each operation failed with table permission denied. With te
 ## Remaining work
 
 - JSONB round trips verify structure and preservation. The editor must validate nested Tiptap semantics. Trash and restore use explicit changes to `deleted_at`. No automatic purge runs.
-- Hosted signup testing, real authentication, edit-time triggers, frontend database CRUD and storage integration remain future work. Phase 8 must test grants and ownership policies with distinct real sessions.
+- Hosted email testing, edit-time triggers, frontend database CRUD and storage integration remain future work. Phase 8 must test grants and ownership policies with distinct real sessions.
 - Use representative data in a separate benchmark environment for EXPLAIN ANALYZE, write costs and pagination. Plans alone do not establish speedups.
 
 ## Phase 4.2 isolated results
@@ -101,10 +101,10 @@ The CLI applied only `20261230174858` with `--skip-vault`. The final migration l
 | Trigger | `on_auth_user_created` is the sole custom trigger on `auth.users`. It is enabled for normal writes and calls `private.handle_new_user()` AFTER INSERT FOR EACH ROW. |
 | Application tables | Before and after snapshots matched for all 20 columns and defaults, table owners and grant checksums, three primary keys, three cascading foreign keys, seven CHECK constraints and seven valid, ready indexes. RLS stayed enabled with zero policies on each table. |
 
-## Phase 4.2 hosted checklist
+## Phase 4.5 and 4.6 evidence
 
-**Real signup testing is still pending.** The catalog confirms the deployed definitions and permissions. No production insert exercised the trigger. Phase 4.2B created no test identities, sent no emails and made no Google OAuth requests.
+- **Phase 4.2B** established the hosted catalog and migration state above without creating a test identity.
+- **Phase 4.5** was manual testing by the project owner. The owner observed one profile and one settings row after real Google authentication, matching Auth UUIDs and no duplicate rows on repeat login.
+- **Phase 4.6** checked the local migration files against the recorded deployment commits. The first four match `c543062` and all five match `62215e2`. All 127 isolated database tests passed, including synthetic email and Google initialization, permissions, constraints, cascading deletes and transaction rollback. This review made no hosted database requests.
 
-- [ ] In an authorized test environment, verify email signup and first Google signup each create one profile and one settings row with the expected UUID, display name, avatar and defaults.
-- [ ] Verify confirmation and session access independently of profile creation. Check repeated login and identity linking preserve edits.
-- [ ] Check signup error handling and rollback in an isolated environment. Monitor Auth errors when enabling real signup. A trigger failure can block registration.
+Hosted email registration and delivery, numeric verification and identity linking need separate testing. Continue to test rollback with isolated fixtures. A trigger failure can block registration.
