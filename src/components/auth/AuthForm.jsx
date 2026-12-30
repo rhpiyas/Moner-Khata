@@ -33,6 +33,8 @@ export function AuthForm({
   return (
     <form
       className={'auth-form ' + className}
+      aria-labelledby="auth-title"
+      aria-describedby={error ? 'auth-feedback' : undefined}
       noValidate
       onSubmit={available ? onSubmit : (e) => e.preventDefault()}
     >
@@ -41,7 +43,11 @@ export function AuthForm({
         {description && <p>{description}</p>}
       </header>
       {children}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p id="auth-feedback" role="alert">
+          {error}
+        </p>
+      )}
       {!available && (
         <p>
           {google

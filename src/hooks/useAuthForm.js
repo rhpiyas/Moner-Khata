@@ -30,7 +30,7 @@ export default function useAuthForm(rules, initial = {}) {
         // Only retain identity fields within this mounted auth spread.
         if (name === 'email' || name === 'fullName')
           drafts.set(pathname, { ...drafts.get(pathname), [name]: value })
-        setValues({ ...values, [name]: value })
+        setValues((previous) => ({ ...previous, [name]: value }))
         request.setError('')
       },
       onBlur(event) {
@@ -49,13 +49,24 @@ export default function useAuthForm(rules, initial = {}) {
       event.preventDefault()
       if (request.pending) return
       const names = Object.keys(rules)
-      const invalid = names.find(validate)
+      // Password managers can fill the DOM without dispatching React changes.
+      // Read only registered fields and validate the exact values we will send.
+      const submitted = Object.fromEntries(
+        names.map((name) => [
+          name,
+          event.currentTarget.elements.namedItem(name).value,
+        ]),
+      )
+      setValues(submitted)
+      const invalid = names.find((name) =>
+        rules[name](submitted[name], submitted),
+      )
       if (invalid) {
         setTouched(Object.fromEntries(names.map((name) => [name, true])))
         event.currentTarget.elements.namedItem(invalid)?.focus()
         return
       }
-      const data = { ...values }
+      const data = { ...submitted }
       if (data.email) data.email = data.email.trim()
       if (data.fullName) data.fullName = data.fullName.trim()
       delete data.confirmation

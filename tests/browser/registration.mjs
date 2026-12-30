@@ -232,3 +232,67 @@ test('pending signup takes precedence over an unrelated demo recovery challenge'
     /123456|resend|digit/i,
   )
 })
+
+test('mobile keyboard validation follows the edited password and preserves unrelated hints', async (t) => {
+  let calls = 0
+  const page = await registration(t, () => {
+    calls++
+    return { error: { code: 'weak_password', message: 'private-fixture' } }
+  })
+  await page.setViewportSize({ width: 320, height: 568 })
+  const password = input(page, 'password')
+  const confirm = input(page, 'confirmation')
+  const email = input(page, 'email')
+  await fill(page)
+  await email.fill('broken@')
+  await confirm.press('Tab')
+  await password.fill(' Abcdef ')
+  await page.getByText('Passwords do not match.').waitFor()
+  await confirm.press('Enter')
+  assert.ok(await email.evaluate((el) => el.ownerDocument.activeElement === el))
+  assert.equal(calls, 0)
+  await confirm.fill(' Abcdef ')
+  assert.equal(await confirm.getAttribute('aria-invalid'), 'false')
+  assert.equal(await email.getAttribute('aria-invalid'), 'true')
+  await email.fill('reader+notes@example.test')
+  await confirm.press('Enter')
+  const form = page.getByRole('form', { name: 'Create account' })
+  await form.locator('#auth-feedback').waitFor()
+  assert.equal(calls, 1)
+  assert.equal(await form.getAttribute('aria-describedby'), 'auth-feedback')
+  assert.doesNotMatch(await form.innerText(), /private-fixture/)
+  assert.ok(
+    await form.evaluate((el) => {
+      const root = el.ownerDocument.documentElement
+      return (
+        root.scrollWidth <= root.clientWidth &&
+        el.querySelector('#auth-feedback').getBoundingClientRect().bottom <=
+          el.querySelector('button[type=submit]').getBoundingClientRect().top
+      )
+    }),
+  )
+  await password.fill('new value')
+  assert.equal(await form.locator('#auth-feedback').count(), 0)
+  assert.equal(await confirm.getAttribute('aria-invalid'), 'true')
+})
+
+test('submission validates silent autofill and omits confirmation', async (t) => {
+  const calls = []
+  const page = await registration(t, (request) => {
+    calls.push(request)
+    return pending
+  })
+  await fill(page)
+  await page.locator('form').evaluate((form) => {
+    form.elements.namedItem('password').value = ' password '
+    form.requestSubmit()
+  })
+  await page.getByText('Passwords do not match.').waitFor()
+  assert.equal(calls.length, 0)
+  await input(page, 'confirmation').fill(' password ')
+  await submit(page).click()
+  await page.waitForURL('**/verify-email')
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].password, ' password ')
+  assert.equal('confirmation' in calls[0], false)
+})

@@ -102,6 +102,7 @@ test('mobile verification keeps all digits on one row and consumes recovery once
   await noGoogleOption(page)
   await page.getByLabel('Email address').fill('reader@example.test')
   await page.getByRole('button', { name: 'Send code' }).click()
+  assert.doesNotMatch(await page.evaluate(() => JSON.stringify(globalThis.history.state)), /reader@example/)
   await page.locator('summary').click()
   const code = await page.locator('details strong').innerText()
   const digits = page
