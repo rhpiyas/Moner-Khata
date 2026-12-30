@@ -14,18 +14,20 @@ export async function openDemo(t, path, viewport = laptop, hasTouch = false) {
     viewport,
     hasTouch,
     reducedMotion: 'reduce',
+    serviceWorkers: 'block',
   })
   const page = await context.newPage()
   const errors = []
   context.on('weberror', (event) => errors.push(event.error().message))
-  context.on('request', (request) => {
-    const url = new globalThis.URL(request.url())
-    if (
-      url.protocol.startsWith('http') &&
-      url.origin !== new globalThis.URL(baseURL).origin
-    )
+  // Fail closed even if a test forgets to stub the real registration client.
+  const origin = new globalThis.URL(baseURL).origin
+  await context.route(
+    (url) => url.protocol.startsWith('http') && url.origin !== origin,
+    (route) => {
       errors.push('Unexpected external request')
-  })
+      return route.abort()
+    },
+  )
   context.on('response', (response) => {
     if (response.status() >= 400)
       errors.push('Unexpected response ' + response.status())
@@ -47,4 +49,17 @@ export async function openDemo(t, path, viewport = laptop, hasTouch = false) {
       Promise.all(main.getAnimations().map((animation) => animation.finished)),
     )
   return page
+}
+
+// The client module is loaded lazily on the first valid registration.
+export async function mockSignup(page, signUp) {
+  if (signUp) await page.exposeFunction('testSignUp', signUp)
+  await page.route('**/src/lib/supabase.js*', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: signUp
+        ? 'export const supabase = { auth: { signUp: globalThis.testSignUp } }'
+        : 'export const supabase = null',
+    }),
+  )
 }
