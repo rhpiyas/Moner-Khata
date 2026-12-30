@@ -33,6 +33,12 @@ test('invalid destinations, missing configuration and private failures stay on t
   for (const [result, expected] of [
     [null, /unavailable/],
     [{ data: {} }, /invalid/],
+    [
+      { data: { url: url + '&redirect_to=https://untrusted.example.test' } },
+      /invalid/,
+    ],
+    [{ data: { url: url + '&provider=other' } }, /invalid/],
+    [{ data: { url: url + '#access_token=private' } }, /invalid/],
     [{ data: { url: 'https://invalid.example.test' } }, /invalid/],
     [
       { error: { code: 'provider_disabled', message: 'private' } },

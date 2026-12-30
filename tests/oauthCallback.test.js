@@ -4,7 +4,9 @@ import { captureCallback } from '../src/services/oauthCallback.js'
 import { createSessionStore } from '../src/services/sessionStore.js'
 
 function capture(parameters) {
-  const url = new globalThis.URL('https://app.example.test/auth/callback' + parameters)
+  const url = new globalThis.URL(
+    'https://app.example.test/auth/callback' + parameters,
+  )
   const finish = captureCallback(url, {
     replaceState: (_, title, path) => {
       url.href = new globalThis.URL(path, url).href
@@ -38,6 +40,12 @@ test('errors in either URL component and ambiguous or missing codes never exchan
   for (const [parameters, expected] of [
     ['', /invalid/],
     ['?code=one&code=two', /invalid/],
+    ['?code=%20one', /invalid/],
+    ['?code=one%00two', /invalid/],
+    ['?code=fixture&token_hash=private', /invalid/],
+    ['?code=fixture&provider_token=private', /invalid/],
+    ['?code=fixture&type=signup', /invalid/],
+    ['?code=fixture&error_code=bad_oauth_callback', /invalid/],
     ['?type=recovery&code=fixture', /invalid/],
     ['?code=fixture#access_token=private', /invalid/],
     ['?error=access_denied&code=fixture', /cancelled/],
@@ -75,4 +83,22 @@ test('missing verifier, invalid result and exchange errors show safe messages wi
     await capture('?code=fixture')(createSessionStore(null).exchange),
     /unavailable/,
   )
+})
+
+test('refresh during exchange sees a clean URL and cannot consume the code again', async () => {
+  const gate = Promise.withResolvers()
+  let calls = 0
+  const exchange = () => {
+    calls++
+    return gate.promise
+  }
+  const finish = capture('?code=fixture')
+  const pending = finish(exchange)
+  await Promise.resolve()
+  assert.equal(calls, 1)
+  assert.match(await capture('')(exchange), /invalid/)
+  gate.reject({ code: 'invalid_grant', message: 'private' })
+  assert.match(await pending, /expired/)
+  assert.equal(await pending, await finish(exchange))
+  assert.equal(calls, 1)
 })

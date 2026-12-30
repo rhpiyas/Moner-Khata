@@ -25,10 +25,19 @@ function readCallback(location, history) {
   if (
     fragment.size ||
     codes.length !== 1 ||
-    !codes[0].trim() ||
-    ['type', 'token', 'token_hash', 'access_token', 'refresh_token'].some(
-      (key) => query.has(key),
-    )
+    !codes[0] ||
+    /[\s\p{Cc}\p{Cf}]/u.test(codes[0]) ||
+    [
+      'type',
+      'token',
+      'token_hash',
+      'access_token',
+      'refresh_token',
+      'provider_token',
+      'provider_refresh_token',
+      'id_token',
+      'code_verifier',
+    ].some((key) => query.has(key))
   )
     return { error: 'invalid_response' }
   return { code: codes[0] }

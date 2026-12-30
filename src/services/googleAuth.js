@@ -25,10 +25,13 @@ export async function startGoogle(
       throw { code: 'invalid_response' }
     }
     if (
+      url.hash ||
       url.username ||
       url.password ||
       url.origin !== new URL(supabaseUrl).origin ||
       url.pathname !== '/auth/v1/authorize' ||
+      url.searchParams.getAll('redirect_to').length !== 1 ||
+      url.searchParams.getAll('provider').length !== 1 ||
       url.searchParams.get('provider') !== 'google' ||
       url.searchParams.get('redirect_to') !== redirectTo
     )
