@@ -55,7 +55,10 @@ export default function useAuthForm(rules, initial = {}) {
       request.run(
         'submit',
         (signal) => action(data, signal),
-        (result) => onSuccess(data, result),
+        (result) => {
+          drafts.delete(pathname)
+          onSuccess(data, result)
+        },
       )
     }
   }

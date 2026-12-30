@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { laptop, openDemo } from './demo.mjs'
+import { laptop, mockSignup, openDemo } from './demo.mjs'
 
 async function emptyFields(page, autocomplete) {
   const inputs = page.locator('form input:not([type=checkbox])')
@@ -145,6 +145,8 @@ for (const route of ['/login', '/signup']) {
   test(route + ' keeps Google preview separate from form submission', async (t) => {
     const page = await openDemo(t, route)
     const signup = route === '/signup'
+    const reply = Promise.withResolvers()
+    if (signup) await mockSignup(page, () => reply.promise)
     const google = page.getByRole('button', {
       name: 'Continue with Google',
       exact: true,
@@ -200,9 +202,14 @@ for (const route of ['/login', '/signup']) {
     await (signup ? password : email).press('Enter')
     await primary.locator('.spinner').waitFor()
     assert.ok(await google.isDisabled())
+    if (signup) reply.resolve({ data: { user: { id: 'reader' }, session: null } })
     await page.waitForURL(signup ? '**/verify-email' : '**/notes')
-    await page.locator(signup ? '[autocomplete=one-time-code]' : '.workspace')
-      .first().waitFor()
+    if (signup) {
+      await page.getByRole('heading', { name: 'Check your email' }).waitFor()
+      assert.equal(await page.locator('[autocomplete=one-time-code]').count(), 0)
+    } else {
+      await page.locator('.workspace').waitFor()
+    }
     await noGoogleOption(page)
   })
 }

@@ -19,9 +19,38 @@ function format(seconds) {
 const emptyCode = Array(OTP_LENGTH).fill('')
 
 export default function VerifyEmailPage() {
+  const registration = useLocation().state?.registration
+  if (registration?.status === 'pending' || registration?.status === 'session')
+    return <RegistrationResult registration={registration} />
+
   const challenge = authService?.getChallenge()
   if (!challenge) return <Navigate to="/login" replace />
   return <Verification initial={challenge} />
+}
+
+function RegistrationResult({ registration }) {
+  const pending = registration.status === 'pending'
+  return (
+    <>
+      <BackLink to="/signup">Back to Sign Up</BackLink>
+      <div className="auth-form verification">
+        <header>
+          <h1 id="auth-title">
+            {pending ? 'Check your email' : 'Registration complete'}
+          </h1>
+          {pending ? (
+            <p>
+              Check your email for verification instructions.
+              <br />
+              <strong>{registration.maskedEmail}</strong>
+            </p>
+          ) : (
+            <p>Your account is ready. Workspace access is not available yet.</p>
+          )}
+        </header>
+      </div>
+    </>
+  )
 }
 
 function Verification({ initial }) {

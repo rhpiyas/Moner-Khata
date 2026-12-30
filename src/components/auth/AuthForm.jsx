@@ -26,6 +26,7 @@ export function AuthForm({
   loading,
   pending,
   error,
+  available = Boolean(authService),
   showGoogleAuth = false,
   className = '',
 }) {
@@ -33,7 +34,7 @@ export function AuthForm({
     <form
       className={'auth-form ' + className}
       noValidate
-      onSubmit={authService ? onSubmit : (e) => e.preventDefault()}
+      onSubmit={available ? onSubmit : (e) => e.preventDefault()}
     >
       <header>
         <h1 id="auth-title">{title}</h1>
@@ -41,11 +42,11 @@ export function AuthForm({
       </header>
       {children}
       {error && <p role="alert">{error}</p>}
-      {!authService && (
-        <p>Authentication is only available in the local demo.</p>
+      {!available && (
+        <p>This action is only available in the local demo.</p>
       )}
       <div className="auth-actions">
-        <Button type="submit" loading={pending} disabled={!authService}>
+        <Button type="submit" loading={pending} disabled={!available}>
           {pending ? loading : action}
         </Button>
         {showGoogleAuth && <GoogleAuthButton disabled={pending} />}

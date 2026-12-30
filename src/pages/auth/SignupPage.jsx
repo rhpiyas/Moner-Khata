@@ -1,10 +1,10 @@
 import { User } from 'lucide-react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { TextInput } from '../../components/ui/Fields'
 import { AuthForm, EmailField } from '../../components/auth/AuthForm'
 import NewPasswordFields from '../../components/auth/NewPasswordFields'
 import useAuthForm from '../../hooks/useAuthForm'
-import { authService } from '../../services/authService'
+import { signUpWithEmail } from '../../services/authService'
 import {
   fullName,
   email,
@@ -14,18 +14,15 @@ import {
 
 export default function SignupPage() {
   const navigate = useNavigate()
-  const { state } = useLocation()
-  const { field, submit, pending, error } = useAuthForm(
-    {
-      fullName,
-      email,
-      password: newPassword,
-      confirmation,
-    },
-    { fullName: state?.fullName ?? '', email: state?.email ?? '' },
-  )
+  const { field, submit, pending, error } = useAuthForm({
+    fullName,
+    email,
+    password: newPassword,
+    confirmation,
+  })
   return (
     <AuthForm
+      available
       showGoogleAuth
       title="Create account"
       className="signup-form"
@@ -33,8 +30,8 @@ export default function SignupPage() {
       error={error}
       action="Create account"
       loading="Creating account..."
-      onSubmit={submit(authService?.signup, ({ fullName, email }) =>
-        navigate('/verify-email', { state: { fullName, email } }),
+      onSubmit={submit(signUpWithEmail, (_, registration) =>
+        navigate('/verify-email', { replace: true, state: { registration } }),
       )}
     >
       <TextInput
