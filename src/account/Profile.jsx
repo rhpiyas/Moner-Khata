@@ -64,7 +64,11 @@ export default function Profile() {
       )}
       <form className="paper card panel stack profile" onSubmit={submit}>
         <header>
-          <Avatar src={photo} name={profile.name} size={132} />
+          <Avatar
+            src={draft.avatar ? photo : identity.photo}
+            name={profile.name}
+            size={132}
+          />
           <div className="stack">
             <h2 dir="auto">{profile.name}</h2>
             <PhotoPicker

@@ -76,7 +76,7 @@ export default function Library({ scope }) {
     <div className={'fade library ' + scope}>
       {params.has('logoutFailed') && (
         <p role="alert">
-          Could not log out. Check browser storage permissions and try again.
+          Could not log out. Check your connection and browser storage, then try again.
         </p>
       )}
       {[...repository.failed.values()].map(({ note: n }) => (

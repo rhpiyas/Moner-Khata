@@ -104,7 +104,7 @@ function DeleteDemo({ close, finish }) {
   )
 }
 export default function AccountActions() {
-  const { requestLogout } = useAccount()
+  const { requestLogout, identity } = useAccount()
   const { notify } = useOutletContext()
   const [dialog, show] = useState(null)
   const close = () => show(null)
@@ -115,21 +115,25 @@ export default function AccountActions() {
   return (
     <section className="preferences">
       <h2>Account</h2>
-      <button className="setting" onClick={() => show('password')}>
-        <Lock />
-        Change password
-        <ChevronRight />
-      </button>
+      {!identity.scope && (
+        <button className="setting" onClick={() => show('password')}>
+          <Lock />
+          Change password
+          <ChevronRight />
+        </button>
+      )}
       <button className="setting" onClick={requestLogout}>
         <LogOut />
         Log out
         <ChevronRight />
       </button>
-      <button className="setting destructive" onClick={() => show('delete')}>
-        <Trash2 />
-        Delete account
-        <ChevronRight />
-      </button>
+      {!identity.scope && (
+        <button className="setting destructive" onClick={() => show('delete')}>
+          <Trash2 />
+          Delete account
+          <ChevronRight />
+        </button>
+      )}
       {dialog === 'password' && <PasswordDemo {...{ close, finish }} />}
       {dialog === 'delete' && <DeleteDemo {...{ close, finish }} />}
     </section>

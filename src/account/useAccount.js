@@ -1,13 +1,11 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { loadImage } from '../services/imageStorage'
-import { authService } from '../services/authService'
 import { createProfile } from '../services/profile'
 export const Account = createContext(null)
 export function useAccount() {
   return useContext(Account)
 }
-export function useProfile() {
-  const [identity] = useState(() => authService.getIdentity())
+export function useProfile(identity) {
   const [store] = useState(() => createProfile(identity))
   const [profile, setProfile] = useState(store.read)
   const { photo, missing } = usePhoto(profile.avatar, identity.scope)
@@ -16,7 +14,13 @@ export function useProfile() {
     setProfile(saved)
     return saved
   }
-  return { identity, profile, save, photo, missing }
+  return {
+    identity,
+    profile,
+    save,
+    photo: profile.avatar ? photo : identity.photo,
+    missing,
+  }
 }
 export function usePhoto(avatar, scope) {
   const [result, set] = useState({})

@@ -66,13 +66,19 @@ function MobileHeader() {
     </header>
   )
 }
-export default function Workspace() {
+export default function Workspace({ identity }) {
   const [confirm, show] = useState(false)
   const submit = useSubmit()
   const { formAction } = useNavigation()
-  const account = useProfile()
-  const preferences = usePreferences()
-  const [repository] = useState(() => createRepository(sampleNotes))
+  const account = useProfile(identity)
+  const preferences = usePreferences(identity.scope)
+  const [repository] = useState(() =>
+    createRepository(
+      identity.scope ? [] : sampleNotes,
+      undefined,
+      identity.scope,
+    ),
+  )
   const notes = useSyncExternalStore(repository.subscribe, repository.read)
   const { pathname } = useLocation()
   const { toast, ...feedback } = useFeedback(repository, pathname)

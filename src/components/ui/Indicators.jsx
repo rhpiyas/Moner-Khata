@@ -21,7 +21,12 @@ export function Avatar({ name, src, size = 44 }) {
       style={{ '--avatar-size': size + 'px' }}
     >
       {src && src !== failed ? (
-        <img alt="" src={src} onError={() => setFailed(src)} />
+        <img
+          alt=""
+          referrerPolicy="no-referrer"
+          src={src}
+          onError={() => setFailed(src)}
+        />
       ) : (
         initials(name)
       )}

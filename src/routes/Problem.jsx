@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { authService } from '../services/authService'
+import useAuth from '../hooks/useAuth'
 import BrandLogo from '../components/common/BrandLogo'
 import { DecorativeIllustration } from '../components/common/Artwork'
 import { BookmarkRibbon } from '../components/layout/Paper'
@@ -9,7 +9,7 @@ import './problem.css'
 
 export default function Problem({ failure = false, note = false }) {
   const { state } = useLocation()
-  const signedIn = authService?.getSession()
+  const signedIn = useAuth().identity
   const favorites = note && state?.from === '/favorites'
   const Container = note ? 'section' : 'main'
   const heading = failure
