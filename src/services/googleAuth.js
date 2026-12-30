@@ -18,9 +18,15 @@ export async function startGoogle(
       options: { redirectTo, skipBrowserRedirect: true },
     })
     if (error) throw error
-    const url = URL.parse(data?.url)
+    let url
+    try {
+      url = new URL(data?.url)
+    } catch {
+      throw { code: 'invalid_response' }
+    }
     if (
-      !url ||
+      url.username ||
+      url.password ||
       url.origin !== new URL(supabaseUrl).origin ||
       url.pathname !== '/auth/v1/authorize' ||
       url.searchParams.get('provider') !== 'google' ||

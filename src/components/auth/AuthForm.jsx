@@ -27,7 +27,7 @@ export function AuthForm({
   pending,
   error,
   available = Boolean(authService),
-  showGoogleAuth = false,
+  google,
   className = '',
 }) {
   return (
@@ -43,16 +43,24 @@ export function AuthForm({
       {children}
       {error && <p role="alert">{error}</p>}
       {!available && (
-        <p>This action is only available in the local demo.</p>
+        <p>
+          {google
+            ? 'Email login is available in the local demo only.'
+            : 'This action is only available in the local demo.'}
+        </p>
       )}
       <div className="auth-actions">
-        <Button type="submit" loading={pending} disabled={!available}>
+        <Button
+          type="submit"
+          loading={pending}
+          disabled={!available || google?.loading}
+        >
           {pending ? loading : action}
         </Button>
-        {showGoogleAuth && <GoogleAuthButton disabled={pending} />}
+        {google && <GoogleAuthButton {...google} disabled={pending} />}
       </div>
       <span className="sr-only" role="status">
-        {pending && loading}
+        {google?.loading ? 'Connecting to Google…' : pending && loading}
       </span>
     </form>
   )

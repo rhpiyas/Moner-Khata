@@ -1,3 +1,4 @@
+import { signInWithGoogle } from '../services/authService'
 import { useState } from 'react'
 import { useLocation, useOutletContext } from 'react-router-dom'
 import useAuthRequest from './useAuthRequest'
@@ -41,6 +42,7 @@ export default function useAuthForm(rules, initial = {}) {
   function submit(action, onSuccess) {
     return (event) => {
       event.preventDefault()
+      if (request.pending) return
       const names = Object.keys(rules)
       const invalid = names.find(validate)
       if (invalid) {
@@ -63,5 +65,15 @@ export default function useAuthForm(rules, initial = {}) {
     }
   }
 
-  return { field, submit, pending: !!request.pending, error: request.error }
+  const google = {
+    loading: request.pending === 'google',
+    onClick: () => request.run('google', signInWithGoogle, () => {}),
+  }
+  return {
+    field,
+    submit,
+    google,
+    pending: request.pending === 'submit',
+    error: request.error,
+  }
 }

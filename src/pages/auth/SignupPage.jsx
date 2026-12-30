@@ -14,7 +14,7 @@ import {
 
 export default function SignupPage() {
   const navigate = useNavigate()
-  const { field, submit, pending, error } = useAuthForm({
+  const { field, submit, google, pending, error } = useAuthForm({
     fullName,
     email,
     password: newPassword,
@@ -23,7 +23,7 @@ export default function SignupPage() {
   return (
     <AuthForm
       available
-      showGoogleAuth
+      google={google}
       title="Create account"
       className="signup-form"
       pending={pending}

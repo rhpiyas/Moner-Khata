@@ -13,14 +13,14 @@ export default function LoginPage() {
   const { status } = useAuth()
   const navigate = useNavigate()
   const [remember, setRemember] = useState(false)
-  const { field, submit, pending, error } = useAuthForm({
+  const { field, submit, google, pending, error } = useAuthForm({
     email,
     password: loginPassword,
   })
   return (
     <>
       <AuthForm
-        showGoogleAuth
+        google={google}
         title="Welcome back"
         pending={pending}
         error={
@@ -46,7 +46,7 @@ export default function LoginPage() {
           <Checkbox
             label="Remember me"
             checked={remember}
-            disabled={pending}
+            disabled={pending || google.loading}
             onChange={(event) => setRemember(event.target.checked)}
           />
           <Link to="/forgot-password">Forgot password?</Link>
