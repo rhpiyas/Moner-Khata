@@ -28,7 +28,7 @@ Use `http://localhost:5173` as the local website origin. Switching to the numeri
 `src/lib/supabase.js` creates one client with `flowType: 'pkce'`, `persistSession: true`, `autoRefreshToken: true` and `detectSessionInUrl: false`. The SDK owns stored tokens and refresh. The app keeps a display identity in memory.
 
 - `useAuth` subscribes to `sessionStore.js`. The first subscriber starts `getSession()` and one [auth state listener](https://supabase.com/docs/reference/javascript/auth-onauthstatechange). The last unsubscribes. New events invalidate old reads. The synchronous listener handles initial sessions, sign-in, token refresh, user updates and sign-out. Returning from the browser back-forward cache triggers another read.
-- Guards show a placeholder while initializing. Guests can open public auth pages. Protected routes require an identity. Signed-in users visiting Login or Signup go to Notes. A restoration error closes protected content and shows a safe message on Login. The callback sits outside both guards.
+- Guards show a placeholder while initializing. Guests can open public auth pages. Protected routes require an identity. Signed-in users visiting Login or Signup go to Notes. A rejected session returns to Login. Temporary connection failures offer a retry on the protected route. The callback sits outside both guards.
 - The existing confirmation dialog and unsaved-edit checks lead to [local sign-out](https://supabase.com/docs/reference/javascript/auth-signout) with `scope: 'local'`. This ends the current Supabase session. Other devices and the Google browser account can stay signed in. If sign-out fails while the session is still active, retry from the workspace.
 - The display name uses a valid `full_name`, then `name`, then “User”. A local profile takes precedence. The email comes from the Auth user. A trusted HTTPS Google photo may display when no local avatar is set. Initials cover unavailable photos. Metadata has no authorization role.
 - For a new Auth user, the existing `on_auth_user_created` trigger calls `private.handle_new_user()` to initialize `public.profiles` and `public.user_settings`. React does no application-table reads or writes to sign in. Returning users keep their saved data.
@@ -86,6 +86,27 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the intended env
 - A signup result takes priority over a recovery challenge on `/verify-email`. Without either context the route returns to Login. Signup OTP, resend and real password login are pending.
 - Browser-local notes are shared across demo identities. A demo session flag cannot authorize database access. Keep real sessions separate from local sample data.
 
+## Validation and feedback (Phase 4.4)
+
+`authValidation.js` defines the rules. `useAuthForm` shows errors after blur or submit, rechecks touched fields during edits and focuses the first invalid input. It checks the values present at submit time so silent autofill is included. Each field points to its own hint and the form points to the current API alert.
+
+| Field | Local rules |
+| --- | --- |
+| Full name | Trim the ends, preserve internal spacing, require at least two letters and allow up to 80 Unicode code points. Bengali, English, mixed scripts, combining marks, contextual joiners, periods, hyphens and apostrophes are supported. Control characters are rejected. |
+| Email | Trim outer whitespace. Require a local part, one @ and a dotted domain with nonempty labels of up to 63 UTF-16 units. Reject embedded whitespace, controls, repeated local dots and label-edge hyphens. Keep case, dots, plus aliases and subdomains. Supabase makes the final acceptance decision. |
+| New password | Use 8–128 Unicode code points with at least one non-whitespace character. No required mix of character classes. Spaces, case and Unicode sequences are sent unchanged. The existing-account login rule only checks presence. |
+| Confirmation | Require an exact match with the current password, including all spaces. The request excludes confirmation. |
+
+### Failure and recovery
+
+- `authErrors.js` uses [Supabase error codes](https://supabase.com/docs/guides/auth/debugging/error-codes), recognized SDK errors and status codes. The form only displays locally authored feedback. A plain TypeError gives generic guidance. Existing-account conflicts get the same fallback as an unknown registration error. The app never counts identities or looks up an address.
+- HTTP 429 means wait. For network interruptions, timeouts or server failures during signup, check the inbox before resubmitting. Losing the response leaves the server outcome uncertain. The browser aborts the actual Auth transfer after 30 seconds through the SDK fetch adapter. The SDK may surface an abort as a connection error. The app never automatically repeats signup, email sending or a PKCE exchange.
+- The form lock covers real registration, Google setup and development login in the same document. Unmounting stops callbacks from changing a different screen. The underlying operation can still complete and a real SDK session event remains authoritative.
+- If the browser reports offline before Google sign-in, reconnect and click again. A blocked outgoing redirect unlocks after 15 seconds. Cancellation, mixed credentials, duplicate codes and expired or consumed codes require a fresh attempt. Never paste a callback URL into a new tab.
+- An expired or revoked session closes protected content. A temporary restore failure keeps the protected URL and offers **Try again** without clearing SDK credentials. SDK refresh events reset the expiry check. If no refresh arrives by expiry the app checks the SDK again. A sign-out event from another tab clears the mounted workspace. Local drafts are device-only, so save edits before signing out elsewhere.
+- Local logout can finish before server revocation. If the latter fails, Login explains what was confirmed. If the local session remains active after a failed logout, the workspace shows an error and allows retry.
+- The demo recovery address stays in the mounted form draft. Only the development simulation keeps a synthetic recovery challenge in tab storage. Production ignores the demo switch. Real email login, verification, resend and recovery still need separate implementation and tests.
+
 ## Verification
 
 Run `npm run test:db` for the isolated database suite, `npm test`, `npm run lint` and `npm run build`. For [optional Chromium tests](phase-2.5-review.md#repeat-the-focused-browser-tests), reuse the development server and run `node --test tests/browser/auth.mjs tests/browser/registration.mjs tests/browser/oauth.mjs` with Playwright available via NODE_PATH. The tests stub the client and block external HTTP. They do not verify hosted registration, real Google consent or deployed redirects.
@@ -98,3 +119,13 @@ For a manual test, first confirm a separately authorized **test project** and a 
 4. In that test project, verify email delivery and the profile and settings for the new UUID through authorized checks. Check that the name is trimmed and the avatar path is empty.
 
 Before Phase 5, confirm whether the email template supplies a link or a numeric code. Only implement the matching verification flow once confirmed. Verify expiry and resend limits with Supabase and establish a trusted session before opening protected routes.
+
+## Manual checklist for Phase 4.5
+
+Use an approved test project, synthetic content and accounts you control. Start with demo mode off. Keep credentials, codes and links private.
+
+- [ ] At desktop and phone widths in both themes, submit empty fields with Enter. Expect focus on the first invalid field and readable hints without overlap.
+- [ ] Try a mixed Bengali and English name, an alias and a pasted password containing spaces. Edit the password again. Expect an exact mismatch until both fields agree and a masked address for pending verification.
+- [ ] Disconnect before Google setup, reconnect, cancel consent and use Back. Expect usable controls. Complete a fresh attempt in the same browser. Expect a clean Notes URL and the correct profile on refresh.
+- [ ] Open two tabs, save sample content, log out in one and check the other tab and Back. Expect protected content to close. Another account should have independent notes, trash and settings. Returning to the first account should restore saved local data.
+- [ ] In a controlled test environment, interrupt a session check and then restore connectivity. Expect retry on the original route. A revoked session should return to Login. Check account initialization and repeat sign-in against the approved test project.
