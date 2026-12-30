@@ -362,3 +362,23 @@ test('two accounts and the old demo can save and purge the same note ID independ
     ['legacy'],
   )
 })
+
+test('favorite and trash changes stay with their owner across refresh and demo use', async () => {
+  const databaseFixture = database()
+  const open = (scope) => createRepository([], () => databaseFixture, scope)
+  const note = blankNote()
+  const first = open('monerkhata.user.first.')
+  const second = open('monerkhata.user.second.')
+  const demo = open('')
+  for (const owner of [first, second, demo])
+    assert.ok(owner.save({ ...note, title: owner.scope || 'demo' }))
+  await first.change(note.id, 'favorite')
+  await second.change(note.id, 'trash')
+  for (const owner of [first, second, demo]) {
+    owner.refresh()
+    const [saved] = open(owner.scope).read()
+    assert.equal(saved.title, owner.scope || 'demo')
+    assert.equal(saved.isFavorite, owner === first)
+    assert.equal(Boolean(saved.deletedAt), owner === second)
+  }
+})

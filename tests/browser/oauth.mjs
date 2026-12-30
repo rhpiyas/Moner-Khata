@@ -20,9 +20,12 @@ async function openAuth(t) {
     const listeners = new Set()
     w.emit = (event, session) => listeners.forEach((fn) => fn(event, session))
     w.authFixture = {
-      getSession: async () => ({
-        data: { session: (await w.restore?.()) ?? null },
-      }),
+      getSession: async () =>
+        w.restoreResult
+          ? w.restoreResult()
+          : {
+              data: { session: (await w.restore?.()) ?? null },
+            },
       onAuthStateChange(fn) {
         listeners.add(fn)
         return {
@@ -249,4 +252,77 @@ test('a cached page checks the SDK again before exposing a signed-out workspace'
   )
   await page.waitForURL('**/login')
   assert.equal(await page.locator('.workspace').count(), 0)
+})
+
+test('all protected deep links reject a stale demo flag, including individual notes', async (t) => {
+  const page = await openAuth(t)
+  for (const path of [
+    '/notes',
+    '/favorites',
+    '/trash',
+    '/settings',
+    '/profile',
+    '/notes/fixture',
+  ]) {
+    await page.goto(path)
+    await page.waitForURL('**/login')
+    await page.locator('.login-options').waitFor()
+    assert.equal(await page.locator('.workspace').count(), 0)
+  }
+})
+
+test('temporary restore errors allow retry on the same route and revoked sessions return to login', async (t) => {
+  const page = await openAuth(t)
+  let reads = 0
+  await page.exposeFunction('restoreResult', () => {
+    reads++
+    if (reads === 1) return { error: { status: 0, message: 'private-fixture' } }
+    if (reads === 2) return { data: { session: reader } }
+    return {
+      error: { code: 'refresh_token_already_used', message: 'private-fixture' },
+    }
+  })
+  await page.goto('/favorites')
+  await page.getByText(/internet connection/).waitFor()
+  assert.equal(await page.locator('.workspace').count(), 0)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await page.getByText('No favorite notes yet').waitFor()
+  assert.ok(page.url().endsWith('/favorites'))
+  await page.reload()
+  await page.waitForURL('**/login')
+  await page.getByText(/session has expired/).waitFor()
+  assert.doesNotMatch(await page.locator('body').innerText(), /private-fixture/)
+  assert.equal(reads, 3)
+})
+
+test('changing accounts resets preferences and cross-tab sign-out preserves saved values', async (t) => {
+  const page = await openAuth(t)
+  await page.exposeFunction('restore', () => reader)
+  await page.goto('/settings')
+  const autoSave = page.getByRole('switch')
+  await autoSave.uncheck()
+  await page.locator('.appearance label').filter({ hasText: 'Dark' }).click()
+  await page.locator('html[data-theme=dark]').waitFor()
+  await page.evaluate(() =>
+    globalThis.emit('SIGNED_IN', {
+      access_token: 'fixture',
+      user: { id: 'reader-2' },
+    }),
+  )
+  await page.locator('html[data-theme=paper]').waitFor()
+  assert.ok(await autoSave.isChecked())
+  await page.evaluate((data) => globalThis.emit('SIGNED_IN', data), reader)
+  await page.locator('html[data-theme=dark]').waitFor()
+  assert.equal(await autoSave.isChecked(), false)
+  await page.evaluate(() => globalThis.emit('SIGNED_OUT', null))
+  await page.waitForURL('**/login')
+  assert.equal(await page.locator('.workspace').count(), 0)
+  assert.equal(
+    await page.evaluate(() =>
+      globalThis.localStorage.getItem(
+        'monerkhata.user.reader-1.monerkhata.autoSave',
+      ),
+    ),
+    'false',
+  )
 })
