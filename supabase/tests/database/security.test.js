@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import test, { beforeEach } from 'node:test'
 import { alice, bob, one, rejects, rows } from './fixture.js'
+
+// Exercise direct inserts with the Auth identities but without initialized rows.
+beforeEach(async () => {
+  await rows('DELETE FROM profiles')
+  await rows('DELETE FROM user_settings')
+})
 
 const tables = {
   profiles: {

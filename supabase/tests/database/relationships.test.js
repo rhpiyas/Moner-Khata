@@ -13,8 +13,6 @@ async function account(id) {
 
 test('deleting one fixture user cascades to only their profile, notes and settings', async () => {
   for (const id of [alice, bob]) {
-    await rows("INSERT INTO profiles (id, full_name) VALUES ($1, 'Writer')", [id])
-    await rows('INSERT INTO user_settings (user_id) VALUES ($1)', [id])
     await rows('INSERT INTO notes (user_id, deleted_at) VALUES ($1, NULL), ($1, now())', [id])
     const before = await account(id)
     assert.equal(before.profile.length, 1)
