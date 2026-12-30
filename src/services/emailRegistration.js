@@ -24,13 +24,14 @@ export function createEmailRegistration(getClient) {
       if (error) throw error
 
       // The SDK owns any session. Never pass tokens or the user to the router.
-      if (data?.session != null) {
-        if (!sessionIdentity(data.session)) throw { code: 'invalid_response' }
-        return { status: 'session' }
-      }
-      if (typeof data?.user?.id !== 'string' || !data.user.id.trim())
+      const userId = data?.user?.id
+      if (typeof userId !== 'string' || !userId.trim())
         throw { code: 'invalid_response' }
-      return { status: 'pending', maskedEmail: maskEmail(address) }
+      if (data.session === null)
+        return { status: 'pending', maskedEmail: maskEmail(address) }
+      if (sessionIdentity(data.session)?.id !== userId)
+        throw { code: 'invalid_response' }
+      return { status: 'session' }
     } catch (error) {
       // Discard the original error, which can contain private provider details.
       failure = registrationError(error)

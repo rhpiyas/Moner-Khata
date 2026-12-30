@@ -3,19 +3,16 @@ import { useState } from 'react'
 import { useLocation, useOutletContext } from 'react-router-dom'
 import useAuthRequest from './useAuthRequest'
 
-export default function useAuthForm(rules, initial = {}) {
+export default function useAuthForm(rules) {
   const drafts = useOutletContext()
   const { pathname } = useLocation()
-  const [values, setValues] = useState(() => ({
-    ...initial,
-    ...drafts.get(pathname),
-  }))
+  const [values, setValues] = useState(() => drafts.get(pathname) ?? {})
   const [touched, setTouched] = useState({})
   const request = useAuthRequest()
 
   // Derive errors from the current pair of passwords, even when only one changes.
-  function validate(name) {
-    return rules[name](values[name] ?? '', values)
+  function validate(name, fields = values) {
+    return rules[name](fields[name] ?? '', fields)
   }
 
   function field(name) {
@@ -58,9 +55,7 @@ export default function useAuthForm(rules, initial = {}) {
         ]),
       )
       setValues(submitted)
-      const invalid = names.find((name) =>
-        rules[name](submitted[name], submitted),
-      )
+      const invalid = names.find((name) => validate(name, submitted))
       if (invalid) {
         setTouched(Object.fromEntries(names.map((name) => [name, true])))
         event.currentTarget.elements.namedItem(invalid)?.focus()

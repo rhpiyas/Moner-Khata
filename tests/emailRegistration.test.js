@@ -112,3 +112,15 @@ test('malformed signup responses cannot report registration success', async () =
     await assert.rejects(service(() => ({ data }))(form), /couldn’t confirm/)
   }
 })
+
+test('a pending registration requires an explicit null session and a returned session must match the user', async () => {
+  const user = { id: 'reader' }
+  const session = { access_token: 'private-marker', user }
+  for (const data of [
+    { user },
+    { session },
+    { user: { id: 'other' }, session },
+  ]) {
+    await assert.rejects(service(() => ({ data }))(form), /couldn’t confirm/)
+  }
+})
