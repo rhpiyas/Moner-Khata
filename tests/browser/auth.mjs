@@ -206,3 +206,94 @@ for (const route of ['/login', '/signup']) {
     await noGoogleOption(page)
   })
 }
+
+test('Google option stays aligned and reachable across viewport sizes', async (t) => {
+  const page = await openDemo(t, '/login')
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [375, 812],
+    [390, 844],
+    [430, 932],
+    [768, 1024],
+    [1024, 768],
+    [1280, 720],
+    [1366, 768],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height })
+    for (const tab of ['Login', 'Sign Up']) {
+      await page.getByText(tab, { exact: true }).click()
+      await page
+        .locator(tab === 'Login' ? '.login-options' : '.signup-form')
+        .waitFor()
+      const button = page.locator('.google-button')
+      await button.scrollIntoViewIfNeeded()
+      const bounds = await button.boundingBox()
+      const submit = await page.locator('form [type=submit]').boundingBox()
+      const logo = button.locator('img')
+      assert.equal(bounds.width, submit.width)
+      assert.equal(bounds.x, submit.x)
+      assert.equal(bounds.height, submit.height)
+      assert.ok(bounds.y > submit.y + submit.height)
+      assert.ok(bounds.y + bounds.height <= height + 1)
+      assert.ok(
+        await logo.evaluate(
+          (img) =>
+            img.naturalWidth > 0 &&
+            img.width === 20 &&
+            img.height === 20 &&
+            !img.alt,
+        ),
+      )
+      assert.ok(
+        await button.evaluate((element) => {
+          const root = element.ownerDocument.documentElement
+          const text = element.ownerDocument.createRange()
+          text.selectNodeContents(element.lastChild)
+          return (
+            root.scrollWidth <= root.clientWidth &&
+            text.getClientRects().length === 1
+          )
+        }),
+      )
+      if (width >= 1024)
+        assert.equal(
+          await page.evaluate(
+            () => globalThis.document.documentElement.scrollHeight,
+          ),
+          height,
+        )
+    }
+  }
+})
+
+test('system theme changes Google colors without moving or filtering the G', async (t) => {
+  const page = await openDemo(t, '/login')
+  await page.evaluate(() =>
+    globalThis.localStorage.setItem('monerkhata.theme', 'system'),
+  )
+  await page.reload()
+  const button = page.locator('.google-button')
+  await button.waitFor()
+  await page.evaluate(() => globalThis.document.fonts.ready.then(() => true))
+  const start = await button.boundingBox()
+  const src = await button.locator('img').getAttribute('src')
+  for (const [colorScheme, theme, background, color] of [
+    ['dark', 'dark', 'rgb(19, 19, 20)', 'rgb(227, 227, 227)'],
+    ['light', 'paper', 'rgb(255, 255, 255)', 'rgb(31, 31, 31)'],
+  ]) {
+    await page.emulateMedia({ colorScheme })
+    await page.locator('html[data-theme=' + theme + ']').waitFor()
+    assert.deepEqual(await button.boundingBox(), start)
+    assert.equal(await button.locator('img').getAttribute('src'), src)
+    assert.deepEqual(
+      await button.evaluate((element) => {
+        const style = globalThis.getComputedStyle(element)
+        const logo = globalThis.getComputedStyle(element.querySelector('img'))
+        return [style.backgroundColor, style.color, logo.filter]
+      }),
+      [background, color, 'none'],
+    )
+  }
+})
