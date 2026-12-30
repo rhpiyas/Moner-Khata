@@ -2,9 +2,11 @@
 
 মনের কথা, মনের খাতায়।
 
-MonerKhata is a personal notebook for writing in Bengali and English. Warm paper, botanical drawings and ruled pages frame a full-page rich text editor. This project is an exercise in building a complete local frontend before learning backend integration.
+MonerKhata is a personal notebook for writing in Bengali and English. Warm paper, botanical drawings and ruled pages frame a full-page rich text editor. The project combines a local notebook with Supabase authentication as a backend learning exercise.
 
-**Google sign-in and email registration use Supabase**, including in development. Password login and recovery are optional development demos. Notes use browser-local storage without cloud backup or account-level protection. Use sample content.
+**Backend Phase 4** supports Google sign-in from Login or Signup, email registration with a pending verification screen, session restoration and local logout. Supabase initializes a profile and settings for new users. The [authentication guide](docs/authentication.md) covers PKCE, validation, token refresh, protected routes and error recovery.
+
+Email delivery and verification still need testing. Password login and recovery are optional development demos. The notebook has no cloud backup. Use sample content until database ownership policies and server-side persistence are in place.
 
 ## Screenshots
 
@@ -31,20 +33,23 @@ Use Node.js 24 and npm 11. The local notebook demo needs no external account. Se
 git clone https://github.com/rhpiyas/Moner-Khata.git
 cd Moner-Khata
 npm ci
-npm run dev
 ```
 
-Open the address Vite prints. For the [local demo](docs/authentication.md#demo-boundaries), start with `VITE_MOCK_AUTH=true npm run dev` and use the fixed demo login. Google can create an identity and Sign Up can send email. In demo mode open **DIU360 ideas** for an example checklist. Use **Settings** to try manual saving.
+Choose one development mode before starting Vite.
+
+- **Configured Supabase project.** Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in an ignored `.env.local` using the [setup instructions](docs/authentication.md#local-setup-and-redirects). Run `npm run dev` and open `http://localhost:5173`. Confirm the redirect settings for your project before signing in.
+- **Local notebook demo.** Run `VITE_MOCK_AUTH=true npm run dev` and use the [fixed demo login](docs/authentication.md#demo-boundaries). Open **DIU360 ideas** for an example checklist. The flag only enables demo controls in development. With Supabase configured, Google and email signup still use the real project and may create users or send email.
 
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Start Vite with demo access off by default |
 | `npm run lint` | Check JavaScript, JSX and React Hooks |
-| `npm test` | Run the Node test suite |
+| `npm run test:db` | Run isolated database tests with PGlite |
+| `npm test` | Run Node tests, including the same database tests |
 | `npm run build` | Generate the static bundle in `dist/` |
 | `npm run preview` | Inspect that build locally with mock authentication disabled |
 
-The [frontend checklist](docs/frontend-checklist.md) includes optional Playwright instructions and measured results. A production build does not provide sign-in yet.
+The [authentication test guide](docs/authentication.md#verification) explains how to run focused Playwright checks with mocked Auth. Production builds support configured Google sign-in and email signup. The demo adapter is disabled.
 
 ## Technology and structure
 
@@ -56,13 +61,14 @@ React and JavaScript run on Vite. React Router manages navigation, Tiptap uses P
 | `src/dashboard/` | Workspace, collections, search, sorting, menus and Undo |
 | `src/editor/` | Tiptap, draft lifecycle, formatting and pictures |
 | `src/account/` | Profile, photo crop, preferences and account demonstrations |
-| `src/services/`, `src/hooks/`, `src/context/` | Local persistence, authentication adapter, preferences and themes |
+| `src/lib/`, `src/services/`, `src/hooks/`, `src/context/` | Local persistence, authentication adapter, preferences and themes |
 | `src/components/`, `src/styles/`, `src/assets/`, `public/` | Shared UI, paper surfaces, artwork, icons and licenses |
+| `supabase/` | [Schema and migrations](docs/database-setup.md), configuration and [database verification](docs/database-verification.md) |
 | `tests/` | Unit tests and isolated browser regressions |
 
 ## Data storage
 
-Notes, Trash records, preferences and profile fields live in localStorage. IndexedDB holds note pictures and avatar blobs. Demo identities on the same origin share notes and preferences. Profiles use separate local keys. Signing out leaves local content in place. Changing the browser, hostname or port changes which storage you see. Clearing site data can permanently remove your work.
+Notes, Trash records, preferences and profile fields live in localStorage. IndexedDB holds note pictures and avatar blobs. Real accounts use separate local keys based on the Auth UUID. Demo identities on the same origin share notes and preferences. The app never imports demo notes into a real account. Signing out leaves local content in place. Changing the browser, hostname or port changes which storage you see. Clearing site data can permanently remove your work.
 
 Empty Trash includes entries hidden by search. There is no automatic deletion. The editor can save locally after loading without a connection. Reloading the website offline is not supported.
 
@@ -70,7 +76,7 @@ Read the [frontend architecture](docs/frontend-architecture.md), [editor and das
 
 ## Roadmap
 
-Upcoming phases cover password login, email verification, recovery, ownership policies and private Storage. Sharing and realtime updates are longer-term goals. The [backend integration map](docs/backend-integration-map.md) identifies the local services to replace.
+The [backend roadmap](docs/authentication.md#future-work) starts with numeric email OTP, templates, resend and SMTP in Phase 5. Password login, recovery, RLS ownership policies and private Storage follow. Sharing and realtime updates are longer-term goals. The [backend integration map](docs/backend-integration-map.md) identifies the local services to replace.
 
 ## Author
 
