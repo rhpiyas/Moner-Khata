@@ -48,3 +48,68 @@ test('only creation checks length and whitespace, confirmation compares verbatim
   assert.ok(confirmation('password', { password: 'password ' }))
   assert.equal(confirmation('password ', { password: 'password ' }), undefined)
 })
+
+test('mixed names preserve conjunct joiners but reject controls and stray joiners', () => {
+  for (const name of [
+    'মোঃ রাকিব হাসান',
+    'রাকিব হাসান পিয়াস',
+    'Md.  রাকিব',
+    'র‍্যাম',
+    'ক্‌ষ',
+    'Rakib Hasan Piyas',
+    ' Élodie  José ',
+  ])
+    assert.equal(fullName(name), undefined)
+  for (const name of [
+    '',
+    ' \t ',
+    'আ',
+    'A\0B',
+    'A\tB',
+    '\u200dJo',
+    'Jo\u200c',
+    'Jo\u202eSmith',
+    'Jo\u200d\u200dSmith',
+  ])
+    assert.ok(fullName(name))
+})
+
+test('mailbox syntax keeps aliases and rejects controls, bad labels and missing parts', () => {
+  for (const address of [
+    'rakib@example.com',
+    ' rakib.piyas+notes@dept.example.edu ',
+    'student@a-b.example.edu',
+    'ab@বাংলা.বাংলা',
+  ])
+    assert.equal(email(address), undefined)
+  for (const address of [
+    '  ',
+    'rakib',
+    'rakib@',
+    '@example.com',
+    'a@@b.example',
+    'a\0b@example.com',
+    'a\u200bb@example.com',
+    'a@-dept.example',
+    'a@dept_.example',
+    'a@example.',
+    '.a@example.test',
+    'a..b@example.test',
+    'a@' + 'x'.repeat(64) + '.test',
+  ])
+    assert.ok(email(address))
+})
+
+test('password boundaries count code points and compare the current value exactly', () => {
+  assert.equal(newPassword('abcdefgh'), undefined)
+  assert.equal(newPassword('  abcde '), undefined)
+  assert.ok(newPassword('🔑'.repeat(7)))
+  assert.equal(newPassword('🔑'.repeat(128)), undefined)
+  assert.ok(newPassword('🔑'.repeat(129)))
+  const values = { password: 'Example ' }
+  assert.equal(confirmation('Example ', values), undefined)
+  values.password = 'example '
+  assert.ok(confirmation('Example ', values))
+  assert.ok(confirmation('example', values))
+  assert.equal(confirmation('example ', values), undefined)
+})
