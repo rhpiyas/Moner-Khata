@@ -327,7 +327,8 @@ test('malformed descendants never replace a record with its sample', () => {
   const key = 'monerkhata.note.v1.' + sample.id
   for (const content of [false, 0, '', {}, [null]]) {
     const raw = JSON.stringify({
-      ...sample, doc: { type: 'doc', content: [{ type: 'paragraph', content }] },
+      ...sample,
+      doc: { type: 'doc', content: [{ type: 'paragraph', content }] },
     })
     db.setItem(key, raw)
     const repo = createRepository([sample], () => db)
@@ -335,4 +336,29 @@ test('malformed descendants never replace a record with its sample', () => {
     assert.deepEqual(repo.read(), [])
     assert.equal(db.getItem(key), raw)
   }
+})
+
+test('two accounts and the old demo can save and purge the same note ID independently', async () => {
+  const db = database()
+  const open = (scope) => createRepository([], () => db, scope)
+  const note = blankNote()
+  for (const owner of ['', 'first.', 'second.'])
+    assert.ok(open(owner).save({ ...note, title: owner || 'legacy' }))
+  const first = open('first.')
+  assert.equal(first.read()[0].title, 'first.')
+  await first.change(note.id, 'trash')
+  assert.equal(await first.deleteForever(first.read()), 'deleted')
+  assert.deepEqual(open('first.').read(), [])
+  assert.deepEqual(
+    open('second.')
+      .read()
+      .map((n) => n.title),
+    ['second.'],
+  )
+  assert.deepEqual(
+    open('')
+      .read()
+      .map((n) => n.title),
+    ['legacy'],
+  )
 })

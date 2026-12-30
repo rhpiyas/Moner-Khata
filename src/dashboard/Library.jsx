@@ -34,7 +34,7 @@ export default function Library({ scope }) {
   }, [collections, path, query])
   const [params] = useSearchParams()
   const preview = import.meta.env.DEV && params.has('skeleton')
-  const sortKey = 'monerkhata.sort.' + scope
+  const sortKey = repository.scope + 'monerkhata.sort.' + scope
   const [sort, choose] = useState(() => {
     try {
       return validSort(scope, localStorage.getItem(sortKey))
