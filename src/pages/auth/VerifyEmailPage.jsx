@@ -24,8 +24,8 @@ export default function VerifyEmailPage() {
     return <RegistrationResult registration={registration} />
 
   const challenge = authService?.getChallenge()
-  if (!challenge) return <Navigate to="/login" replace />
-  return <Verification initial={challenge} />
+  if (challenge?.purpose !== 'recovery') return <Navigate to="/login" replace />
+  return <DemoRecovery initial={challenge} />
 }
 
 function RegistrationResult({ registration }) {
@@ -53,7 +53,7 @@ function RegistrationResult({ registration }) {
   )
 }
 
-function Verification({ initial }) {
+function DemoRecovery({ initial }) {
   const [challenge, setChallenge] = useState(initial)
   const [digits, setDigits] = useState(emptyCode)
   const group = useRef(null)
@@ -61,7 +61,6 @@ function Verification({ initial }) {
   const navigate = useNavigate()
   const { run, pending, error, setError } = useAuthRequest()
   const { expires, cooldown } = useCountdown(challenge)
-  const recovery = challenge.purpose === 'recovery'
   const verifying = pending === 'verify'
   const resending = pending === 'resend'
 
@@ -77,8 +76,8 @@ function Verification({ initial }) {
     run(
       'verify',
       (signal) => authService.verifyOtp(digits.join(''), signal),
-      (purpose) => {
-        navigate(purpose === 'signup' ? '/notes' : '/reset-password', {
+      () => {
+        navigate('/reset-password', {
           replace: true,
           state: { verified: true },
         })
@@ -97,7 +96,7 @@ function Verification({ initial }) {
 
   return (
     <>
-      <BackLink to={recovery ? '/forgot-password' : '/signup'} state={state}>
+      <BackLink to="/forgot-password" state={state}>
         Change email
       </BackLink>
       <form className="auth-form verification" onSubmit={verify}>

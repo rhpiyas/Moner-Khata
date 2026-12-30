@@ -4,6 +4,7 @@ import {
   OTP_EXPIRY_SECONDS,
   OTP_RESEND_SECONDS,
 } from '../constants/auth.js'
+import maskEmail from '../utils/maskEmail.js'
 
 const verificationKey = 'monerkhata.mock.verification'
 const recoveryKey = 'monerkhata.mock.recovery'
@@ -67,7 +68,7 @@ export function createMockAuth({
     try {
       const data = JSON.parse(storage.sessionStorage.getItem(verificationKey))
       if (
-        ['signup', 'recovery'].includes(data?.purpose) &&
+        data?.purpose === 'recovery' &&
         Number.isFinite(data.issuedAt) &&
         Number.isFinite(data.expiresAt) &&
         typeof data.maskedEmail === 'string' &&
@@ -82,7 +83,7 @@ export function createMockAuth({
     return null
   }
 
-  function issue(purpose, maskedEmail, fullName = null, email) {
+  function issue(maskedEmail) {
     const previous = getChallenge()?.demoCode
     const issuedAt = now()
     const size = 10 ** OTP_LENGTH
@@ -93,11 +94,9 @@ export function createMockAuth({
         ? format((candidate + 1) % size)
         : format(candidate)
     const challenge = {
-      purpose,
+      purpose: 'recovery',
       maskedEmail,
-      email,
       demoCode,
-      fullName,
       issuedAt,
       expiresAt: issuedAt + OTP_EXPIRY_SECONDS * 1000,
     }
@@ -106,19 +105,9 @@ export function createMockAuth({
     return challenge
   }
 
-  async function begin(purpose, { email, fullName }, signal) {
+  async function requestPasswordReset({ email }, signal) {
     await wait(signal)
-    const [local, domain] = email.trim().split('@')
-    const prefix = [...local].slice(
-      0,
-      Math.min(2, Math.max(0, [...local].length - 1)),
-    )
-    return issue(
-      purpose,
-      prefix.join('') + '***@' + domain,
-      fullName,
-      purpose === 'signup' ? email.trim() : undefined,
-    )
+    return issue(maskEmail(email.trim()))
   }
 
   function requireChallenge() {
@@ -134,12 +123,7 @@ export function createMockAuth({
     const current = requireChallenge()
     if (requestedAt < current.issuedAt + OTP_RESEND_SECONDS * 1000)
       throw new Error('Please wait before requesting another code.')
-    return issue(
-      current.purpose,
-      current.maskedEmail,
-      current.fullName,
-      current.email,
-    )
+    return issue(current.maskedEmail)
   }
 
   async function verifyOtp(code, signal) {
@@ -149,18 +133,11 @@ export function createMockAuth({
       throw new Error('This code has expired. Please request a new one.')
     if (current.demoCode !== code)
       throw new Error('The verification code is incorrect.')
-    if (current.purpose === 'signup') {
-      startSession()
-      if (current.email) storage.sessionStorage.setItem(emailKey, current.email)
-      if (current.fullName)
-        storage.sessionStorage.setItem(nameKey, current.fullName)
-    } else {
-      storage.sessionStorage.setItem(
-        recoveryKey,
-        String(now() + OTP_EXPIRY_SECONDS * 1000),
-      )
-      storage.sessionStorage.removeItem(verificationKey)
-    }
+    storage.sessionStorage.setItem(
+      recoveryKey,
+      String(now() + OTP_EXPIRY_SECONDS * 1000),
+    )
+    storage.sessionStorage.removeItem(verificationKey)
     return current.purpose
   }
 
@@ -203,7 +180,6 @@ export function createMockAuth({
     resendOtp,
     canReset,
     resetPassword,
-    signup: (values, signal) => begin('signup', values, signal),
-    requestPasswordReset: (values, signal) => begin('recovery', values, signal),
+    requestPasswordReset,
   }
 }

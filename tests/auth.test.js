@@ -46,10 +46,10 @@ test('leaving a pending login does not create a session', async () => {
   assert.equal(service.getSession(), false)
 })
 
-test('signup enforces cooldown, replacement, expiry and one-time use across reload', async () => {
+test('demo recovery enforces cooldown, replacement, expiry and one-time use across reload', async () => {
   let time = 10000
   const { service, sessionStorage, localStorage } = setup(() => time)
-  const first = await service.signup(credentials)
+  const first = await service.requestPasswordReset(credentials)
   assert.match(first.demoCode, /^\d{6}$/)
   assert.equal(first.maskedEmail, 'de***@monerkhata.test')
   assert.equal(first.expiresAt - first.issuedAt, 300000)
@@ -70,8 +70,9 @@ test('signup enforces cooldown, replacement, expiry and one-time use across relo
   time = next.expiresAt
   await assert.rejects(service.verifyOtp(next.demoCode), /expired/)
   const final = await service.resendOtp()
-  assert.equal(await service.verifyOtp(final.demoCode), 'signup')
-  assert.equal(service.getSession(), true)
+  assert.equal(await service.verifyOtp(final.demoCode), 'recovery')
+  assert.equal(service.getSession(), false)
+  assert.equal(service.canReset(), true)
   await assert.rejects(service.verifyOtp(final.demoCode), /already used/)
 })
 
@@ -92,17 +93,37 @@ test('recovery grants one temporary reset without signing in or retaining passwo
   assert.equal(service.canReset(), false)
 })
 
-test('verified signup name survives resend and clears on logout', async () => {
-  let time = 0
-  const { service } = setup(() => time)
-  await service.signup({ ...credentials, fullName: 'রাকিব হাসান' })
-  time += 60000
-  const { demoCode } = await service.resendOtp()
-  await service.verifyOtp(demoCode)
+test('stale signup codes cannot be resent or exchanged for a demo session', async () => {
+  const { service, sessionStorage } = setup(() => 100000)
+  const stale = {
+    purpose: 'signup',
+    issuedAt: 0,
+    expiresAt: 300000,
+    maskedEmail: 'de***@monerkhata.test',
+    demoCode: '123456',
+    fullName: 'রাকিব হাসান',
+    email: credentials.email,
+  }
+  sessionStorage.setItem('monerkhata.mock.verification', JSON.stringify(stale))
+  assert.equal(service.signup, undefined)
+  assert.equal(service.getChallenge(), null)
+  await assert.rejects(service.resendOtp(), /no longer available/)
+  await assert.rejects(service.verifyOtp(stale.demoCode), /no longer available/)
+  assert.equal(service.getSession(), false)
+  assert.equal(service.canReset(), false)
+  assert.equal(service.getIdentity().verified, false)
+})
+
+test('legacy demo identities remain isolated and clear on logout', async () => {
+  const { service, sessionStorage } = setup()
+  sessionStorage.setItem('monerkhata.mock.displayName', 'রাকিব হাসান')
+  sessionStorage.setItem('monerkhata.mock.email', credentials.email)
   assert.equal(service.getDisplayName(), 'রাকিব হাসান')
   assert.equal(service.getIdentity().email, credentials.email)
   assert.equal(service.getIdentity().verified, true)
   await service.logout()
+  assert.deepEqual(sessionStorage.contents(), [])
   await service.login(credentials)
   assert.equal(service.getDisplayName(), 'Rakib Hasan Piyas')
+  assert.equal(service.getIdentity().verified, false)
 })
