@@ -1,4 +1,6 @@
-# Phase 3.7C database verification
+# Database verification
+
+## Phase 3.7C baseline
 
 Verified 2026-12-30 from `backend/database-schema`, starting at `b40777f`. See the [applied migrations](database-setup.md#migration-progress), [ER diagram](database-setup.md#database-relationships) and column inventories for [profiles](database-setup.md#profiles-schema), [notes](database-setup.md#notes-schema) and [settings](database-setup.md#user-settings-schema).
 
@@ -33,11 +35,11 @@ npm ci
 npm run test:db
 ```
 
-Docker, a local Supabase stack, native PostgreSQL and pgTAP were unavailable. The Node test runner uses the dev dependency PGlite 0.3.16 (PostgreSQL 17.5 in WebAssembly). Each test file opens a separate in-memory database without credentials, URLs, network connections or the CLI. The [fixture](../supabase/tests/database/fixture.js) creates only a minimal UUID identity table and two non-login roles before loading the four original SQL files in timestamp order. Review the fixture when adding migrations.
+Docker, a local Supabase stack, native PostgreSQL and pgTAP were unavailable. The Node test runner uses the dev dependency PGlite 0.3.16 (PostgreSQL 17.5 in WebAssembly). Each test file opens a separate in-memory database without credentials, URLs, network connections or the CLI. The [fixture](../supabase/tests/database/fixture.js) creates a synthetic Auth table with a UUID and nullable JSONB metadata and two non-login roles. It verifies the ordered filenames and loads all five migrations. Review the fixture when adding migrations.
 
 Each test inserts synthetic identities in a transaction. Negative assertions require the expected SQLSTATE and constraint, column or permission diagnostic. Savepoints allow recovery from expected errors. After each test, rollback and empty-table assertions cover all four fixture tables. Each database closes after its file finishes. No persistent test resources or seed files are needed.
 
-## Results
+## Phase 3.7C results
 
 Counts represent Node test cases. A case can check several related operations. The production review above is separate from these counts.
 
@@ -59,5 +61,26 @@ Without CRUD grants, each operation failed with table permission denied. With te
 ## Remaining work
 
 - JSONB round trips verify structure and preservation. The editor must validate nested Tiptap semantics. Trash and restore use explicit changes to `deleted_at`. No automatic purge runs.
-- Authentication, profile and settings initialization, edit-time triggers, frontend database CRUD and storage integration remain future work. Phase 8 must test grants and ownership policies with distinct real sessions.
+- Hosted initialization, real authentication, edit-time triggers, frontend database CRUD and storage integration remain future work. Phase 8 must test grants and ownership policies with distinct real sessions.
 - Use representative data in a separate benchmark environment for EXPLAIN ANALYZE, write costs and pagination. Plans alone do not establish speedups.
+
+## Phase 4.2 isolated results
+
+The fifth migration ran in memory only. The 100 existing database tests passed with the trigger enabled. Direct insert tests clear the relevant synthetic rows inside their transactions. Cascade tests use the automatically created records.
+
+| Additional tests | Passed | Evidence |
+| --- | ---: | --- |
+| Email and Google metadata, defaults | 4 | Batch identities, Unicode, ignored provider fields, changed test-only theme default |
+| Name fallbacks | 16 | SQL and JSON nulls, wrong types, whitespace, literal text |
+| Lifecycle and rollback | 3 | Replay preserves edits, updates skip backfill, a settings constraint failure rolls back Auth and profile without affecting another account |
+| Trigger and privileges | 4 | Row event, owner privileges, empty search path, restricted execution, RLS and an insert-only fixture writer |
+
+`npm run test:db` passed 127/127. The application suite passed 35/35 and `npm test` passed 162/162 combined. Lint and the production build passed. The fixture uses synthetic roles and no external Auth provider. Its grants differ from the [hosted baseline](#production-access). Hosted permissions and signup behavior remain unverified.
+
+## Phase 4.2 hosted checklist
+
+- [ ] Confirm the intended project and four deployed versions. Review a dry run for only the fifth migration under separate deployment approval.
+- [ ] Inspect existing triggers on `auth.users` and check for `on_auth_user_created`, `private.handle_new_user()` and equivalent initialization logic. Stop on conflicts. Review private schema ownership, grants and API exposure.
+- [ ] Confirm the migration role can attach the trigger and that the trusted function owner can insert under RLS and read the conflict keys. Review default privileges. Apply creation and revocation in one transaction.
+- [ ] After an approved deployment, inspect migration history, trigger event, function owner, search path, effective execution privileges and unchanged table policies.
+- [ ] In an authorized test environment verify email and Google signup, confirmation, existing identities and rollback. Monitor signup failures. Review any need for a separate backfill before onboarding older accounts.
