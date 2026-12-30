@@ -18,6 +18,7 @@ export default function LoginPage() {
   return (
     <>
       <AuthForm
+        showGoogleAuth
         title="Welcome back"
         pending={pending}
         error={error}

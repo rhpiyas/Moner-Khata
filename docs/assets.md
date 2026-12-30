@@ -26,3 +26,7 @@ Original project assets are local. The catalog covers the original design assets
 The illustrations use custom vector paths, repeated SVG groups and procedural linework. The journal and flowers have cleaner outlines and less irregular shading than the reference engravings. Empty states are original interpretations without dedicated screenshots. Dark mode deliberately unifies illustration colors, including the illustrated bookmark. Separate CSS ribbons retain their accent color. The sticky branding container inherits its paper background so the illustration blends correctly inside its own stacking context.
 
 BrandLogo draws the curved underline inline. Paper.jsx and paper.css provide borders, ruled lines, shadows, spine, ribbon and section dividers. The textures are precomputed and repeated with CSS. Font files come from the three Fontsource variable packages listed in package.json. Their original license texts are distributed with the build.
+
+## Google authentication
+
+The [Google Identity brand bundle](https://developers.google.com/static/identity/images/signin-assets.zip) supplies the Android + Web light square icon. The local SVG isolates its 20 × 20 G by omitting the two button background and border paths and cropping the viewBox. The mask, colors and gradient are unchanged. The button uses the Latin 500 WOFF2 from [Google Sans](https://fonts.google.com/specimen/Google+Sans), distributed under the SIL Open Font License in public/licenses/google-sans.txt. Both assets load locally.
