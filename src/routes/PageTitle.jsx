@@ -4,6 +4,7 @@ import { useLayoutEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
 const titles = new Map([
+  ['/auth/callback', 'Sign In'],
   ['/login', 'Login'],
   ['/signup', 'Create Account'],
   ['/verify-email', 'Verify Email'],

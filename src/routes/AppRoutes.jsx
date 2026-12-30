@@ -1,3 +1,5 @@
+import AuthCallbackPage from '../pages/auth/AuthCallbackPage'
+import { callbackPath } from '../services/googleAuth'
 import { lazy, Suspense } from 'react'
 import {
   Navigate,
@@ -58,6 +60,12 @@ function GuestRoutes() {
 const router = createBrowserRouter(
   createRoutesFromElements(
     <Route element={<PageTitle />} errorElement={<Problem failure />}>
+      <Route element={<AuthLayout />}>
+        <Route
+          path={callbackPath}
+          element={<AuthCallbackPage exchange={sessions.exchange} />}
+        />
+      </Route>
       <Route element={<AppLayout />}>
         {['notes', 'favorites', 'trash'].map((scope) => (
           <Route
