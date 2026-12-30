@@ -14,7 +14,8 @@ export default function Profile() {
   const account = useAccount()
   const { identity, profile, save } = account
   const { notify } = useOutletContext()
-  const [draft, set] = useState(profile)
+  const [edits, setEdits] = useState(null)
+  const draft = edits ?? profile
   const [pending, busy] = useState(false)
   const [error, report] = useState('')
   const invalid = validateProfile(draft)
@@ -26,7 +27,7 @@ export default function Profile() {
     draft.name.trim() !== profile.name ||
     draft.bio !== profile.bio
   function cancel() {
-    set(profile)
+    setEdits(null)
     report('')
   }
   async function submit(event) {
@@ -34,7 +35,8 @@ export default function Profile() {
     if (!dirty || invalid || pending) return
     busy(true)
     try {
-      set(await save(draft))
+      await save(draft)
+      setEdits(null)
       report('')
       notify({ message: 'Profile updated' })
       return true
@@ -74,7 +76,7 @@ export default function Profile() {
             <PhotoPicker
               disabled={pending}
               hasPhoto={!!draft.avatar}
-              onChange={(avatar) => set({ ...draft, avatar })}
+              onChange={(avatar) => setEdits({ ...draft, avatar })}
             />
             {missing && (
               <small role="alert">
@@ -92,7 +94,7 @@ export default function Profile() {
           autoComplete="name"
           trailing={<Pencil />}
           error={invalid}
-          onChange={(e) => set({ ...draft, name: e.target.value })}
+          onChange={(e) => setEdits({ ...draft, name: e.target.value })}
         />
         <TextInput
           label={
@@ -118,7 +120,7 @@ export default function Profile() {
           maxLength={250}
           value={draft.bio}
           helper={draft.bio.length + ' / 250'}
-          onChange={(e) => set({ ...draft, bio: e.target.value })}
+          onChange={(e) => setEdits({ ...draft, bio: e.target.value })}
         />
         {error && <p role="alert">{error}</p>}
         <div className="row account-buttons">

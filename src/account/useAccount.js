@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect, useMemo } from 'react'
 import { loadImage } from '../services/imageStorage'
 import { createProfile } from '../services/profile'
 export const Account = createContext(null)
@@ -6,8 +6,17 @@ export function useAccount() {
   return useContext(Account)
 }
 export function useProfile(identity) {
-  const [store] = useState(() => createProfile(identity))
-  const [profile, setProfile] = useState(store.read)
+  const { id, name, scope } = identity
+  const store = useMemo(
+    () => createProfile({ id, name, scope }),
+    [id, name, scope],
+  )
+  const [localProfile, setProfile] = useState(null)
+  // A metadata update changes the fallback name, never a local customization.
+  const profile = useMemo(
+    () => localProfile ?? store.read(),
+    [localProfile, store],
+  )
   const { photo, missing } = usePhoto(profile.avatar, identity.scope)
   async function save(value) {
     const saved = await store.save(value, profile)

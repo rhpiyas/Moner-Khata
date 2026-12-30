@@ -375,3 +375,33 @@ test('an offline Google click stays local and a late start cannot redirect a dif
   assert.ok(page.url().endsWith('/login'))
   assert.equal(calls, 1)
 })
+
+test('profile follows live account metadata until a local edit takes precedence', async (t) => {
+  const page = await openAuth(t)
+  await page.exposeFunction('restore', () => reader)
+  await page.goto('/profile')
+  const field = page.getByLabel('Full name')
+  const save = page.getByRole('button', { name: 'Save changes' })
+  const update = (name) =>
+    page.evaluate(
+      ({ session, name }) => {
+        session.user.user_metadata.full_name = name
+        globalThis.emit('USER_UPDATED', session)
+      },
+      { session: reader, name },
+    )
+
+  assert.equal(await field.inputValue(), 'First Reader')
+  await update('New Reader')
+  assert.equal(await field.inputValue(), 'New Reader')
+  assert.ok(await save.isDisabled())
+  await field.fill('My local name')
+  await update('Latest Reader')
+  assert.equal(await field.inputValue(), 'My local name')
+  await save.click()
+  await page.getByRole('heading', { name: 'My local name' }).waitFor()
+  await update('Changed again')
+  assert.equal(await field.inputValue(), 'My local name')
+  await page.reload()
+  assert.equal(await field.inputValue(), 'My local name')
+})
