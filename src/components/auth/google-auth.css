@@ -70,3 +70,48 @@
   opacity: 1;
   color: color-mix(in srgb, currentColor 72%, transparent);
 }
+
+@media (max-width: 850px) {
+  .google-auth .google-button {
+    min-height: 48px;
+  }
+}
+
+/* Keep the reserved validation rows and the tab position shared by both forms. */
+@media (min-width: 851px) and (max-height: 980px) {
+  .auth-page:has(.google-auth) {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .auth-actions:has(.google-auth),
+  .google-auth {
+    gap: 14px;
+  }
+  .auth-form.signup-form:has(.google-auth) {
+    row-gap: clamp(4px, 5svh - 33px, 12px);
+    line-height: 1.25;
+  }
+  .signup-form:has(.google-auth) .field {
+    gap: 2px;
+  }
+  .auth-form:has(.google-auth) header {
+    margin-bottom: 0;
+  }
+}
+
+@media (min-width: 851px) and (max-height: 860px) {
+  .auth-book:has(.google-auth) {
+    --tab-gap: 14px;
+  }
+  .signup-form:has(.google-auth) .field {
+    grid-template-rows: auto auto minmax(calc(var(--auth-hint) * 1.125), auto);
+  }
+  .signup-form:has(.google-auth) small {
+    line-height: 1.125;
+  }
+}
+
+@media (min-width: 851px) and (max-width: 1200px) {
+  .auth-book:has(.google-auth) .auth-leaf {
+    width: 3.4vw;
+  }
+}
