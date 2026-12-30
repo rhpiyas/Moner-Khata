@@ -159,6 +159,7 @@ export function createMockAuth({
     login,
     logout,
     getSession,
+    clearSession,
     getDisplayName: () =>
       storage.sessionStorage.getItem(nameKey)?.trim() || 'Rakib Hasan Piyas',
     getIdentity() {
