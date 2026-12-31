@@ -89,22 +89,22 @@ export function layout(message, { simple = false, base } = {}) {
         <tr><td align="center" bgcolor="#fbf1dd" style="border:1px solid #b48a52;border-radius:12px;background-color:#fbf1dd;${paper}${font}color:#18351d;text-align:center">
           <table ${table} width="90%" align="center">
             ${header(base)}
-            <tr><td align="center" style="padding:24px 0 0;border-top:1px solid #614825;${font}color:#18351d">
+            <tr><td align="center" style="padding:18px 0 0;border-top:1px solid #614825;${font}color:#18351d">
               <h1 class="heading" style="margin:0 0 12px;font-weight:bold;font-size:26px;line-height:32px;color:#102d16;text-wrap:balance">${message.heading}</h1>
               <p class="description" style="max-width:360px;margin:0 auto;font-size:18px;line-height:24px;text-wrap:balance">${message.description}</p>
             </td></tr>
-            <tr><td align="center" style="padding:26px 0 16px">
+            <tr><td align="center" style="padding:18px 0 12px">
               <table ${table} width="100%" align="center" style="max-width:450px;table-layout:fixed">
                 <tr><td class="code" dir="ltr" align="center" style="font-family:Lora,'Times New Roman',serif;font-variant-numeric:lining-nums tabular-nums;font-size:32px;font-weight:bold;color:#18351d;text-align:center">${otp(simple)}</td></tr>
               </table>
             </td></tr>
             <tr><td align="center" style="${font}font-size:18px;line-height:26px;color:#18351d">${clock}Expires in 5 minutes</td></tr>
-            <tr><td class="security" align="center" style="padding:18px 0 0;${font}color:#18351d;font-size:16px;line-height:22px">
+            <tr><td class="security" align="center" style="padding:14px 0 0;${font}color:#18351d;font-size:16px;line-height:22px">
               <p style="margin:0 0 4px">Never share this code with anyone.</p>
               <p style="max-width:405px;margin:0 auto;text-wrap:balance">${message.warning}</p>
             </td></tr>
             <tr><td style="padding:10px 0">${notebook(base)}</td></tr>
-            <tr><td class="footer" align="center" style="padding:12px 0 22px;border-top:1px solid #614825;${font}font-size:14px;line-height:20px;color:#18351d;text-align:center">© MonerKhata<br>Developed by Rakib Hasan Piyas</td></tr>
+            <tr><td class="footer" align="center" style="padding:12px 0 18px;border-top:1px solid #614825;${font}font-size:14px;line-height:20px;color:#18351d;text-align:center">© MonerKhata<br>Developed by Rakib Hasan Piyas</td></tr>
           </table>
         </td></tr>
       </table>
