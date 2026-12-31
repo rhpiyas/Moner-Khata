@@ -6,4 +6,11 @@ export const messages = {
     description: 'Use this code to complete your registration.',
     warning: 'If you didn’t request this code, you can ignore this email.',
   },
+  recovery: {
+    subject: 'Reset your MonerKhata password',
+    preview: 'Use your verification code to reset your MonerKhata password.',
+    heading: 'Reset your password',
+    description: 'Use this code to reset your MonerKhata password.',
+    warning: 'If you didn’t request a password reset, you can safely ignore this email.',
+  },
 }
