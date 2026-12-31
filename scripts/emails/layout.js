@@ -37,12 +37,12 @@ function header(base) {
 
 function notebook(base) {
   const rule = '<tr><td class="rule" height="17" style="height:17px;font-size:1px;line-height:1px;border-bottom:1px solid #d7be95">&nbsp;</td></tr>'
-  if (!base) return `<table ${table} width="100%">${rule.repeat(4)}</table>`
+  if (!base) return `<table ${table} width="100%">${rule.repeat(3)}</table>`
   return `<table ${table} width="100%" style="table-layout:fixed">
                 <tr>
-                  <td width="25%" valign="bottom"><img src="${base}/botanical-illustration.png" width="130" height="201" alt="" style="display:block;width:100%;height:auto;border:0"></td>
+                  <td width="12.5%" valign="middle"><img src="${base}/botanical-illustration.png" width="65" height="101" alt="" style="display:block;width:100%;height:auto;border:0"></td>
                   <td valign="middle" style="padding-left:3%">
-                    <table ${table} width="100%">${rule.repeat(6)}</table>
+                    <table ${table} width="100%">${rule.repeat(3)}</table>
                   </td>
                 </tr>
               </table>`
@@ -103,7 +103,7 @@ export function layout(message, { simple = false, base } = {}) {
               <p style="margin:0 0 4px">Never share this code with anyone.</p>
               <p style="max-width:405px;margin:0 auto;text-wrap:balance">${message.warning}</p>
             </td></tr>
-            <tr><td style="padding:8px 0 12px">${notebook(base)}</td></tr>
+            <tr><td style="padding:10px 0">${notebook(base)}</td></tr>
             <tr><td class="footer" align="center" style="padding:12px 0 22px;border-top:1px solid #614825;${font}font-size:14px;line-height:20px;color:#18351d;text-align:center">© MonerKhata<br>Developed by Rakib Hasan Piyas</td></tr>
           </table>
         </td></tr>
