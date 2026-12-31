@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "test:db": "node --test supabase/tests/database/*.test.js",
     "build:emails": "node scripts/emails/build.js",
-    "preview:emails": "node scripts/emails/preview.js"
+    "preview:emails": "node scripts/emails/preview.js",
+    "test:emails": "node --test tests/emailTemplates.test.js"
   },
   "dependencies": {
     "@fontsource-variable/lora": "^6.0.0",
