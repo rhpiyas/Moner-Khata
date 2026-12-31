@@ -77,11 +77,13 @@ for (const [name, required] of Object.entries(copy)) {
       assert.equal(plain, layout(messages[name], { simple }))
       assert.doesNotMatch(plain, /<img|url\(|https:/)
       const art = layout(messages[name], { simple, base })
+      assert.match(art, /<td width="12\.5%"[^>]*><img [^>]*botanical-illustration\.png" width="65" height="101"[^>]*height:auto/)
       const urls = [...art.matchAll(/(?:src="|url\(')([^"']+)/g)].map(m => m[1])
       assert.deepEqual(urls.sort(), assets.map(file => `${base}/${file}`))
       for (const img of art.match(/<img [^>]+>/g)) assert.match(img, /width="\d+" height="\d+" alt=""/)
 
       for (const html of [plain, art]) {
+        assert.equal(html.match(/class="rule"/g)?.length, 3)
         checkStructure(html)
         checkCode(html, simple)
         for (const line of required) assert.ok(html.includes(`>${line}<`), line)
