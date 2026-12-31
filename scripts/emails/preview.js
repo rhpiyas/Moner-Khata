@@ -35,11 +35,11 @@ writeFileSync(`${dir}/index.html`, `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MonerKhata · Local email preview</title>
 <style>
-  body { margin:0; background:#ede4d3; color:#19371d; text-align:center; font:16px Georgia,serif }
-  header { padding:16px; background:#fff7e9; border-bottom:1px solid #b48a52 }
+  body { display:flex; flex-direction:column; min-height:100vh; margin:0; background:#ede4d3; color:#19371d; text-align:center; font:16px Georgia,serif }
+  header { padding:8px; background:#fff7e9; border-bottom:1px solid #b48a52 }
   label { display:inline-block; margin:6px }
   select { font:inherit; padding:5px; background:#fff; color:inherit }
-  iframe { display:block; max-width:100%; margin:14px auto; height:900px; border:0 }
+  iframe { display:block; max-width:100%; margin:0 auto; flex:1; min-height:680px; border:0 }
 </style>
 <header>
   <strong>MonerKhata · Local preview only · Sample codes</strong>
