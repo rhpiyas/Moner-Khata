@@ -36,13 +36,18 @@ export function createAuthStorage(url, browser = globalThis) {
     },
     setItem(key, value) {
       if (key !== storageKey) return shared.setItem(persistentKey(key), value)
-      if (attempt && (!attempt.current() || attempt.cancelled))
-        throw new Error('Login superseded')
+      if (attempt) {
+        // A peer can commit before its queued storage event reaches this tab.
+        const peerSignedIn = !attempt.hadShared && shared.getItem(project) !== null
+        if (!attempt.current() || attempt.cancelled || peerSignedIn)
+          throw new Error('Login superseded')
+      }
       const temporary = attempt ? !attempt.remember : tabSession()
       if (temporary) {
+        // An isolated tab does not own a peer's remembered session.
+        const replaceShared = attempt?.hadShared && !tabOnly()
         tab.setItem(project, value)
-        // Only discard an old persistent login on an explicit new login.
-        if (attempt) shared.removeItem(project)
+        if (replaceShared) shared.removeItem(project)
       } else {
         shared.setItem(project, value)
         tab.removeItem(project)
@@ -61,7 +66,7 @@ export function createAuthStorage(url, browser = globalThis) {
   }
 
   async function withPersistence(remember, current, request) {
-    attempt = { remember, current }
+    attempt = { remember, current, hadShared: shared.getItem(project) !== null }
     try {
       return await request()
     } finally {

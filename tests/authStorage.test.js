@@ -120,3 +120,27 @@ test('a competing shared sign-in supersedes an unfinished password request', asy
   assert.equal(first.read(), 'other')
   stop()
 })
+
+test('logging back into an isolated tab leaves the other account signed in', async () => {
+  const { page, shared } = setup()
+  const first = page()
+  await first.withPersistence(false, () => true, () => first.write('first'))
+  const peer = setup(shared).page()
+  peer.write('other')
+  first.logout()
+  const next = page()
+  await next.withPersistence(false, () => true, () => next.write('second'))
+  assert.equal(peer.read(), 'other')
+  next.logout()
+  assert.equal(page().read(), null)
+})
+
+test('a peer login wins even before its storage event reaches a pending login', async () => {
+  const { page, shared } = setup()
+  const first = page()
+  await assert.rejects(first.withPersistence(false, () => true, () => {
+    shared.setItem(key, 'another')
+    first.write('late')
+  }), /superseded/)
+  assert.equal(first.read(), 'another')
+})
