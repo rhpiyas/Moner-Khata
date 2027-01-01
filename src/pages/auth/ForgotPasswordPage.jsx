@@ -22,7 +22,7 @@ export default function ForgotPasswordPage() {
         error={error}
         onSubmit={submit(authService?.requestPasswordReset, ({ email }) => {
           drafts.set('/forgot-password', { email })
-          navigate('/verify-email')
+          navigate('/verify-email', { state: { purpose: 'recovery' } })
         })}
       >
         <EmailField field={field} />

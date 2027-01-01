@@ -1,7 +1,8 @@
+import { exclusive } from './exclusive.js'
 import { OTP_LENGTH, OTP_RESEND_SECONDS } from '../constants/auth.js'
 import { AuthFeedback, signupOtpError } from '../utils/authErrors.js'
 
-export function createSignupOtp(auth, pending, sessions, exclusive) {
+export function createSignupOtp(auth, pending, sessions) {
   function current(signal) {
     signal?.throwIfAborted()
     const record = pending?.read()

@@ -1,4 +1,8 @@
 import { AuthFeedback } from '../utils/authErrors.js'
+import { signupOtpEnabled } from '../lib/signupOtpMode'
+import { createPendingSignup } from './pendingSignup'
+import { createSignupOtp } from './signupOtp'
+import { exclusive } from './exclusive'
 import { demoEnabled } from '../lib/demoMode'
 import { supabase, supabaseUrl } from '../lib/supabase'
 import { createEmailRegistration } from './emailRegistration'
@@ -7,21 +11,26 @@ import { createMockAuth } from './mockAuthService'
 import { createSessionStore } from './sessionStore'
 
 export const authService = demoEnabled ? createMockAuth() : null
-export const sessions = createSessionStore(supabase?.auth, authService)
-const register = createEmailRegistration(() => supabase)
+const pending = createPendingSignup()
+if (!signupOtpEnabled) pending.clear()
+const activeSignup = signupOtpEnabled ? pending : null
+export const sessions = createSessionStore(
+  supabase?.auth,
+  authService,
+  pending.clear,
+)
+const register = createEmailRegistration(() => supabase, activeSignup)
 
-// The SDK can still be writing a PKCE verifier after switching form tabs.
-let busy = false
-async function exclusive(request) {
-  if (busy)
-    throw new AuthFeedback('A request is already in progress. Please wait.')
-  busy = true
-  try {
-    return await request()
-  } finally {
-    busy = false
-  }
+export const signupChallenge = {
+  subscribe: pending.subscribe,
+  getSnapshot: pending.getSnapshot,
+  clear: pending.clear,
 }
+export const { verifySignupOtp, resendSignupOtp } = createSignupOtp(
+  supabase?.auth,
+  activeSignup,
+  sessions,
+)
 
 export function loginWithDemo(values, signal) {
   return exclusive(() => sessions.loginDemo(values, signal))

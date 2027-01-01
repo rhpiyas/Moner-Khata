@@ -4,7 +4,7 @@ import { TextInput } from '../../components/ui/Fields'
 import { AuthForm, EmailField } from '../../components/auth/AuthForm'
 import NewPasswordFields from '../../components/auth/NewPasswordFields'
 import useAuthForm from '../../hooks/useAuthForm'
-import { signUpWithEmail } from '../../services/authService'
+import { signUpWithEmail, signupChallenge } from '../../services/authService'
 import {
   fullName,
   email,
@@ -40,7 +40,12 @@ export default function SignupPage() {
         autoComplete="name"
         leading={<User />}
       />
-      <EmailField field={field} />
+      <EmailField
+        field={field}
+        onInput={() => {
+          if (signupChallenge.getSnapshot()) signupChallenge.clear()
+        }}
+      />
       <NewPasswordFields field={field} />
     </AuthForm>
   )

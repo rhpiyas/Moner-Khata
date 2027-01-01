@@ -19,6 +19,7 @@ const emptyCode = Array(OTP_LENGTH).fill('')
 export default function VerificationForm({
   initial,
   backTo,
+  onBack,
   instruction,
   verifyCode,
   resendCode,
@@ -27,6 +28,7 @@ export default function VerificationForm({
   children,
 }) {
   const [challenge, setChallenge] = useState(initial)
+  const [resentAt, setResentAt] = useState(null)
   const [digits, setDigits] = useState(emptyCode)
   const group = useRef(null)
   const { run, pending, error, setError } = useAuthRequest()
@@ -46,7 +48,10 @@ export default function VerificationForm({
     run(
       'verify',
       (signal) => verifyCode(digits.join(''), signal),
-      onVerified,
+      () => {
+        setDigits(emptyCode)
+        onVerified?.()
+      },
     )
   }
 
@@ -54,6 +59,7 @@ export default function VerificationForm({
     if (cooldown || pending) return
     run('resend', resendCode, (next) => {
       setChallenge(next)
+      setResentAt(next.issuedAt)
       setDigits(emptyCode)
       group.current.firstElementChild.focus()
     })
@@ -61,7 +67,9 @@ export default function VerificationForm({
 
   return (
     <>
-      <BackLink to={backTo}>Change email</BackLink>
+      <BackLink to={backTo} onClick={onBack}>
+        Change email
+      </BackLink>
       <form className="auth-form verification" onSubmit={verify}>
         <header>
           <h1 id="auth-title">Verify your email</h1>
@@ -114,10 +122,8 @@ export default function VerificationForm({
               : !cooldown && 'Resend code is available.'}
         </span>
       </form>
-      {challenge.issuedAt !== initial.issuedAt && (
-        <AuthNotice key={challenge.issuedAt}>
-          {resendNotice}
-        </AuthNotice>
+      {resentAt !== null && (
+        <AuthNotice key={resentAt}>{resendNotice}</AuthNotice>
       )}
       {children}
     </>

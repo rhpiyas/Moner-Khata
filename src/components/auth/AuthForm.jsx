@@ -5,10 +5,11 @@ import { authService } from '../../services/authService'
 import GoogleAuthButton from './GoogleAuthButton'
 import './forms.css'
 
-export function EmailField({ field }) {
+export function EmailField({ field, onInput }) {
   return (
     <TextInput
       {...field('email')}
+      onInput={onInput}
       label="Email address"
       leading={<Mail />}
       type="email"
