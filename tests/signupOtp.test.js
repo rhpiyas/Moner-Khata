@@ -167,3 +167,95 @@ test('a late result alone cannot revive an abandoned verification', async (t) =>
   flow.emit('SIGNED_IN', session)
   assert.equal(flow.pending.read(), null)
 })
+
+const accepted = { data: { session: null, user: null }, error: null }
+
+test('resend uses only signup and the pending address, even after expiry', async (t) => {
+  const calls = []
+  const flow = setup(t, {
+    resend(input) {
+      calls.push(input)
+      return accepted
+    },
+    signUp() {
+      assert.fail('signup repeated')
+    },
+    signInWithOtp() {
+      assert.fail('unexpected passwordless request')
+    },
+  })
+  t.mock.timers.tick(59999)
+  await assert.rejects(flow.resendSignupOtp(), /wait/)
+  assert.equal(calls.length, 0)
+  t.mock.timers.tick(1)
+  for (const elapsed of [0, 300001]) {
+    t.mock.timers.tick(elapsed)
+    const next = await flow.resendSignupOtp()
+    assert.deepEqual(next, {
+      issuedAt: Date.now(),
+      expiresAt: Date.now() + 300000,
+      maskedEmail: 'Re***@example.test',
+    })
+    assert.equal(flow.pending.read().issuedAt, next.issuedAt)
+    await assert.rejects(flow.resendSignupOtp(), /wait/)
+  }
+  flow.pending.clear()
+  await assert.rejects(flow.resendSignupOtp(), /Sign Up/)
+  assert.deepEqual(calls, Array(2).fill({ type: 'signup', email }))
+})
+
+test('resend never extends validity on provider restrictions, throttling, timeouts or invalid responses', async (t) => {
+  let result
+  let calls = 0
+  const flow = setup(t, {
+    resend() {
+      calls++
+      if (result instanceof Error) throw result
+      return result
+    },
+  })
+  t.mock.timers.tick(60000)
+  const initial = flow.pending.read()
+  const failures = [
+    [{ error: { code: 'over_email_send_rate_limit' } }, /Too many email/],
+    [{ error: { status: 429 } }, /Too many/],
+    [{ error: { code: 'email_address_not_authorized' } }, /address/],
+    [{ error: { code: 'email_address_invalid' } }, /address/],
+    [{ error: { code: 'signup_disabled' } }, /unavailable/],
+    [{ error: { code: 'email_provider_disabled' } }, /unavailable/],
+    [{ error: { name: 'TimeoutError' } }, /timed out.*inbox/],
+    [{ error: { status: 0 } }, /internet.*inbox/],
+    [{ error: { status: 503, message: 'private-detail' } }, /wait.*inbox/],
+    [new Error('private-detail'), /wait.*inbox/],
+    [null, /wait.*inbox/],
+    [{ error: null }, /wait.*inbox/],
+    [success, /wait.*inbox/],
+  ]
+  for (const [response, hint] of failures) {
+    result = response
+    await assert.rejects(flow.resendSignupOtp(), (failure) => {
+      assert.ok(failure instanceof AuthFeedback)
+      assert.match(failure.message, hint)
+      assert.doesNotMatch(failure.message, /private|@/)
+      return true
+    })
+    assert.equal(flow.pending.read(), initial)
+  }
+  assert.equal(calls, failures.length)
+  result = accepted
+  await flow.resendSignupOtp()
+  assert.notEqual(flow.pending.read(), initial)
+})
+
+test('resend keeps the shared lock until the SDK settles and ignores late completion', async (t) => {
+  const gate = Promise.withResolvers()
+  const flow = setup(t, { resend: () => gate.promise })
+  t.mock.timers.tick(60000)
+  const first = flow.resendSignupOtp()
+  await assert.rejects(flow.resendSignupOtp(), /progress/)
+  await assert.rejects(flow.verifySignupOtp('012345'), /progress/)
+  const next = flow.pending.issue('different@example.test')
+  gate.resolve(accepted)
+  await assert.rejects(first, /no longer active/)
+  assert.equal(flow.pending.getSnapshot(), next)
+})
