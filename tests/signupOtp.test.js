@@ -170,6 +170,21 @@ test('a late result alone cannot revive an abandoned verification', async (t) =>
 
 const accepted = { data: { session: null, user: null }, error: null }
 
+test('sign-out clears pending signup and invalidates outstanding registration and resend replies', async (t) => {
+  const gate = Promise.withResolvers()
+  const flow = setup(t, { resend: () => gate.promise })
+  t.mock.timers.tick(60000)
+  const resend = flow.resendSignupOtp()
+  flow.emit('SIGNED_OUT', null)
+  gate.resolve(accepted)
+  await assert.rejects(resend, /Sign Up/)
+  assert.equal(flow.pending.read(), null)
+  const issue = flow.pending.begin()
+  flow.emit('SIGNED_OUT', null)
+  assert.throws(() => issue(email), /no longer active/)
+  assert.equal(flow.pending.getSnapshot(), null)
+})
+
 test('resend uses only signup and the pending address, even after expiry', async (t) => {
   const calls = []
   const flow = setup(t, {

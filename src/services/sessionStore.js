@@ -1,7 +1,7 @@
 import { sessionFailure } from '../utils/authErrors.js'
 import { sessionIdentity } from './sessionIdentity.js'
 
-export function createSessionStore(auth, demo, onAuthenticated) {
+export function createSessionStore(auth, demo, clearPendingSignup) {
   const listeners = new Set()
   let snapshot = { status: 'initializing' }
   let revision = 0
@@ -38,13 +38,19 @@ export function createSessionStore(auth, demo, onAuthenticated) {
       // Unavailable demo storage must never override a real session.
     }
     publish('authenticated', identity)
-    onAuthenticated?.()
+    clearPendingSignup?.()
     // Normal SDK refresh events replace this deadline. If no event arrives
     // before expiry, ask the SDK to recheck before exposing the notebook.
     if (session.expires_at && listeners.size) {
       const remaining = session.expires_at * 1000 - Date.now()
       expiryTimer = setTimeout(restore, Math.min(remaining, 2147483647))
     }
+  }
+
+  function signOutLocally() {
+    signedOut++
+    publish('guest')
+    clearPendingSignup?.()
   }
 
   function restoreDemo() {
@@ -83,10 +89,8 @@ export function createSessionStore(auth, demo, onAuthenticated) {
           if (active !== generation) return
           if (event === 'INITIAL_SESSION' && (start !== revision || !session))
             return
-          if (event === 'SIGNED_OUT') {
-            signedOut++
-            publish('guest')
-          } else if (session) {
+          if (event === 'SIGNED_OUT') return signOutLocally()
+          if (session) {
             // Refresh and profile events update an established account. Only
             // restoration or a sign-in may establish a different account.
             if (
@@ -151,7 +155,7 @@ export function createSessionStore(auth, demo, onAuthenticated) {
     const current = snapshot
     if (current.status === 'demo') {
       await demo.logout(signal)
-      if (current === snapshot) publish('guest')
+      if (current === snapshot) signOutLocally()
       return
     }
     if (current.status !== 'authenticated') return
@@ -176,7 +180,7 @@ export function createSessionStore(auth, demo, onAuthenticated) {
       start === signedOut &&
       snapshot.identity?.scope === current.identity.scope
     )
-      publish('guest')
+      signOutLocally()
   }
 
   async function loginDemo(values, signal) {
