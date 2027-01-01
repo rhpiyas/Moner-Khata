@@ -160,6 +160,50 @@ async function checkNotes(page) {
   )
 }
 
+test('signup and verification remain labelled and usable with a long address at narrow widths', async (t) => {
+  const page = await browserPage(t, { signupOtp: true })
+  const domain = 'a'.repeat(63) + '.example.test'
+  const sizes = [[1440, 900], [1280, 720], [768, 1024], [390, 844], [320, 568]]
+  await mockSignup(page, () => ({ data: { user, session: null }, error: null }))
+  await page.goto('/signup')
+  const signup = page.getByRole('form', { name: 'Create account' })
+  await signup.waitFor()
+  await page.evaluate(() => globalThis.document.fonts.ready.then(() => true))
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    assert.ok(await signup.evaluate((form) =>
+      form.scrollWidth <= form.clientWidth &&
+      [...form.querySelectorAll('input')].every((input) => input.labels.length),
+    ))
+  }
+  await signup.getByLabel('Full name').fill('Local Reader')
+  await signup.getByLabel('Email address').fill('reader@' + domain)
+  for (const name of ['Password', 'Confirm password'])
+    await signup.getByLabel(name, { exact: true }).fill('fixture-pass')
+  await page.keyboard.press('Enter')
+  const form = page.getByRole('form', { name: 'Verify your email' })
+  await form.waitFor()
+  assert.ok(await form.getByText('re***@' + domain).isVisible())
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ colorScheme: width === 320 ? 'dark' : 'light' })
+    assert.ok(await form.evaluate((node) => {
+      const slots = [...node.querySelectorAll('input')]
+      const [verify, resend] = node.querySelectorAll('button')
+      return globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth &&
+        slots.length === 6 &&
+        slots.every((el) => el.offsetTop === slots[0].offsetTop && el.offsetHeight >= 44) &&
+        verify.getBoundingClientRect().bottom <= resend.getBoundingClientRect().top
+    }), 'layout at ' + width)
+  }
+  await form.getByRole('button', { name: 'Verify code' }).press('Enter')
+  await form.getByRole('alert').waitFor()
+  const first = form.getByRole('textbox', { name: 'Digit 1 of 6' })
+  assert.ok(await first.evaluate((el) => el.matches(':focus-visible')))
+  assert.equal(await first.getAttribute('aria-describedby'), 'otp-error')
+  assert.equal(await first.getAttribute('autocomplete'), 'one-time-code')
+})
+
 test('signup restores elapsed time, accepts keyboard correction and enters Notes only with a session', async (t) => {
   const calls = []
   const page = await open(t, {

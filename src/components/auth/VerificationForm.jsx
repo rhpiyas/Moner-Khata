@@ -81,10 +81,15 @@ export default function VerificationForm({
       <BackLink to={backTo} onClick={onBack}>
         Change email
       </BackLink>
-      <form className="auth-form verification" onSubmit={verify}>
+      <form
+        className="auth-form verification"
+        aria-labelledby="auth-title"
+        aria-describedby="verification-instructions"
+        onSubmit={verify}
+      >
         <header>
           <h1 id="auth-title">Verify your email</h1>
-          <p>
+          <p id="verification-instructions">
             {instruction}
             <br />
             <strong>{challenge.maskedEmail}</strong>
