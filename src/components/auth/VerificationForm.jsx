@@ -5,14 +5,9 @@ import BackLink from './BackLink'
 import AuthNotice from './AuthNotice'
 import OTPInput from './OTPInput'
 import { OTP_LENGTH } from '../../constants/auth'
+import { formatCountdown } from '../../utils/otpTime'
 import useCountdown from '../../hooks/useCountdown'
 import useAuthRequest from '../../hooks/useAuthRequest'
-
-function format(seconds) {
-  return [Math.floor(seconds / 60), seconds % 60]
-    .map((value) => String(value).padStart(2, '0'))
-    .join(':')
-}
 
 const emptyCode = Array(OTP_LENGTH).fill('')
 
@@ -92,7 +87,7 @@ export default function VerificationForm({
           }
         />
         <p className="otp-expiry">
-          <Clock aria-hidden="true" /> Code expires in {format(expires)}
+          <Clock aria-hidden="true" /> Code expires in {formatCountdown(expires)}
         </p>
         <Button
           type="submit"
@@ -111,7 +106,7 @@ export default function VerificationForm({
           {resending
             ? 'Resending...'
             : cooldown
-              ? 'Resend code in ' + format(cooldown)
+              ? 'Resend code in ' + formatCountdown(cooldown)
               : 'Resend code'}
         </Button>
         <span role="status" className="sr-only">

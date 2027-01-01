@@ -1,5 +1,6 @@
 import { exclusive } from './exclusive.js'
-import { OTP_LENGTH, OTP_RESEND_SECONDS } from '../constants/auth.js'
+import { otpCountdown } from '../utils/otpTime.js'
+import { OTP_LENGTH } from '../constants/auth.js'
 import { AuthFeedback, signupOtpError } from '../utils/authErrors.js'
 
 export function createSignupOtp(auth, pending, sessions) {
@@ -22,7 +23,7 @@ export function createSignupOtp(auth, pending, sessions) {
         /\D/.test(token)
       )
         throw new AuthFeedback(`Please enter all ${OTP_LENGTH} digits.`)
-      if (Date.now() >= record.expiresAt)
+      if (!otpCountdown(record, Date.now()).expires)
         throw new AuthFeedback(
           'This code has expired. Please request a new one.',
         )
@@ -42,7 +43,7 @@ export function createSignupOtp(auth, pending, sessions) {
   function resendSignupOtp(signal) {
     return exclusive(async () => {
       const record = current(signal)
-      if (Date.now() < record.issuedAt + OTP_RESEND_SECONDS * 1000)
+      if (otpCountdown(record, Date.now()).cooldown)
         throw new AuthFeedback('Please wait before requesting another code.')
 
       try {
