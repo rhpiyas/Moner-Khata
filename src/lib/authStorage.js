@@ -1,0 +1,75 @@
+// The SDK broadcasts the entire session on its storageKey, even with custom
+// storage. Give each page its own channel. Only shared storage changes travel
+// between tabs, and peers re-read their own session through the SDK.
+export function createAuthStorage(url, browser = globalThis) {
+  const project = 'sb-' + new URL(url).hostname.split('.')[0] + '-auth-token'
+  const storageKey = project + '-' + crypto.getRandomValues(new Uint32Array(4)).join('-')
+  const shared = browser.localStorage
+  const tab = browser.sessionStorage
+  const isolated = project + '-tab-only'
+  let attempt
+
+  function tabSession() {
+    return tab.getItem(project) !== null
+  }
+
+  function tabOnly() {
+    return tabSession() || tab.getItem(isolated) !== null
+  }
+
+  // Keep the SDK's original project namespace for existing sessions and PKCE.
+  const persistentKey = (key) => project + key.slice(storageKey.length)
+  const storage = {
+    getItem(key) {
+      if (key !== storageKey) return shared.getItem(persistentKey(key))
+      return (tabOnly() ? tab : shared).getItem(project)
+    },
+    setItem(key, value) {
+      if (key !== storageKey) return shared.setItem(persistentKey(key), value)
+      if (attempt && (!attempt.current() || attempt.cancelled))
+        throw new Error('Login superseded')
+      const temporary = attempt ? !attempt.remember : tabSession()
+      if (temporary) {
+        tab.setItem(project, value)
+        // Only discard an old persistent login on an explicit new login.
+        if (attempt) shared.removeItem(project)
+      } else {
+        shared.setItem(project, value)
+        tab.removeItem(project)
+        tab.removeItem(isolated)
+      }
+    },
+    removeItem(key) {
+      if (key !== storageKey) return shared.removeItem(persistentKey(key))
+      if (tabOnly()) {
+        // A different account may have signed in elsewhere while this tab
+        // was isolated. Do not restore it on reload after a local logout.
+        if (shared.getItem(project) !== null) tab.setItem(isolated, '1')
+        tab.removeItem(project)
+      } else shared.removeItem(project)
+    },
+  }
+
+  async function password(remember, current, request) {
+    attempt = { remember, current }
+    try {
+      return await request()
+    } finally {
+      attempt = undefined
+    }
+  }
+
+  function subscribe(onChange) {
+    function changed(event) {
+      if (event.storageArea !== shared) return
+      if (event.key !== project && event.key !== null) return
+      if (tabOnly()) return
+      if (attempt) attempt.cancelled = true
+      onChange(shared.getItem(project) !== null)
+    }
+    browser.addEventListener('storage', changed)
+    return () => browser.removeEventListener('storage', changed)
+  }
+
+  return { storageKey, storage, password, subscribe }
+}
