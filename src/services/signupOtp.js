@@ -3,7 +3,7 @@ import { otpCountdown } from '../utils/otpTime.js'
 import { OTP_LENGTH } from '../constants/auth.js'
 import { AuthFeedback, signupOtpError } from '../utils/authErrors.js'
 
-export function createSignupOtp(auth, pending, sessions) {
+export function createSignupOtp(auth, pending, sessions, storage) {
   function current(signal) {
     signal?.throwIfAborted()
     const record = pending?.read()
@@ -14,7 +14,7 @@ export function createSignupOtp(auth, pending, sessions) {
     return record
   }
 
-  function verifySignupOtp(token, signal) {
+  function verifySignupOtp(token, signal, remember) {
     return exclusive(async () => {
       const record = current(signal)
       if (
@@ -29,9 +29,13 @@ export function createSignupOtp(auth, pending, sessions) {
         )
 
       try {
+        const isCurrent = () => !signal?.aborted && pending.read() === record
+        const request = () => auth.verifyOtp({ email: record.email, token, type: 'email' })
         await sessions.completeSignIn(
-          () => auth.verifyOtp({ email: record.email, token, type: 'email' }),
-          () => !signal?.aborted && pending.read() === record,
+          storage && typeof remember === 'boolean'
+            ? () => storage.withPersistence(remember, isCurrent, request)
+            : request,
+          isCurrent,
         )
         return { status: 'session' }
       } catch (error) {

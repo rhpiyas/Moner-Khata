@@ -27,6 +27,7 @@ export function AuthForm({
   loading,
   pending,
   error,
+  feedbackAction,
   available = Boolean(authService),
   google,
   className = '',
@@ -49,6 +50,7 @@ export function AuthForm({
           {error}
         </p>
       )}
+      {feedbackAction}
       {!available && <p>This action is only available in the local demo.</p>}
       <div className="auth-actions">
         <Button

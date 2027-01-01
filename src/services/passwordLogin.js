@@ -19,7 +19,7 @@ export function createPasswordLogin(auth, sessions, storage) {
             password,
           })
           const result = storage
-            ? await storage.password(remember, current, request)
+            ? await storage.withPersistence(remember, current, request)
             : await request()
           if (!result?.error && !result?.data?.user?.id)
             throw { code: 'invalid_response' }

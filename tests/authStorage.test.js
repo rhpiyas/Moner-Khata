@@ -41,7 +41,7 @@ test('tab login replaces stale persistence, refreshes in place and isolates logo
   const { page, shared, tab } = setup()
   shared.setItem(key, 'old')
   const first = page()
-  await first.password(false, () => true, () => first.write('tab'))
+  await first.withPersistence(false, () => true, () => first.write('tab'))
   assert.equal(shared.getItem(key), null)
   assert.equal(tab.getItem(key), 'tab')
   const restored = page()
@@ -64,7 +64,7 @@ test('remembered login and default SDK writes share one project key, including l
   const peer = setup(shared)
   const changes = []
   const stop = peer.page().subscribe((present) => changes.push(present))
-  await first.password(true, () => true, () => first.write('shared'))
+  await first.withPersistence(true, () => true, () => first.write('shared'))
   peer.notify()
   assert.equal(tab.getItem(key), null)
   assert.equal(peer.page().read(), 'shared')
@@ -84,9 +84,9 @@ test('remembered login and default SDK writes share one project key, including l
 test('failed or superseded login cannot leak its mode into signup or Google PKCE', async () => {
   const { page, shared, tab } = setup()
   const first = page()
-  await assert.rejects(first.password(false, () => false, () => first.write('stale')))
+  await assert.rejects(first.withPersistence(false, () => false, () => first.write('stale')))
   assert.equal(first.read(), null)
-  await assert.rejects(first.password(false, () => true, async () => { throw Error() }))
+  await assert.rejects(first.withPersistence(false, () => true, async () => { throw Error() }))
   const suffix = '-flow-example-code-verifier'
   first.storage.setItem(first.storageKey + suffix, 'verifier')
   const callback = page()

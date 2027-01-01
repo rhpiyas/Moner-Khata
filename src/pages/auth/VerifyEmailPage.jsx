@@ -14,6 +14,7 @@ import {
 export default function VerifyEmailPage() {
   const { state } = useLocation()
   const registration = state?.registration
+  const fromLogin = state?.purpose === 'login'
   const signup = useSyncExternalStore(
     signupChallenge.subscribe,
     signupChallenge.getSnapshot,
@@ -26,15 +27,18 @@ export default function VerifyEmailPage() {
     return (
       <VerificationForm
         initial={signup}
-        backTo="/signup"
+        backTo={fromLogin ? '/login' : '/signup'}
         onBack={signupChallenge.clear}
         instruction={`Enter the ${OTP_LENGTH}-digit email code for`}
-        verifyCode={verifySignupOtp}
+        verifyCode={(token, signal) =>
+          verifySignupOtp(token, signal, fromLogin ? state.remember : undefined)
+        }
         resendCode={resendSignupOtp}
         resendNotice="Check your email for a new verification code."
       />
     )
 
+  if (fromLogin) return <Navigate to="/login" replace />
   if (signupOtpEnabled && registration?.status === 'pending')
     return <Navigate to="/signup" replace />
   if (registration?.status === 'pending' || registration?.status === 'session')

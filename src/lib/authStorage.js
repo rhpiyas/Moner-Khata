@@ -50,7 +50,7 @@ export function createAuthStorage(url, browser = globalThis) {
     },
   }
 
-  async function password(remember, current, request) {
+  async function withPersistence(remember, current, request) {
     attempt = { remember, current }
     try {
       return await request()
@@ -71,5 +71,5 @@ export function createAuthStorage(url, browser = globalThis) {
     return () => browser.removeEventListener('storage', changed)
   }
 
-  return { storageKey, storage, password, subscribe }
+  return { storageKey, storage, withPersistence, subscribe }
 }

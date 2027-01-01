@@ -28,11 +28,13 @@ export const signupChallenge = {
   subscribe: pending.subscribe,
   getSnapshot: pending.getSnapshot,
   clear: pending.clear,
+  resume: activeSignup?.resume,
 }
 export const { verifySignupOtp, resendSignupOtp } = createSignupOtp(
   supabase?.auth,
   activeSignup,
   sessions,
+  authStorage,
 )
 
 function loginWithDemo(values, signal) {
