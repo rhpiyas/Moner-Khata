@@ -8,7 +8,7 @@ import { supabase, supabaseUrl, authStorage } from '../lib/supabase'
 import { createPasswordLogin } from './passwordLogin'
 import { createEmailRegistration } from './emailRegistration'
 import { startGoogle } from './googleAuth'
-import { createMockAuth } from './mockAuthService'
+import { createMockAuth, demoEmail } from './mockAuthService'
 import { createSessionStore } from './sessionStore'
 
 export const authService = demoEnabled ? createMockAuth() : null
@@ -35,7 +35,9 @@ export const { verifySignupOtp, resendSignupOtp } = createSignupOtp(
   sessions,
 )
 
-export function loginWithDemo(values, signal) {
+function loginWithDemo(values, signal) {
+  if (values.email.trim().toLowerCase() !== demoEmail)
+    throw new AuthFeedback('Use the demo account for local demo login.')
   return exclusive(() => sessions.loginDemo(values, signal))
 }
 

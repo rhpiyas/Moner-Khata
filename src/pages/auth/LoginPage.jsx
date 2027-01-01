@@ -1,18 +1,19 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { RecoveryNotice } from '../../components/auth/AuthNotice'
 import { Lock } from 'lucide-react'
 import { Checkbox, PasswordInput } from '../../components/ui/Fields'
 import { AuthForm, EmailField } from '../../components/auth/AuthForm'
 import useAuthForm from '../../hooks/useAuthForm'
 import useAuth from '../../hooks/useAuth'
-import { loginWithDemo } from '../../services/authService'
+import { demoEnabled } from '../../lib/demoMode'
+import { loginWithEmail } from '../../services/authService'
 import { email, loginPassword } from '../../utils/authValidation'
 
 export default function LoginPage() {
   const { message } = useAuth()
-  const navigate = useNavigate()
   const [remember, setRemember] = useState(false)
+  const [unconfirmed, setUnconfirmed] = useState(false)
   const { field, submit, google, pending, error } = useAuthForm({
     email,
     password: loginPassword,
@@ -20,20 +21,30 @@ export default function LoginPage() {
   return (
     <>
       <AuthForm
+        available
         google={google}
         title="Welcome back"
+        description={demoEnabled ? 'Local demo only. Use the demo account.' : undefined}
         pending={pending}
-        error={error || message}
+        error={error || (unconfirmed ? 'Please verify your email address to continue.' : message)}
         action="Log in"
         loading="Logging in..."
         onSubmit={submit(
-          (data, signal) => loginWithDemo({ ...data, remember }, signal),
-          () => navigate('/notes', { replace: true }),
+          (data, signal) => {
+            setUnconfirmed(false)
+            return loginWithEmail({ ...data, remember }, signal)
+          },
+          (_, result) => setUnconfirmed(result?.status === 'unconfirmed'),
         )}
       >
-        <EmailField field={field} />
+        <EmailField
+          field={field}
+          autoComplete="username"
+          onInput={() => setUnconfirmed(false)}
+        />
         <PasswordInput
           {...field('password')}
+          onInput={() => setUnconfirmed(false)}
           label="Password"
           autoComplete="current-password"
           leading={<Lock />}

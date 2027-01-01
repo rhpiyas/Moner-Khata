@@ -20,7 +20,7 @@ async function emptyFields(page, autocomplete) {
 
 test('login starts empty and visibility preserves the password', async (t) => {
   const page = await openDemo(t, '/login')
-  await emptyFields(page, ['email', 'current-password'])
+  await emptyFields(page, ['username', 'current-password'])
   const password = page.getByLabel('Password', { exact: true })
   await password.fill('example')
   await page.getByRole('button', { name: 'Show password' }).click()

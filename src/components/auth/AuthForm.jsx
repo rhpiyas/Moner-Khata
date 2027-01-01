@@ -5,7 +5,7 @@ import { authService } from '../../services/authService'
 import GoogleAuthButton from './GoogleAuthButton'
 import './forms.css'
 
-export function EmailField({ field, onInput }) {
+export function EmailField({ field, onInput, autoComplete = 'email' }) {
   return (
     <TextInput
       {...field('email')}
@@ -13,7 +13,7 @@ export function EmailField({ field, onInput }) {
       label="Email address"
       leading={<Mail />}
       type="email"
-      autoComplete="email"
+      autoComplete={autoComplete}
     />
   )
 }
@@ -49,13 +49,7 @@ export function AuthForm({
           {error}
         </p>
       )}
-      {!available && (
-        <p>
-          {google
-            ? 'Email login is available in the local demo only.'
-            : 'This action is only available in the local demo.'}
-        </p>
-      )}
+      {!available && <p>This action is only available in the local demo.</p>}
       <div className="auth-actions">
         <Button
           type="submit"
