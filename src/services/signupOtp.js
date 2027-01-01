@@ -14,9 +14,10 @@ export function createSignupOtp(auth, pending, sessions, storage) {
     return record
   }
 
-  function verifySignupOtp(token, signal, remember) {
+  function verifySignupOtp(token, signal) {
     return exclusive(async () => {
       const record = current(signal)
+      const { remember } = record
       if (
         typeof token !== 'string' ||
         token.length !== OTP_LENGTH ||
@@ -64,7 +65,7 @@ export function createSignupOtp(auth, pending, sessions, storage) {
       }
       if (current(signal) !== record)
         throw new AuthFeedback('This verification request is no longer active.')
-      return pending.issue(record.email)
+      return pending.issue(record.email, record.remember)
     })
   }
 

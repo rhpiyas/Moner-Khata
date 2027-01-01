@@ -171,3 +171,17 @@ test('login continuation reuses known deadlines and never manufactures a code li
   time += 30 * 60 * 1000
   assert.equal(restored.read(), null)
 })
+
+test('login preference follows the challenge across reload without extending cooldown', () => {
+  const storage = tab()
+  const flow = createPendingSignup(storage, () => issuedAt)
+  flow.issue(email)
+  flow.resume(email, false)
+  assert.deepEqual(flow.read(), { ...expected, remember: false })
+  const restored = createPendingSignup(storage, () => issuedAt + 10000)
+  assert.equal(restored.read().remember, false)
+  restored.resume(email, true)
+  assert.deepEqual(restored.read(), { ...expected, remember: true })
+  restored.issue(email)
+  assert.equal(restored.read().remember, undefined)
+})

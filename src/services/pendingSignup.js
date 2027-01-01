@@ -8,9 +8,10 @@ const lifetime = OTP_EXPIRY_SECONDS * 1000
 
 function valid(record, now) {
   const start = record?.resumedAt ?? record?.issuedAt
-  const fields = record && Object.keys(record)
+  const fields = record && Object.keys(record).filter((key) => key !== 'remember')
   return (
     record?.purpose === 'signup' &&
+    (record.remember === undefined || typeof record.remember === 'boolean') &&
     typeof record.email === 'string' &&
     record.email === record.email.trim() &&
     !validateEmail(record.email) &&
@@ -68,21 +69,26 @@ export function createPendingSignup(storage = globalThis, now = Date.now) {
     }
   }
 
-  function issue(email) {
+  function issue(email, remember) {
     const issuedAt = now()
     return save({
       purpose: 'signup',
       email,
       issuedAt,
       expiresAt: issuedAt + lifetime,
+      ...(remember !== undefined && { remember }),
     })
   }
 
   // Resuming verification does not issue a code. Keep known deadlines or let Auth judge
   // an existing code until the user explicitly requests a replacement.
-  function resume(email) {
-    if (read()?.email.toLowerCase() === email.toLowerCase()) return presentation
-    return save({ purpose: 'signup', email, resumedAt: now() })
+  function resume(email, remember) {
+    const previous = read()
+    if (previous?.email.toLowerCase() === email.toLowerCase()) {
+      if (remember === undefined || previous.remember === remember) return presentation
+      return save({ ...previous, remember })
+    }
+    return save({ purpose: 'signup', email, resumedAt: now(), remember })
   }
 
   function save(record) {

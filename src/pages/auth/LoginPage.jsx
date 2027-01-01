@@ -26,8 +26,8 @@ export default function LoginPage() {
     : 'Please verify your email address to continue. Check your inbox for the confirmation link.'
 
   function continueVerification() {
-    signupChallenge.resume(unconfirmed)
-    navigate('/verify-email', { replace: true, state: { purpose: 'login', remember } })
+    signupChallenge.resume(unconfirmed, remember)
+    navigate('/verify-email', { replace: true, state: { purpose: 'login' } })
   }
 
   return (

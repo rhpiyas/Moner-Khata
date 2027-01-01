@@ -30,9 +30,7 @@ export default function VerifyEmailPage() {
         backTo={fromLogin ? '/login' : '/signup'}
         onBack={signupChallenge.clear}
         instruction={`Enter the ${OTP_LENGTH}-digit email code for`}
-        verifyCode={(token, signal) =>
-          verifySignupOtp(token, signal, fromLogin ? state.remember : undefined)
-        }
+        verifyCode={verifySignupOtp}
         resendCode={resendSignupOtp}
         resendNotice="Check your email for a new verification code."
       />
