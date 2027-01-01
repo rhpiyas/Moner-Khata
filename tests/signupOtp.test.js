@@ -275,3 +275,24 @@ test('resend keeps the shared lock until the SDK settles and ignores late comple
   await assert.rejects(first, /no longer active/)
   assert.equal(flow.pending.getSnapshot(), next)
 })
+
+test('a resumed login accepts an existing code or starts both clocks on accepted resend only', async (t) => {
+  let sends = 0
+  const flow = setup(t, {
+    verifyOtp: () => success,
+    resend: () => ++sends === 1 ? { error: { status: 429 } } : accepted,
+  })
+  flow.pending.clear()
+  flow.pending.resume(email)
+  assert.equal(sends, 0)
+  await flow.verifySignupOtp('012345')
+  assert.equal(flow.sessions.getSnapshot().status, 'authenticated')
+  flow.emit('SIGNED_OUT')
+  flow.pending.resume(email)
+  await assert.rejects(flow.resendSignupOtp(), /Too many/)
+  assert.equal(flow.pending.read().issuedAt, undefined)
+  const replacement = await flow.resendSignupOtp()
+  assert.equal(replacement.expiresAt, Date.now() + 300000)
+  await assert.rejects(flow.resendSignupOtp(), /wait/)
+  assert.equal(sends, 2)
+})

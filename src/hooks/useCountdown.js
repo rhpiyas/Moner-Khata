@@ -4,6 +4,7 @@ import { otpCountdown } from '../utils/otpTime'
 export default function useCountdown({ issuedAt, expiresAt }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
+    if (expiresAt == null) return
     // Align ticks with the original issue time, even after a mid-second reload.
     let timer
     function schedule(time) {

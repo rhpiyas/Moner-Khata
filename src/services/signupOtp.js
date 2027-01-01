@@ -23,7 +23,7 @@ export function createSignupOtp(auth, pending, sessions) {
         /\D/.test(token)
       )
         throw new AuthFeedback(`Please enter all ${OTP_LENGTH} digits.`)
-      if (!otpCountdown(record, Date.now()).expires)
+      if (otpCountdown(record, Date.now()).expires === 0)
         throw new AuthFeedback(
           'This code has expired. Please request a new one.',
         )

@@ -7,17 +7,20 @@ const retention = 30 * 60 * 1000
 const lifetime = OTP_EXPIRY_SECONDS * 1000
 
 function valid(record, now) {
+  const start = record?.resumedAt ?? record?.issuedAt
+  const fields = record && Object.keys(record)
   return (
     record?.purpose === 'signup' &&
-    Object.keys(record).length === 4 &&
     typeof record.email === 'string' &&
     record.email === record.email.trim() &&
     !validateEmail(record.email) &&
-    Number.isSafeInteger(record.issuedAt) &&
-    record.issuedAt > 0 &&
-    record.issuedAt <= now &&
-    now < record.issuedAt + retention &&
-    record.expiresAt === record.issuedAt + lifetime
+    Number.isSafeInteger(start) &&
+    start > 0 &&
+    start <= now &&
+    now < start + retention &&
+    (fields.includes('resumedAt')
+      ? fields.length === 3
+      : fields.length === 4 && record.expiresAt === start + lifetime)
   )
 }
 
@@ -38,7 +41,8 @@ export function createPendingSignup(storage = globalThis, now = Date.now) {
       expiresAt: record.expiresAt,
     }
     if (record) {
-      timer = setTimeout(clear, record.issuedAt + retention - now())
+      const start = record.resumedAt ?? record.issuedAt
+      timer = setTimeout(clear, start + retention - now())
       timer.unref?.()
     }
     for (const listener of listeners) listener()
@@ -66,13 +70,23 @@ export function createPendingSignup(storage = globalThis, now = Date.now) {
 
   function issue(email) {
     const issuedAt = now()
-    const record = {
+    return save({
       purpose: 'signup',
       email,
       issuedAt,
       expiresAt: issuedAt + lifetime,
-    }
-    if (!valid(record, issuedAt)) throw new Error('Invalid signup context')
+    })
+  }
+
+  // Resuming verification does not issue a code. Keep known deadlines or let Auth judge
+  // an existing code until the user explicitly requests a replacement.
+  function resume(email) {
+    if (read()?.email.toLowerCase() === email.toLowerCase()) return presentation
+    return save({ purpose: 'signup', email, resumedAt: now() })
+  }
+
+  function save(record) {
+    if (!valid(record, now())) throw new Error('Invalid signup context')
     try {
       // A failed write must not restore the previous address on refresh.
       storage.sessionStorage.removeItem(key)
@@ -103,6 +117,7 @@ export function createPendingSignup(storage = globalThis, now = Date.now) {
   return {
     begin,
     issue,
+    resume,
     read,
     getSnapshot: () => presentation,
     clear,
