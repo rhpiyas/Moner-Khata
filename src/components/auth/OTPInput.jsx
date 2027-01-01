@@ -30,10 +30,14 @@ export default function OTPInput({
 
   function keyDown(event, index) {
     const { key } = event
-    if (
-      readOnly ||
-      !['ArrowLeft', 'ArrowRight', 'Backspace', 'Delete'].includes(key)
-    )
+    if (readOnly || event.ctrlKey || event.metaKey || event.altKey) return
+    // Re-entering the same selected digit doesn't fire a change event.
+    if (/^[0-9]$/.test(key)) {
+      event.preventDefault()
+      enter(index, key)
+      return
+    }
+    if (!['ArrowLeft', 'ArrowRight', 'Backspace', 'Delete'].includes(key))
       return
     event.preventDefault()
     if (key === 'ArrowLeft') return focus(index - 1)

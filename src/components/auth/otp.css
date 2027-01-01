@@ -56,6 +56,7 @@
 }
 .verification .resend {
   justify-self: center;
+  min-width: min(100%, 9em);
   color: var(--primary);
   margin-top: calc(var(--otp-gap) / -2);
 }
