@@ -288,3 +288,39 @@ test('a sign-in response respects earlier SDK events, abandonment and sign-out',
   assert.equal(store.getSnapshot().status, 'guest')
   store.stop()
 })
+
+test('shared storage notifications recheck SDK sessions and ignore late peer reads after logout', async () => {
+  let notify
+  let subscriptions = 0
+  const storage = {
+    subscribe(listener) {
+      notify = listener
+      subscriptions++
+      return () => subscriptions--
+    },
+  }
+  const latest = Promise.withResolvers()
+  const auth = {
+    getSession: async () => ({ data: { session: null } }),
+    onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+  }
+  const store = createSessionStore(auth, null, null, storage)
+  const ready = Promise.withResolvers()
+  const stop = store.subscribe(ready.resolve)
+  await ready.promise
+  const second = store.subscribe(() => {})
+  assert.equal(subscriptions, 1)
+  auth.getSession = () => latest.promise
+  notify(true)
+  auth.getSession = async () => ({ data: { session: session('new') } })
+  notify(true)
+  await Promise.resolve()
+  assert.equal(store.getSnapshot().identity.id, 'new')
+  notify(false)
+  latest.resolve({ data: { session: session('stale') } })
+  await latest.promise
+  assert.equal(store.getSnapshot().status, 'guest')
+  second()
+  stop()
+  assert.equal(subscriptions, 0)
+})

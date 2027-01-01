@@ -1,11 +1,12 @@
 import { sessionFailure } from '../utils/authErrors.js'
 import { sessionIdentity } from './sessionIdentity.js'
 
-export function createSessionStore(auth, demo, clearPendingSignup) {
+export function createSessionStore(auth, demo, clearPendingSignup, storage) {
   const listeners = new Set()
   let snapshot = { status: 'initializing' }
   let revision = 0
   let subscription
+  let stopStorage
   let signedOut = 0
   let generation = 0
   let expiryTimer
@@ -59,8 +60,10 @@ export function createSessionStore(auth, demo, clearPendingSignup) {
     else publish('guest')
   }
 
-  async function restore() {
-    if (snapshot.status !== 'initializing') publish('initializing')
+  async function restore(background = false) {
+    if (!background && snapshot.status !== 'initializing') publish('initializing')
+    // Overlapping peer notifications must not apply reads out of order.
+    if (background) revision++
     const start = revision
     try {
       if (!auth) return restoreDemo()
@@ -85,6 +88,11 @@ export function createSessionStore(auth, demo, clearPendingSignup) {
       const start = revision
       const active = ++generation
       try {
+        stopStorage = storage?.subscribe((present) => {
+          if (active !== generation) return
+          if (!present) signOutLocally()
+          else void restore(true)
+        })
         subscription = auth?.onAuthStateChange((event, session) => {
           if (active !== generation) return
           if (event === 'INITIAL_SESSION' && (start !== revision || !session))
@@ -119,6 +127,7 @@ export function createSessionStore(auth, demo, clearPendingSignup) {
       refreshOwner = undefined
       clearTimeout(expiryTimer)
       subscription?.unsubscribe()
+      stopStorage?.()
       globalThis.window?.removeEventListener('pageshow', onShow)
       revision++
       snapshot = { status: 'initializing' }

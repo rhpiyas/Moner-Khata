@@ -67,6 +67,7 @@ export async function browserPage(
     route.fulfill({
       contentType: 'text/javascript',
       body: `export const supabaseUrl = globalThis.location.origin
+      export const authStorage = undefined
       const auth = {
         getSession: async () => ({ data: { session: null } }),
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
@@ -98,7 +99,7 @@ export async function mockSignup(page, signUp) {
   await page.route('**/src/lib/supabase.js*', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
-      body: 'export const supabaseUrl = ""; export const supabase = null',
+      body: 'export const supabaseUrl = ""; export const supabase = null; export const authStorage = undefined',
     }),
   )
   await page.reload()

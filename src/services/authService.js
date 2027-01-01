@@ -4,7 +4,8 @@ import { createPendingSignup } from './pendingSignup'
 import { createSignupOtp } from './signupOtp'
 import { exclusive } from './exclusive'
 import { demoEnabled } from '../lib/demoMode'
-import { supabase, supabaseUrl } from '../lib/supabase'
+import { supabase, supabaseUrl, authStorage } from '../lib/supabase'
+import { createPasswordLogin } from './passwordLogin'
 import { createEmailRegistration } from './emailRegistration'
 import { startGoogle } from './googleAuth'
 import { createMockAuth } from './mockAuthService'
@@ -18,7 +19,9 @@ export const sessions = createSessionStore(
   supabase?.auth,
   authService,
   pending.clear,
+  authStorage,
 )
+const login = createPasswordLogin(supabase?.auth, sessions, authStorage)
 const register = createEmailRegistration(() => supabase, activeSignup)
 
 export const signupChallenge = {
@@ -35,6 +38,8 @@ export const { verifySignupOtp, resendSignupOtp } = createSignupOtp(
 export function loginWithDemo(values, signal) {
   return exclusive(() => sessions.loginDemo(values, signal))
 }
+
+export const loginWithEmail = demoEnabled ? loginWithDemo : login
 
 export function signUpWithEmail(values, signal) {
   return exclusive(() => register(values, signal))

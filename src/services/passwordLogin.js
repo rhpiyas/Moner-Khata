@@ -2,8 +2,8 @@ import { AuthFeedback, loginError } from '../utils/authErrors.js'
 import { email as validateEmail, loginPassword } from '../utils/authValidation.js'
 import { exclusive } from './exclusive.js'
 
-export function createPasswordLogin(auth, sessions) {
-  return function login({ email = '', password = '' }, signal) {
+export function createPasswordLogin(auth, sessions, storage) {
+  return function login({ email = '', password = '', remember = false }, signal) {
     return exclusive(async () => {
       signal?.throwIfAborted()
       const invalid = validateEmail(email) || loginPassword(password)
@@ -14,10 +14,13 @@ export function createPasswordLogin(auth, sessions) {
       try {
         if (!auth) throw { code: 'missing_configuration' }
         await sessions.completeSignIn(async () => {
-          const result = await auth.signInWithPassword({
+          const request = () => auth.signInWithPassword({
             email: email.trim(),
             password,
           })
+          const result = storage
+            ? await storage.password(remember, current, request)
+            : await request()
           if (!result?.error && !result?.data?.user?.id)
             throw { code: 'invalid_response' }
           return result
