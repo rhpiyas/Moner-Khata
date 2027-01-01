@@ -3,10 +3,32 @@ import test from 'node:test'
 import {
   AuthFeedback,
   formFeedback,
+  loginError,
   registrationError,
   oauthError,
   sessionFailure,
 } from '../src/utils/authErrors.js'
+
+test('login feedback conceals account and provider details and permits retry', () => {
+  for (const code of ['invalid_credentials', 'user_not_found', 'user_banned'])
+    assert.equal(loginError({ code, message: 'private' }), 'Incorrect email or password.')
+  for (const [error, expected] of [
+    [{ status: 400 }, /Incorrect/],
+    [{ status: 429 }, /Too many attempts/],
+    [{ code: 'over_request_rate_limit' }, /Too many attempts/],
+    [{ status: 503 }, /try again later/],
+    [{ name: 'TimeoutError' }, /timed out/],
+    [{ name: 'AuthRetryableFetchError', status: 0 }, /internet connection/],
+    [{ code: 'email_provider_disabled' }, /unavailable/],
+    [{ code: 'missing_configuration' }, /unavailable/],
+    [{ code: 'invalid_response' }, /try again later/],
+    [{}, /try again later/],
+  ]) {
+    const message = loginError({ ...error, message: 'private' })
+    assert.match(message, expected)
+    assert.doesNotMatch(message, /private/)
+  }
+})
 
 test('registration feedback uses provider codes before status', () => {
   for (const [code, pattern] of [

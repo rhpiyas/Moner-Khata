@@ -30,6 +30,23 @@ function requestError(error) {
     return connection
 }
 
+export function loginError(error) {
+  const reason = requestError(error)
+  if (reason === rateLimit)
+    return 'Too many attempts. Please wait a moment and try again.'
+  if (reason === connection || error?.name === 'TypeError')
+    return 'Unable to connect. Please check your internet connection and try again.'
+  if (reason === timeout) return timeout + ' Please try again.'
+  if (['missing_configuration', 'email_provider_disabled'].includes(error?.code))
+    return 'Email login is currently unavailable.'
+  if (
+    ['invalid_credentials', 'user_not_found', 'user_banned'].includes(error?.code) ||
+    (!error?.code && [400, 401, 403].includes(error?.status))
+  )
+    return 'Incorrect email or password.'
+  return 'Unable to log in right now. Please try again later.'
+}
+
 export function sessionFailure(error) {
   if (
     [
