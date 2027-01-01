@@ -97,3 +97,26 @@ test('failed or superseded login cannot leak its mode into signup or Google PKCE
   assert.equal(shared.getItem(key), 'signup')
   assert.equal(tab.getItem(key), null)
 })
+
+test('blocked Web Storage selects SDK memory instead of persistent fallback', () => {
+  const blocked = {
+    getItem() { throw new Error('blocked') },
+  }
+  for (const name of ['localStorage', 'sessionStorage']) {
+    const browser = { localStorage: memory(), sessionStorage: memory(), [name]: blocked }
+    assert.equal(createAuthStorage(url, browser), null)
+  }
+})
+
+test('a competing shared sign-in supersedes an unfinished password request', async () => {
+  const { page, notify, shared } = setup()
+  const first = page()
+  const stop = first.subscribe(() => {})
+  await assert.rejects(first.withPersistence(false, () => true, () => {
+    shared.setItem(key, 'other')
+    notify()
+    first.write('stale')
+  }), /superseded/)
+  assert.equal(first.read(), 'other')
+  stop()
+})

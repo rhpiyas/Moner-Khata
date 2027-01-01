@@ -3,9 +3,19 @@
 // between tabs, and peers re-read their own session through the SDK.
 export function createAuthStorage(url, browser = globalThis) {
   const project = 'sb-' + new URL(url).hostname.split('.')[0] + '-auth-token'
-  const storageKey = project + '-' + crypto.getRandomValues(new Uint32Array(4)).join('-')
-  const shared = browser.localStorage
-  const tab = browser.sessionStorage
+  const channel = crypto.getRandomValues(new Uint32Array(4)).join('-')
+  const storageKey = project + '-' + channel
+  let shared, tab
+  try {
+    shared = browser.localStorage
+    tab = browser.sessionStorage
+    shared.getItem(project)
+    tab.getItem(project)
+  } catch {
+    // Let the SDK use its in-memory store if the browser denies Web Storage.
+    // Never make an unchecked login persistent as a fallback.
+    return null
+  }
   const isolated = project + '-tab-only'
   let attempt
 

@@ -13,9 +13,11 @@ function configuredClient() {
       global: { fetch: createAuthFetch() },
       auth: {
         flowType: 'pkce',
-        storage: persistence.storage,
-        storageKey: persistence.storageKey,
-        persistSession: true,
+        ...(persistence && {
+          storage: persistence.storage,
+          storageKey: persistence.storageKey,
+        }),
+        persistSession: !!persistence,
         autoRefreshToken: true,
         // Only the dedicated callback route exchanges authorization codes.
         detectSessionInUrl: false,
