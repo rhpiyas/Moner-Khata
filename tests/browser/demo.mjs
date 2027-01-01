@@ -9,7 +9,7 @@ export const laptop = { width: 1470, height: 679 }
 
 export async function browserPage(
   t,
-  { viewport = laptop, hasTouch = false, demo = false } = {},
+  { viewport = laptop, hasTouch = false, demo = false, signupOtp = false } = {},
 ) {
   const browser = await chromium.launch()
   const context = await browser.newContext({
@@ -43,11 +43,17 @@ export async function browserPage(
     await browser.close()
     assert.deepEqual(errors, [])
   })
-  // Install both modules before the first import, including session restoration.
+  // Install the fixture modules before the first import, including session restoration.
   await context.route('**/src/lib/demoMode.js*', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
       body: 'export const demoEnabled = ' + demo,
+    }),
+  )
+  await context.route('**/src/lib/signupOtpMode.js*', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: 'export const signupOtpEnabled = ' + signupOtp,
     }),
   )
   await context.route('**/src/lib/supabase.js*', (route) =>
