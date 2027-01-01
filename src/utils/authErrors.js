@@ -121,3 +121,36 @@ export function oauthError(error) {
     return 'Sign-in is temporarily unavailable. Please try again later.'
   return 'We couldn’t sign you in. Please try again.'
 }
+
+export function signupOtpError(error, resend = false) {
+  switch (error?.code) {
+    case 'missing_signup':
+      return 'Please return to Sign Up and start again.'
+    case 'signup_disabled':
+    case 'email_provider_disabled':
+    case 'otp_disabled':
+    case 'missing_configuration':
+      return 'Email verification is currently unavailable.'
+    case 'email_address_invalid':
+    case 'email_address_not_authorized':
+      return 'We can’t send a code to this address. Please check your email address.'
+    case 'over_email_send_rate_limit':
+      return 'Too many email requests. Please wait before trying again.'
+    case 'invalid_response':
+      if (!resend)
+        return 'We couldn’t confirm your session. Refresh this page to check your sign-in.'
+  }
+  const reason = requestError(error)
+  if (reason === rateLimit) return reason
+  if (reason) return reason + (resend ? checkInbox : '')
+  if (resend)
+    return 'We couldn’t confirm the resend. Please wait and check your inbox before trying again.'
+  if (
+    ['otp_expired', 'invalid_credentials', 'validation_failed'].includes(
+      error?.code,
+    ) ||
+    [400, 401, 403, 422].includes(error?.status)
+  )
+    return 'The verification code is invalid or has expired.'
+  return 'We couldn’t verify your email. Please try again.'
+}
