@@ -121,3 +121,11 @@ test('the hosted generator rejects local paths, credentials and unsafe URLs', ()
     'https://example.org/?key=abc', "https://example.org/')", 'https://example.org/#fragment',
   ]) assert.throws(() => assetBase(url))
 })
+
+test('malformed asset directories stay out of CLI errors', () => {
+  assert.throws(() => assetBase('invalid-private-placeholder'), (error) => {
+    assert.match(error.message, /HTTPS public directory/)
+    assert.doesNotMatch(error.stack + JSON.stringify(error), /private-placeholder/)
+    return true
+  })
+})
