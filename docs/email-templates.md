@@ -1,6 +1,6 @@
 # MonerKhata authentication emails
 
-Phase 5.3 prepares three English OTP emails for manual code entry. The templates work independently of React, Vite, SMTP credentials and a running Supabase project. No script here updates a hosted project or sends mail.
+The owner installed and tested the branded signup email. Recovery and email change templates are prepared for later backend phases. The templates work independently of React, Vite, SMTP credentials and a running Supabase project. No script here updates a hosted project or sends mail.
 
 ## Review the designs locally
 
@@ -25,7 +25,7 @@ Each directory below contains `confirmation.html`, `recovery.html` and `email_ch
 | Public HTTPS images | Six boxes with length guard | `tmp/emails/hosted/` after building with a URL |
 | Public HTTPS images | Single token only | `tmp/emails/hosted/simple/` after building with a URL |
 
-When ready for hosted testing, paste the **entire file** from one directory into the HTML editor for the matching template. Set the subject separately. The generated HTML includes a short hidden inbox preview.
+For a future signup template update, build the illustrated version below. In Supabase **Authentication → Emails → Confirm signup**, paste the **entire** `tmp/emails/hosted/confirmation.html` into the HTML editor. Set the subject from the table, check the preview and save. Leave recovery and email change inactive. The generated HTML includes a short hidden inbox preview.
 
 | File | Supabase Dashboard | Subject |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Use the authentication template for email changes. The similarly named notificat
 
 ## Prepare the illustrated version
 
-The project owner reports that the artwork is in Supabase Storage. Confirm anonymous access before activation. The committed HTML keeps the cream paper, ink colors, wordmark, dividers, rules, instructions, OTP and credit without any network requests. The illustrated design adds these files from [public/email-assets](../public/email-assets).
+The five branding images are public in the Supabase Storage bucket `email-assets`. The committed HTML keeps the cream paper, ink colors, wordmark, dividers, rules, instructions, OTP and credit without any network requests. The illustrated design adds these files from [public/email-assets](../public/email-assets).
 
 | Asset | Design |
 | --- | --- |
@@ -49,12 +49,10 @@ The project owner reports that the artwork is in Supabase Storage. Confirm anony
 
 After arranging permanent hosting, open each file in a private browser window to confirm anonymous access over HTTPS. Use a public directory that serves the real image bytes without cookies, expiring signatures or redirects to login. A normal Vite build copies the five files into `dist/email-assets/`. Building does not publish them.
 
-Enter the full public directory URL ending in `/email-assets` when prompted by this shell example.
+Build against the public branding directory from the repository root.
 
 ```sh
-printf 'Public HTTPS asset directory URL? '
-read -r ASSET_DIRECTORY
-npm run build:emails -- --assets "$ASSET_DIRECTORY"
+npm run build:emails -- --assets "https://qrybyuannlpvezqlwiiv.supabase.co/storage/v1/object/public/email-assets"
 ```
 
 Check the successful build message and inspect the absolute URLs in `tmp/emails/hosted/`. The script checks URL syntax only. It cannot verify ownership, DNS, file availability or mail proxy access. Do not use a private hostname, a signed URL or a secret. Supabase receives literal image URLs. There is no runtime Vite substitution. Regenerate and replace the hosted HTML if the directory changes.
@@ -62,8 +60,8 @@ Check the successful build message and inspect the absolute URLs in `tmp/emails/
 ## How verification works
 
 1. Supabase Auth generates the OTP and renders the email using [its email template variables](https://supabase.com/docs/guides/auth/auth-email-templates).
-2. The SMTP provider delivers the resulting message.
-3. The [opt-in signup form](signup-otp.md) collects the entered OTP and asks Supabase to verify it. The email contains no link, button or verification logic. Coordinate hosted template activation with the client flag after SMTP setup.
+2. Resend delivers the resulting message.
+3. The [opt-in signup form](signup-otp.md) collects the entered OTP and asks Supabase to verify it. The email contains no link, button or verification logic.
 
 The only input is `{{ .Token }}`. For six ASCII digits, `{{ if eq (len .Token) 6 }}` guards six [Go string slices](https://pkg.go.dev/text/template#hdr-Functions), starting with `{{ slice .Token 0 1 }}` and ending with `{{ slice .Token 5 6 }}`. No integer conversion occurs, so initial zeros survive. Adjacent spans avoid spaces and table-cell separators when copying. Client-specific selection and autofill can still vary.
 
@@ -96,4 +94,4 @@ The 580px fluid card uses presentation tables, inline mobile defaults, solid col
 - Check that Confirm email is enabled and the project can edit templates. [Supabase documents a custom sender requirement](https://supabase.com/docs/guides/auth/auth-email-templates#hosted-projects) for some newer Free projects using its built-in email service. SMTP setup remains separate.
 - Validate the selected files with the hosted renderer. Confirm the delivered codes, leading zeros, real expiry, both email-change recipients and the matching frontend flows in an authorized test environment.
 - Inspect Gmail web, Android and iOS, Apple Mail, Outlook web and desktop with images on and blocked. Check narrow screens, selection, mobile autofill, dark mode and inbox previews. Outlook may flatten the spans or ignore maximum widths and rounded corners. Clients may remove backgrounds, override colors or suppress preview text. Use the simple version if needed.
-- Hosted rendering, remote image loading, actual delivery and mailbox behavior remain unverified in Phase 5.3.
+- The owner verified live signup delivery and rendering. Other mail clients, recovery and email change require separate verification.

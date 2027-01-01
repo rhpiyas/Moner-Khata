@@ -2,9 +2,9 @@
 
 Both **Continue with Google** buttons and **Create account** use the configured Supabase project, even in development. They can create real identities. Email signup can send email. Email/password login and recovery are still development demos.
 
-See [Signup email codes](signup-otp.md) for the Phase 5.7A prerequisites, pending email storage and manual delivery checks. Use `false` if your project sends confirmation links.
+See [Signup email codes](signup-otp.md) for the Phase 5 prerequisites, pending email storage and manual delivery checks. Use `false` if your project sends confirmation links.
 
-## Phase 4 architecture
+## Authentication architecture
 
 ```mermaid
 flowchart TD
@@ -15,6 +15,8 @@ flowchart TD
     Trigger --> Profile[profiles]
     Trigger --> Settings[user_settings]
     Auth -->|Signup with null session| Pending[Check email]
+    Pending -->|Signup codes enabled| OTP[Verify six digits]
+    OTP -->|Session| SDK
     Auth -->|Google authorization code| Callback["/auth/callback"]
     Callback -->|One PKCE exchange| SDK[Supabase client]
     Auth -->|Session events| SDK
@@ -40,6 +42,10 @@ VITE_SIGNUP_OTP_ENABLED=true
 ```
 
 Run `npm ci` on a fresh checkout and `npm run dev` once. Use `http://localhost:5173` for the documented callback. Check that the email provider requires confirmation, that its password policy matches the app and that the Google provider is enabled. Keep service role keys, database passwords and the Google client secret out of Vite.
+
+If client initialization fails in development, the console names the two required Supabase variables without printing values. The public forms remain available and show an error on submission.
+
+**Future Vercel builds.** Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_SIGNUP_OTP_ENABLED=true` for each intended environment before building. Leave `VITE_MOCK_AUTH` unset. Rebuild when values change. Keep SMTP, OAuth secrets and database credentials out of Vite. Confirm that the callback for each intended origin is allowed before testing Google sign-in.
 
 The redirect chain has two separate callbacks. See [Supabase Google setup](https://supabase.com/docs/guides/auth/social-login/auth-google).
 
@@ -146,7 +152,7 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the intended env
 
 Run `npm run test:db` for the isolated database suite, `npm test`, `npm run lint` and `npm run build`. For [optional Chromium tests](phase-2.5-review.md#repeat-the-focused-browser-tests), reuse the development server and run `node --test tests/browser/auth.mjs tests/browser/registration.mjs tests/browser/signupOtp.mjs tests/browser/oauth.mjs` with Playwright available via NODE_PATH. The tests stub the client and block external HTTP. They do not verify hosted registration, real Google consent or deployed redirects.
 
-For OTP mode, follow the [signup code checklist](signup-otp.md#verification-and-phase-57-checklist). For a manual test of confirmation-link mode with the flag disabled, first confirm a separately authorized **test project** and a mailbox you control. A valid submission may send email.
+For OTP mode, follow the [signup code checklist](signup-otp.md#verification-and-regression-checklist). For a manual test of confirmation-link mode with the flag disabled, first confirm a separately authorized **test project** and a mailbox you control. A valid submission may send email.
 
 1. Open `/signup`. Try a blank name, invalid email, short password and mismatched confirmation. Check the first error receives focus.
 2. Enter a Bengali or English name, a test address and a unique matching password. Submit once. Check the loading state and masked email. Do not share credentials or email links.
@@ -157,13 +163,16 @@ For OTP mode, follow the [signup code checklist](signup-otp.md#verification-and-
 
 The project owner reported successful real Google sign-in, cancellation, Dashboard access, matching Auth and application UUIDs, automatic profile and settings creation, and repeat login without duplicate rows. Sessions survived refresh and browser restart. The owner also confirmed logout across tabs, guest protection for `/notes`, redirection away from `/login` when signed in, and validation for empty fields, invalid email, short passwords, mismatched confirmation and subsequent corrections.
 
-Phase 4.6 used isolated PGlite fixtures and mocked external authentication. The new regression cases exercise stale events during restoration, incomplete registration responses and profile metadata changes. Hosted email delivery and numeric verification are still unverified. See [database verification](database-verification.md#phase-45-and-46-evidence) for the evidence boundaries.
+Phase 4.6 used isolated PGlite fixtures and mocked external authentication. The new regression cases exercise stale events during restoration, incomplete registration responses and profile metadata changes. See [database verification](database-verification.md#phase-45-and-46-evidence) for the evidence boundaries.
+
+## Phase 5 owner-reported results
+
+The owner tested email/password signup against the real project. The branded email arrived, an incorrect code was rejected, resend worked and a valid code opened Notes. The owner confirmed email verification in Supabase Auth, session restoration after refresh and automatic `profiles` and `user_settings` rows with matching Auth IDs. The automated review used isolated fixtures and did not repeat live signup or send mail. These results do not establish database authorization for user content.
 
 ## Future work
 
 | Phase | Planned work |
 | --- | --- |
-| 5 | Run the [real delivery checklist](signup-otp.md#verification-and-phase-57-checklist) |
 | 6 | Real email/password login and additional session management |
 | 7 | Forgot password, recovery and reset |
 | 8 | Application RLS policies, API permissions and user ownership enforcement |

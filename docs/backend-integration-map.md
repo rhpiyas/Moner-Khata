@@ -7,7 +7,7 @@ Keep React forms, editor commands, dialogs and previews responsible for presenta
 | Area | Current boundary and source | Future Supabase responsibility | Safety consideration |
 | --- | --- | --- | --- |
 | Login and signup | `pages/auth/` → `services/authService.js` → `googleAuth.js` or `emailRegistration.js`. Password login uses an opt-in demo. | Add real password login | Remove demo credentials. Keep passwords out of logs and browser persistence |
-| OTP and recovery | [Signup OTP](signup-otp.md) uses `services/signupOtp.js` and tab-scoped deadlines when enabled. Recovery stays in the demo adapter | Activate signup delivery and implement real recovery separately | Enforce expiry, rate limits and single use on the server. Treat countdowns as hints |
+| OTP and recovery | [Signup OTP](signup-otp.md) uses `services/signupOtp.js` and tab-scoped deadlines when enabled. Recovery stays in the demo adapter | Implement real recovery separately | Enforce expiry, rate limits and single use on the server. Treat countdowns as hints |
 | Session and account actions | `services/sessionStore.js` restores sessions, processes SDK events and performs local logout. Password and deletion previews are demo-only | Implement confirmed account operations separately | Resolve the session before showing protected content. Protect dirty drafts and clear user-specific caches when identity changes |
 | Profile | `account/useAccount.js` and `services/profile.js` read a local identity key | Associate profile fields with the authenticated user in PostgreSQL | Use stable user IDs and enforce ownership. Reject stale edits |
 | Note CRUD | `services/noteRepository.js` reads and saves document JSON in localStorage. `editor/draft.js` flushes synchronously | Database adapter loads scoped records and confirms asynchronous writes | Preserve IDs, schema versions, timestamps and Unicode. Add revision checks, retry semantics and explicit pending states before switching storage |
@@ -19,7 +19,7 @@ Keep React forms, editor commands, dialogs and previews responsible for presenta
 
 ## Suggested learning sequence
 
-1. Verify Google sign-in and logout, then implement and test password sign-in, verification and recovery using disposable accounts.
+1. Keep Google and email signup regression checks in place while adding password login and recovery in separate phases.
 2. Introduce owner-scoped database operations and verify Row Level Security with separate accounts before migrating any content. Client route guards provide no access control.
 3. Make the repository and draft lifecycle asynchronous. Confirm successful writes before navigation, preserve failed drafts and handle conflicts.
 4. Add private image storage and reconcile references before allowing cleanup. Consider Realtime and sharing only after access boundaries are tested.

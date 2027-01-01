@@ -1,6 +1,6 @@
-# Signup email codes · Phase 5.7A
+# Signup email codes · Phase 5
 
-**Ready for local testing.** The project owner configured a verified Resend domain, custom SMTP in Supabase, email confirmation and the MonerKhata signup code template. Real email delivery and verification are pending.
+**Implemented.** The project owner [verified signup, delivery, resend and session restoration](authentication.md#phase-5-owner-reported-results) with the real project. Automated checks use simulated Auth responses.
 
 ## From registration to Notes
 
@@ -40,7 +40,7 @@ See Supabase's [manual code example](https://supabase.com/docs/guides/auth/auth-
 The tab's `sessionStorage` key `monerkhata.auth.pendingSignup` contains only `purpose: 'signup'`, the trimmed email, `issuedAt` and `expiresAt` in milliseconds. The address is readable by scripts in the same origin. Keep it out of URLs, logs, localStorage and analytics. The app never persists signup digits, passwords, full responses or a second token copy.
 
 - A reload validates the purpose, email, exact fields, integer issue time, age and expiry. Invalid, future or extended records are discarded. If storage is blocked the current page works in memory. A reload can then require starting again. Direct visits without a challenge return to a public form.
-- Each accepted signup or resend starts a **30-minute retention window**. This bounds exposure while leaving time to request a replacement after the code expires. A timer removes the record. Restoration and service reads also check age. **Change email**, an edited signup address, a new attempt and a real authenticated session clear it. Changing email starts over without modifying an Auth account.
+- Each accepted signup or resend starts a **30-minute retention window**. This bounds exposure while leaving time to request a replacement after the code expires. A timer removes the record. Restoration and service reads also check age. **Change email**, an edited signup address, a new attempt, a real authenticated session and sign-out clear it. A sign-out from another tab also invalidates outstanding registration and resend replies. Changing email starts over without modifying an Auth account.
 - The app uses [shared constants](../src/constants/auth.js). The estimated expiry is issue time plus **300 seconds**. Resend unlocks after **60 seconds**. [Time remaining](../src/utils/otpTime.js) rounds the difference up to whole seconds and clamps at zero. A reload after 30 seconds shows `04:30` and `00:30`. The hook rechecks on visibility changes and page restoration, removing its timeout and listeners on cleanup.
 - At `00:00` a new verification is blocked locally. A request already being checked can still succeed. These are client estimates measured from accepted responses. Network delay, mail delays and clock changes can affect them. Supabase decides actual validity, rate limits and whether any previous code still works.
 
@@ -61,24 +61,26 @@ The form prevents repeated submissions. The shared request lock covers registrat
 
 [Error mapping](../src/utils/authErrors.js) uses [Supabase error codes](https://supabase.com/docs/guides/auth/debugging/error-codes) and HTTP statuses. Raw provider diagnostics stay out of the UI.
 
-## Enabling codes after hosted setup
+## Project configuration
 
 The flag controls the signup form. Supabase controls the email content and validates the code.
 
-- The test project needs email/password signup, email confirmation and [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp). Keep Resend credentials in Supabase only.
+- The owner enabled new users, email/password signup, email confirmation and Google OAuth. The password minimum is eight characters with no required character classes. The app preserves spaces and compares confirmation exactly.
+- Supabase [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) uses Resend with verified DNS for `monerkhata.rhpiyas.work`. The sender is MonerKhata (`noreply@monerkhata.rhpiyas.work`). Keep SMTP credentials in Supabase only.
 - The [Confirm signup template](email-templates.md) must render `{{ .Token }}`. Match the app’s six digits, 300-second expiry and 60-second resend interval. Provider limits may require a longer wait.
 - In the ignored `.env.local`, keep the intended Supabase URL and publishable key. Set `VITE_SIGNUP_OTP_ENABLED=true` as in [the example](../.env.example), leave demo mode off and restart Vite. Only the exact string `true` enables the code form. Use `false` for a project that sends confirmation links.
 
 Open `/signup` at the local URL Vite prints. Use the same origin and tab throughout the test. The local flag does not change a deployed build.
 
-## Verification and Phase 5.7 checklist
+## Verification and regression checklist
 
 `npm test` runs the isolated Node tests. For the optional [Playwright setup](phase-2.5-review.md#repeat-the-focused-browser-tests), reuse the local development server and run `node --test tests/browser/signupOtp.mjs tests/browser/registration.mjs` with the documented `NODE_PATH` and `MONERKHATA_URL`. The browser fixtures replace Auth before import and block external HTTP. These checks cannot establish real mail delivery.
 
-**Pending manual checks with a mailbox you control**
+**Repeatable manual checks with a mailbox you control**
 
 - [ ] Use a fresh test address, Bengali or English name and unique password. Confirm one email, sender, subject, artwork, six readable digits and no unexpected link. Keep codes and credentials private.
 - [ ] Confirm the masked address, desktop and mobile layout, paste and manual entry. Refresh after 30 seconds and return from a background tab. Check both remaining times.
 - [ ] Try an incorrect code, then the correct one. Confirm a real session, Notes, reload, Back, logout and protected-route behavior. Check profile and settings initialization once through approved test-project checks.
 - [ ] With a new test case, wait five minutes. Verify expiry and request one resend. Check the cooldown, inbox, cleared digits and new deadlines. Verify with the replacement code. Respect rate limits.
+- [ ] Check sign-out in another tab during verification. The original tab should drop the pending address and return to Signup. A delayed resend response must not restore the challenge.
 - [ ] Check **Change email**, an interrupted connection and missing context. Confirm no old code, password or session is restored by the form. Record pass or failure without sensitive data.
