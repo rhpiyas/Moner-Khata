@@ -6,7 +6,7 @@ Keep React forms, editor commands, dialogs and previews responsible for presenta
 
 | Area | Current boundary and source | Future Supabase responsibility | Safety consideration |
 | --- | --- | --- | --- |
-| Login and signup | `pages/auth/` → `services/authService.js` → `googleAuth.js`, `passwordLogin.js` or `emailRegistration.js`. Demo login requires an explicit development flag. | Verify live password login and persistence | Keep passwords out of logs and browser persistence |
+| Login and signup | `pages/auth/` → `services/authService.js` → `googleAuth.js`, `passwordLogin.js` or `emailRegistration.js`. Demo login requires an explicit development flag. | Add password recovery in Phase 7 | Keep passwords out of logs and browser persistence |
 | OTP and recovery | [Signup OTP](signup-otp.md) uses `services/signupOtp.js` and tab-scoped deadlines when enabled. Recovery stays in the demo adapter | Implement real recovery separately | Enforce expiry, rate limits and single use on the server. Treat countdowns as hints |
 | Session and account actions | `services/sessionStore.js` restores sessions, processes SDK events and performs local logout. Password and deletion previews are demo-only | Implement confirmed account operations separately | Resolve the session before showing protected content. Protect dirty drafts and clear user-specific caches when identity changes |
 | Profile | `account/useAccount.js` and `services/profile.js` read a local identity key | Associate profile fields with the authenticated user in PostgreSQL | Use stable user IDs and enforce ownership. Reject stale edits |

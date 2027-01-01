@@ -6,7 +6,7 @@ MonerKhata is a personal notebook for writing in Bengali and English. Warm paper
 
 Sign in with Google or [email and password](docs/authentication.md#email-and-password-login). A [six-digit email code](docs/signup-otp.md) confirms signup. [Supabase Auth](docs/authentication.md) manages sessions, and a database trigger creates the profile and settings.
 
-**Remember me** keeps a password session across visits when browser storage permits. Leave it unchecked for a tab session. Password recovery is still a development demo. Notes stay in this browser without cloud backup. Use sample content until database ownership policies and server-side persistence are in place.
+[**Remember me**](docs/authentication.md#remember-me) keeps a password session across visits when browser storage permits. Leave it unchecked for a tab session. Password recovery is still a development demo. Notes stay in this browser without cloud backup. Use sample content until database ownership policies and server-side persistence are in place.
 
 ## Screenshots
 

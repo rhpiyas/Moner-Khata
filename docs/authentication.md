@@ -89,7 +89,9 @@ Closing a tab is not server-side logout. Browsers may restore closed tabs or cop
 
 ### Manual password login checks
 
-Live password login still needs owner verification. Use the configured local server, demo mode off and controlled accounts.
+**Phase 6.8 owner-reported results.** All seven live checks passed. The owner confirmed rejection of incorrect passwords, verified login without a new OTP, same-tab restoration and independent-tab isolation when unchecked, persistence across tabs and browser restarts when checked, logout with Back and protected-route checks, unconfirmed login through verification, and Google OAuth through the callback to Notes.
+
+Phase 6.9 used synthetic sessions and offline responses. For a repeat check, use the configured local server, demo mode off and controlled accounts. Include a direct return to `/verify-email` after leaving a pending login and a second tab with a different remembered account. Verify that the original tab keeps its unchecked choice and that signing out and back in there leaves the other account intact.
 
 1. Open `/login` in a clean browser profile. Try invalid input, then a wrong password. Check that no account details appear and Google remains available.
 2. Sign in with a confirmed password account, **Remember me** unchecked. Refresh Notes, open the same origin in an independent tab, then log out and try Back and `/notes`.
@@ -206,7 +208,6 @@ The owner tested email/password signup against the real project. The branded ema
 
 | Phase | Planned work |
 | --- | --- |
-| 6.8 | Owner verification of password login and persistence |
 | 7 | Forgot password, recovery and reset |
 | 8 | Application RLS policies, API permissions and user ownership enforcement |
 | Later | Database-backed notes, profile and settings integration, private image storage, production deployment, Google OAuth brand verification, Privacy Policy and Terms of Service |
