@@ -78,9 +78,17 @@ export function createAuthStorage(url, browser = globalThis) {
     function changed(event) {
       if (event.storageArea !== shared) return
       if (event.key !== project && event.key !== null) return
-      if (tabOnly()) return
+      let recheck
+      try {
+        if (tabOnly()) return
+        recheck = shared.getItem(project) !== null
+      } catch {
+        // Access can be revoked after initialization. Recheck through the SDK
+        // so the store handles the failure without accepting a peer session.
+        recheck = true
+      }
       if (attempt) attempt.cancelled = true
-      onChange(shared.getItem(project) !== null)
+      onChange(recheck)
     }
     browser.addEventListener('storage', changed)
     return () => browser.removeEventListener('storage', changed)

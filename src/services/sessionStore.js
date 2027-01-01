@@ -88,9 +88,9 @@ export function createSessionStore(auth, demo, clearPendingSignup, storage) {
       const start = revision
       const active = ++generation
       try {
-        stopStorage = storage?.subscribe((present) => {
+        stopStorage = storage?.subscribe((recheck) => {
           if (active !== generation) return
-          if (!present) signOutLocally()
+          if (!recheck) signOutLocally()
           else void restore(true)
         })
         subscription = auth?.onAuthStateChange((event, session) => {

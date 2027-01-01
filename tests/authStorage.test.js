@@ -144,3 +144,13 @@ test('a peer login wins even before its storage event reaches a pending login', 
   }), /superseded/)
   assert.equal(first.read(), 'another')
 })
+
+test('storage access revoked after startup requests an SDK recheck without throwing', () => {
+  const { page, shared, notify } = setup()
+  const changes = []
+  const stop = page().subscribe((recheck) => changes.push(recheck))
+  shared.getItem = () => { throw new Error('blocked') }
+  notify()
+  stop()
+  assert.deepEqual(changes, [true])
+})
