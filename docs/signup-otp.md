@@ -1,6 +1,6 @@
-# Signup email codes · Phases 5.4–5.6
+# Signup email codes · Phase 5.7A
 
-**Status — implemented, off by default.** The hosted project still uses its confirmation link. Brevo verification, custom SMTP, activation of the illustrated signup template and real delivery checks are pending. Leave `VITE_SIGNUP_OTP_ENABLED=false` until the project and client can switch together.
+**Ready for local testing.** The project owner configured a verified Resend domain, custom SMTP in Supabase, email confirmation and the MonerKhata signup code template. Real email delivery and verification are pending.
 
 ## From registration to Notes
 
@@ -63,19 +63,19 @@ The form prevents repeated submissions. The shared request lock covers registrat
 
 ## Enabling codes after hosted setup
 
-Use a separately approved test project and a controlled mailbox for the later rollout. Keep the current link template and neutral screen paired until the switch. The flag is public build configuration and has no authority over authentication.
+The flag controls the signup form. Supabase controls the email content and validates the code.
 
-1. Complete Brevo phone verification and verify the sender. In Supabase **Authentication → Emails → SMTP Settings**, enable [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp). Enter the verified sender, SMTP host, port, username and SMTP credential there only. Check sending limits.
-2. In **Authentication → Sign In / Providers**, require email confirmation and enable email/password signup. Under **Email**, verify an OTP length of **6** and set **Email OTP expiration** to **300** seconds. Review the effect on [other email links](https://supabase.com/docs/guides/auth/auth-email-passwordless). Check the [signup and resend interval](https://supabase.com/docs/guides/auth/rate-limits) is **60** seconds. Respect stricter project or provider quotas.
-3. Follow the [email template guide](email-templates.md). Confirm public artwork access and inspect the existing illustrated `tmp/emails/hosted/confirmation.html`. Regenerate with the approved public asset directory if needed. In **Authentication → Emails → Confirm signup**, save the subject **Verify your MonerKhata account** and that HTML. Confirm it renders the six digits from `{{ .Token }}`. Use the approved simple variant if the editor rejects slicing. Leave recovery and email change alone.
-4. Verify the intended test project's `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Set only the signup flag in the local environment or run `VITE_SIGNUP_OTP_ENABLED=true npm run dev` after stopping your own existing server. If using `.env.local`, preserve its other values and restart Vite. Keep demo mode off. Only the exact string `true` enables codes.
-5. For a future hosted release, set the flag in the intended build environment and rebuild. A running bundle cannot read changed environment values. Coordinate the template and client change. To roll back, restore the confirmation-link template and rebuild with the flag false.
+- The test project needs email/password signup, email confirmation and [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp). Keep Resend credentials in Supabase only.
+- The [Confirm signup template](email-templates.md) must render `{{ .Token }}`. Match the app’s six digits, 300-second expiry and 60-second resend interval. Provider limits may require a longer wait.
+- In the ignored `.env.local`, keep the intended Supabase URL and publishable key. Set `VITE_SIGNUP_OTP_ENABLED=true` as in [the example](../.env.example), leave demo mode off and restart Vite. Only the exact string `true` enables the code form. Use `false` for a project that sends confirmation links.
+
+Open `/signup` at the local URL Vite prints. Use the same origin and tab throughout the test. The local flag does not change a deployed build.
 
 ## Verification and Phase 5.7 checklist
 
 `npm test` runs the isolated Node tests. For the optional [Playwright setup](phase-2.5-review.md#repeat-the-focused-browser-tests), reuse the local development server and run `node --test tests/browser/signupOtp.mjs tests/browser/registration.mjs` with the documented `NODE_PATH` and `MONERKHATA_URL`. The browser fixtures replace Auth before import and block external HTTP. These checks cannot establish real mail delivery.
 
-**Later manual checks, after authorization and setup**
+**Pending manual checks with a mailbox you control**
 
 - [ ] Use a fresh test address, Bengali or English name and unique password. Confirm one email, sender, subject, artwork, six readable digits and no unexpected link. Keep codes and credentials private.
 - [ ] Confirm the masked address, desktop and mobile layout, paste and manual entry. Refresh after 30 seconds and return from a background tab. Check both remaining times.

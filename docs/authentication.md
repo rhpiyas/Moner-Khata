@@ -2,7 +2,7 @@
 
 Both **Continue with Google** buttons and **Create account** use the configured Supabase project, even in development. They can create real identities. Email signup can send email. Email/password login and recovery are still development demos.
 
-[Signup email codes, Phases 5.4–5.6](signup-otp.md) covers the optional verification form, pending email storage, SMTP setup, hosted template activation and Phase 5.7 checks. Leave the flag off with the default confirmation link.
+See [Signup email codes](signup-otp.md) for the Phase 5.7A prerequisites, pending email storage and manual delivery checks. Use `false` if your project sends confirmation links.
 
 ## Phase 4 architecture
 
@@ -36,7 +36,7 @@ Copy the variable names from [the example](../.env.example) into an ignored `.en
 VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 VITE_MOCK_AUTH=false
-VITE_SIGNUP_OTP_ENABLED=false
+VITE_SIGNUP_OTP_ENABLED=true
 ```
 
 Run `npm ci` on a fresh checkout and `npm run dev` once. Use `http://localhost:5173` for the documented callback. Check that the email provider requires confirmation, that its password policy matches the app and that the Google provider is enabled. Keep service role keys, database passwords and the Google client secret out of Vite.
@@ -109,7 +109,7 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the intended env
 
 ## What the response means
 
-- **User with an explicit null session.** By default show “Check your email for verification instructions.” With signup OTP explicitly enabled, show the masked six-digit challenge. This also covers obfuscated responses. Never inspect identities to determine whether an address is registered. Refreshing this entry cannot grant access. **Back to Sign Up** opens a fresh form.
+- **User with an explicit null session.** With signup OTP enabled, show the masked email and six-digit code form. With the flag disabled, show “Check your email for verification instructions.” This also covers obfuscated responses. Never inspect identities to determine whether an address is registered. Refreshing this entry cannot grant access. **Change email** or **Back to Sign Up** opens a fresh form.
 - **Session returned.** With confirmation disabled the SDK may immediately emit a valid signed-in session. The shared guard then opens Notes. Registration checks that the returned user and session have the same ID. Missing or inconsistent responses produce safe feedback. A registration status by itself cannot grant access.
 - **Failure.** Stay on Signup and re-enable the form. `utils/authErrors.js` maps [provider codes](https://supabase.com/docs/guides/auth/debugging/error-codes) and HTTP statuses to safe feedback. Account conflicts and unknown errors share a generic message. Never log submitted credentials, tokens or complete responses.
 
@@ -118,7 +118,7 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the intended env
 - Demo mode is off by default. Run `VITE_MOCK_AUTH=true npm run dev` for development only. Use `demo@monerkhata.test` and `Demo1234` on Login. Never enter a real password on the demo Login page. Remember me chooses persistent demo storage. Production ignores this flag. Google and email registration remain real even in demo mode.
 - A real session takes priority. Old demo flags are ignored outside explicit demo mode. A failed Google attempt never grants demo access.
 - Only demo **Forgot password** issues a local six-digit challenge. Resend has a 60-second cooldown and the code expires after five minutes. Verification allows one temporary demo reset. It never signs anyone in. Legacy signup codes are ignored.
-- A new signup takes priority over an older demo challenge. Explicit demo recovery navigation selects that flow. Without a valid context, `/verify-email` returns to Signup in OTP mode or Login by default.
+- A new signup takes priority over an older demo challenge. Explicit demo recovery navigation selects that flow. Without a valid context, `/verify-email` returns to Signup in OTP mode or Login in link mode.
 - Browser-local notes are shared across demo identities. A demo session flag cannot authorize database access. Keep real sessions separate from local sample data.
 
 ## Validation and feedback (Phase 4.4)
@@ -146,7 +146,7 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the intended env
 
 Run `npm run test:db` for the isolated database suite, `npm test`, `npm run lint` and `npm run build`. For [optional Chromium tests](phase-2.5-review.md#repeat-the-focused-browser-tests), reuse the development server and run `node --test tests/browser/auth.mjs tests/browser/registration.mjs tests/browser/signupOtp.mjs tests/browser/oauth.mjs` with Playwright available via NODE_PATH. The tests stub the client and block external HTTP. They do not verify hosted registration, real Google consent or deployed redirects.
 
-For a manual test of the default confirmation-link mode, first confirm a separately authorized **test project** and a mailbox you control. A valid submission may send email.
+For OTP mode, follow the [signup code checklist](signup-otp.md#verification-and-phase-57-checklist). For a manual test of confirmation-link mode with the flag disabled, first confirm a separately authorized **test project** and a mailbox you control. A valid submission may send email.
 
 1. Open `/signup`. Try a blank name, invalid email, short password and mismatched confirmation. Check the first error receives focus.
 2. Enter a Bengali or English name, a test address and a unique matching password. Submit once. Check the loading state and masked email. Do not share credentials or email links.
@@ -163,7 +163,7 @@ Phase 4.6 used isolated PGlite fixtures and mocked external authentication. The 
 
 | Phase | Planned work |
 | --- | --- |
-| 5 | Complete SMTP, activate the hosted confirmation template and run the [real delivery checklist](signup-otp.md#verification-and-phase-57-checklist) |
+| 5 | Run the [real delivery checklist](signup-otp.md#verification-and-phase-57-checklist) |
 | 6 | Real email/password login and additional session management |
 | 7 | Forgot password, recovery and reset |
 | 8 | Application RLS policies, API permissions and user ownership enforcement |
