@@ -21,8 +21,9 @@ export default function OTPInput({
       focus(OTP_LENGTH - 1)
       return
     }
+    if (value.length > 1) return
     const next = [...digits]
-    next[index] = value.slice(-1)
+    next[index] = value
     onChange(next)
     if (value) focus(index + 1)
   }
@@ -70,7 +71,7 @@ export default function OTPInput({
             onChange={(e) => enter(index, e.target.value)}
             onPaste={(e) => {
               e.preventDefault()
-              const text = e.clipboardData.getData('text').trim()
+              const text = e.clipboardData.getData('text')
               if (text.length === OTP_LENGTH || text.length === 1)
                 enter(index, text)
             }}

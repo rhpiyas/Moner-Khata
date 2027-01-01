@@ -23,6 +23,7 @@ export default function VerificationForm({
   children,
 }) {
   const [challenge, setChallenge] = useState(initial)
+  const [resendFailed, setResendFailed] = useState(false)
   const [resentAt, setResentAt] = useState(null)
   const [digits, setDigits] = useState(emptyCode)
   const group = useRef(null)
@@ -31,9 +32,13 @@ export default function VerificationForm({
   const verifying = pending === 'verify'
   const resending = pending === 'resend'
 
+  const expired = !expires && !pending
+  const expiryMessage = 'This code has expired. Please request a new one.'
+
   function verify(event) {
     event.preventDefault()
     if (!expires || pending) return
+    setResendFailed(false)
     const missing = digits.indexOf('')
     if (missing !== -1) {
       setError(`Please enter the complete ${OTP_LENGTH}-digit code.`)
@@ -47,17 +52,28 @@ export default function VerificationForm({
         setDigits(emptyCode)
         onVerified?.()
       },
+      () => {
+        const first = group.current.firstElementChild
+        first.focus()
+        first.select()
+      },
     )
   }
 
   function resend() {
     if (cooldown || pending) return
-    run('resend', resendCode, (next) => {
-      setChallenge(next)
-      setResentAt(next.issuedAt)
-      setDigits(emptyCode)
-      group.current.firstElementChild.focus()
-    })
+    setResendFailed(false)
+    run(
+      'resend',
+      resendCode,
+      (next) => {
+        setChallenge(next)
+        setResentAt(next.issuedAt)
+        setDigits(emptyCode)
+        group.current.firstElementChild.focus()
+      },
+      () => setResendFailed(true),
+    )
   }
 
   return (
@@ -82,12 +98,11 @@ export default function VerificationForm({
           }}
           groupRef={group}
           readOnly={!!pending}
-          error={
-            expires ? error : 'This code has expired. Please request a new one.'
-          }
+          error={expired && !(resendFailed && error) ? expiryMessage : error}
         />
         <p className="otp-expiry">
-          <Clock aria-hidden="true" /> Code expires in {formatCountdown(expires)}
+          <Clock aria-hidden="true" /> Code expires in{' '}
+          {formatCountdown(expires)}
         </p>
         <Button
           type="submit"
