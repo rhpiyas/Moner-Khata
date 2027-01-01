@@ -22,6 +22,7 @@ function valid(record, now) {
 }
 
 export function createPendingSignup(storage = globalThis, now = Date.now) {
+  let revision = 0
   let current = null
   let presentation = null
   let timer
@@ -29,6 +30,7 @@ export function createPendingSignup(storage = globalThis, now = Date.now) {
 
   function update(record) {
     clearTimeout(timer)
+    revision++
     current = record
     presentation = record && {
       maskedEmail: maskEmail(record.email),
@@ -49,6 +51,17 @@ export function createPendingSignup(storage = globalThis, now = Date.now) {
       // The in-memory challenge still expires when storage is blocked.
     }
     update(null)
+  }
+
+  // An SDK sign-in or a newer attempt can invalidate even an empty record
+  // before the original signUp promise settles and React unmounts the form.
+  function begin() {
+    clear()
+    const start = revision
+    return (email) => {
+      if (revision !== start) throw new Error('Signup is no longer active')
+      return issue(email)
+    }
   }
 
   function issue(email) {
@@ -88,6 +101,7 @@ export function createPendingSignup(storage = globalThis, now = Date.now) {
   }
 
   return {
+    begin,
     issue,
     read,
     getSnapshot: () => presentation,

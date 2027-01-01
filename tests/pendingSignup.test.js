@@ -130,3 +130,24 @@ test('an abandoned signup cannot overwrite a later challenge and session results
   assert.deepEqual(await next(form), { status: 'session' })
   assert.equal(pending.read(), null)
 })
+
+test('a sign-in or newer registration invalidates an outstanding null-session reply even before unmount', async () => {
+  for (const replace of [false, true]) {
+    const pending = createPendingSignup(tab())
+    const gate = Promise.withResolvers()
+    const register = createEmailRegistration(
+      () => ({ auth: { signUp: () => gate.promise } }),
+      pending,
+    )
+    const first = register(form)
+    await Promise.resolve()
+    if (replace) pending.begin()('newer@example.test')
+    else pending.clear()
+    gate.resolve(response)
+    await assert.rejects(first, /couldn’t confirm/)
+    assert.equal(
+      pending.read()?.email,
+      replace ? 'newer@example.test' : undefined,
+    )
+  }
+})

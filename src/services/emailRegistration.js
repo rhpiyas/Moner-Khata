@@ -12,7 +12,7 @@ export function createEmailRegistration(getClient, pendingSignup) {
     inFlight = true
     try {
       signal?.throwIfAborted()
-      pendingSignup?.clear()
+      const issue = pendingSignup?.begin()
       const supabase = await getClient()
       signal?.throwIfAborted()
       if (!supabase) throw { code: 'missing_configuration' }
@@ -31,7 +31,7 @@ export function createEmailRegistration(getClient, pendingSignup) {
       if (typeof userId !== 'string' || !userId.trim())
         throw { code: 'invalid_response' }
       if (data.session === null) {
-        pendingSignup?.issue(address)
+        issue?.(address)
         return { status: 'pending', maskedEmail: maskEmail(address) }
       }
       if (sessionIdentity(data.session)?.id !== userId)
