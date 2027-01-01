@@ -1,31 +1,46 @@
-import { useRef, useState } from 'react'
+import { useSyncExternalStore } from 'react'
+import { signupOtpEnabled } from '../../lib/signupOtpMode'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Clock } from 'lucide-react'
-import { Button } from '../../components/ui/Actions'
 import BackLink from '../../components/auth/BackLink'
-import AuthNotice from '../../components/auth/AuthNotice'
-import OTPInput from '../../components/auth/OTPInput'
+import VerificationForm from '../../components/auth/VerificationForm'
 import { OTP_LENGTH } from '../../constants/auth'
-import { authService } from '../../services/authService'
-import useCountdown from '../../hooks/useCountdown'
-import useAuthRequest from '../../hooks/useAuthRequest'
-
-function format(seconds) {
-  return [Math.floor(seconds / 60), seconds % 60]
-    .map((value) => String(value).padStart(2, '0'))
-    .join(':')
-}
-
-const emptyCode = Array(OTP_LENGTH).fill('')
+import {
+  authService,
+  signupChallenge,
+  verifySignupOtp,
+  resendSignupOtp,
+} from '../../services/authService'
 
 export default function VerifyEmailPage() {
-  const registration = useLocation().state?.registration
+  const { state } = useLocation()
+  const registration = state?.registration
+  const signup = useSyncExternalStore(
+    signupChallenge.subscribe,
+    signupChallenge.getSnapshot,
+  )
+  const recovery = authService?.getChallenge()
+  if (state?.purpose === 'recovery' && recovery)
+    return <DemoRecovery challenge={recovery} />
+
+  if (signupOtpEnabled && signup)
+    return (
+      <VerificationForm
+        initial={signup}
+        backTo="/signup"
+        onBack={signupChallenge.clear}
+        instruction={`Enter the ${OTP_LENGTH}-digit email code for`}
+        verifyCode={verifySignupOtp}
+        resendCode={resendSignupOtp}
+        resendNotice="Check your email for a new verification code."
+      />
+    )
+
+  if (signupOtpEnabled && registration?.status === 'pending')
+    return <Navigate to="/signup" replace />
   if (registration?.status === 'pending' || registration?.status === 'session')
     return <RegistrationResult registration={registration} />
-
-  const challenge = authService?.getChallenge()
-  if (challenge?.purpose !== 'recovery') return <Navigate to="/login" replace />
-  return <DemoRecovery initial={challenge} />
+  if (recovery) return <DemoRecovery challenge={recovery} />
+  return <Navigate to={signupOtpEnabled ? '/signup' : '/login'} replace />
 }
 
 function RegistrationResult({ registration }) {
@@ -53,106 +68,23 @@ function RegistrationResult({ registration }) {
   )
 }
 
-function DemoRecovery({ initial }) {
-  const [challenge, setChallenge] = useState(initial)
-  const [digits, setDigits] = useState(emptyCode)
-  const group = useRef(null)
+function DemoRecovery({ challenge }) {
   const navigate = useNavigate()
-  const { run, pending, error, setError } = useAuthRequest()
-  const { expires, cooldown } = useCountdown(challenge)
-  const verifying = pending === 'verify'
-  const resending = pending === 'resend'
-
-  function verify(event) {
-    event.preventDefault()
-    if (!expires || pending) return
-    const missing = digits.indexOf('')
-    if (missing !== -1) {
-      setError(`Please enter the complete ${OTP_LENGTH}-digit code.`)
-      group.current.children[missing].focus()
-      return
-    }
-    run(
-      'verify',
-      (signal) => authService.verifyOtp(digits.join(''), signal),
-      () => {
+  return (
+    <VerificationForm
+      initial={challenge}
+      backTo="/forgot-password"
+      instruction={`Enter the ${OTP_LENGTH}-digit demo code for`}
+      verifyCode={authService.verifyOtp}
+      resendCode={authService.resendOtp}
+      onVerified={() =>
         navigate('/reset-password', {
           replace: true,
           state: { verified: true },
         })
-      },
-    )
-  }
-
-  function resend() {
-    if (cooldown || pending) return
-    run('resend', authService.resendOtp, (next) => {
-      setChallenge(next)
-      setDigits(emptyCode)
-      group.current.firstElementChild.focus()
-    })
-  }
-
-  return (
-    <>
-      <BackLink to="/forgot-password">Change email</BackLink>
-      <form className="auth-form verification" onSubmit={verify}>
-        <header>
-          <h1 id="auth-title">Verify your email</h1>
-          <p>
-            Enter the {OTP_LENGTH}-digit demo code for
-            <br />
-            <strong>{challenge.maskedEmail}</strong>
-          </p>
-        </header>
-        <OTPInput
-          digits={digits}
-          onChange={(next) => {
-            setDigits(next)
-            setError('')
-          }}
-          groupRef={group}
-          readOnly={!!pending}
-          error={
-            expires ? error : 'This code has expired. Please request a new one.'
-          }
-        />
-        <p className="otp-expiry">
-          <Clock aria-hidden="true" /> Code expires in {format(expires)}
-        </p>
-        <Button
-          type="submit"
-          loading={verifying}
-          disabled={!expires || resending}
-        >
-          {verifying ? 'Verifying...' : 'Verify code'}
-        </Button>
-        <Button
-          className="resend"
-          variant="ghost"
-          onClick={resend}
-          disabled={!!cooldown || verifying}
-          loading={resending}
-        >
-          {resending
-            ? 'Resending...'
-            : cooldown
-              ? 'Resend code in ' + format(cooldown)
-              : 'Resend code'}
-        </Button>
-        <span role="status" className="sr-only">
-          {verifying
-            ? 'Verifying...'
-            : resending
-              ? 'Resending...'
-              : !cooldown && 'Resend code is available.'}
-        </span>
-      </form>
-      {challenge.issuedAt !== initial.issuedAt && (
-        <AuthNotice key={challenge.issuedAt}>
-          New demo code ready. No email was sent.
-        </AuthNotice>
-      )}
+      }
+      resendNotice="New demo code ready. No email was sent."
+    >
       {import.meta.env.DEV && challenge.demoCode && (
         <details className="demo-code">
           <summary>Demo verification code</summary>
@@ -160,6 +92,6 @@ function DemoRecovery({ initial }) {
           sent.
         </details>
       )}
-    </>
+    </VerificationForm>
   )
 }

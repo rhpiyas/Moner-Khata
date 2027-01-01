@@ -2,7 +2,9 @@
 
 Both **Continue with Google** buttons and **Create account** use the configured Supabase project, even in development. They can create real identities. Email signup can send email. Email/password login and recovery are still development demos.
 
-## Phase 4 architecture
+See [Signup email codes](signup-otp.md) for the Phase 5 prerequisites, pending email storage and manual delivery checks. Use `false` if your project sends confirmation links.
+
+## Authentication architecture
 
 ```mermaid
 flowchart TD
@@ -13,6 +15,8 @@ flowchart TD
     Trigger --> Profile[profiles]
     Trigger --> Settings[user_settings]
     Auth -->|Signup with null session| Pending[Check email]
+    Pending -->|Signup codes enabled| OTP[Verify six digits]
+    OTP -->|Session| SDK
     Auth -->|Google authorization code| Callback["/auth/callback"]
     Callback -->|One PKCE exchange| SDK[Supabase client]
     Auth -->|Session events| SDK
@@ -34,9 +38,14 @@ Copy the variable names from [the example](../.env.example) into an ignored `.en
 VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 VITE_MOCK_AUTH=false
+VITE_SIGNUP_OTP_ENABLED=true
 ```
 
 Run `npm ci` on a fresh checkout and `npm run dev` once. Use `http://localhost:5173` for the documented callback. Check that the email provider requires confirmation, that its password policy matches the app and that the Google provider is enabled. Keep service role keys, database passwords and the Google client secret out of Vite.
+
+If client initialization fails in development, the console names the two required Supabase variables without printing values. The public forms remain available and show an error on submission.
+
+**Future Vercel builds.** Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_SIGNUP_OTP_ENABLED=true` for each intended environment before building. Leave `VITE_MOCK_AUTH` unset. Rebuild when values change. Keep SMTP, OAuth secrets and database credentials out of Vite. Confirm that the callback for each intended origin is allowed before testing Google sign-in.
 
 The redirect chain has two separate callbacks. See [Supabase Google setup](https://supabase.com/docs/guides/auth/social-login/auth-google).
 
@@ -52,7 +61,7 @@ Use `http://localhost:5173` as the local website origin. Switching to the numeri
 1. Login and Signup call `signInWithGoogle` from a separate button. The email fields can be empty. The form locks during setup, and email registration shares the lock across tab changes within that document.
 2. `googleAuth.js` asks the singleton SDK for `signInWithOAuth` with provider `google` and the current origin plus `/auth/callback`. There are no extra Google API scopes or offline access requests. The SDK creates a verifier, keeps it in its own storage and sends a challenge. With `skipBrowserRedirect: true`, the form can check that it is still mounted and that the URL points to the configured Supabase authorization endpoint before navigating.
 3. Google checks consent and returns to Supabase. Supabase sends a short-lived code to the app. A redirect alone never opens the notebook. If a provider configuration failure stops at the hosted page, use Back and check both redirect settings.
-4. `AuthCallbackPage` captures the response before the router starts. `oauthCallback.js` strips query and fragment data from browser history, checks errors first and rejects missing, duplicate and mixed-purpose responses. Only this route calls `exchangeCodeForSession`. The SDK uses its stored verifier to finish [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow). Automatic detection is off. One document shares one exchange promise, including during Strict Mode remounts. Reloading mid-exchange can require starting again. Future email confirmation and password recovery need separate routes.
+4. `AuthCallbackPage` captures the response before the router starts. `oauthCallback.js` strips query and fragment data from browser history, checks errors first and rejects missing, duplicate and mixed-purpose responses. Only this route calls `exchangeCodeForSession`. The SDK uses its stored verifier to finish [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow). Automatic detection is off. One document shares one exchange promise, including during Strict Mode remounts. Reloading mid-exchange can require starting again. Signup codes use /verify-email. Real password recovery remains separate.
 5. A valid session opens `/notes` with history replacement. User-supplied destinations are ignored. After a failure the page displays safe text and a link to Login. Start a fresh attempt there. Never share callback URLs or log codes, tokens or provider responses.
 
 ## Session, routes and logout
@@ -106,7 +115,7 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the intended env
 
 ## What the response means
 
-- **User with an explicit null session.** Show “Check your email for verification instructions.” This also covers obfuscated responses. Never inspect identities to determine whether an address is registered. Refreshing this entry cannot grant access. **Back to Sign Up** opens a fresh form.
+- **User with an explicit null session.** With signup OTP enabled, show the masked email and six-digit code form. With the flag disabled, show “Check your email for verification instructions.” This also covers obfuscated responses. Never inspect identities to determine whether an address is registered. Refreshing this entry cannot grant access. **Change email** or **Back to Sign Up** opens a fresh form.
 - **Session returned.** With confirmation disabled the SDK may immediately emit a valid signed-in session. The shared guard then opens Notes. Registration checks that the returned user and session have the same ID. Missing or inconsistent responses produce safe feedback. A registration status by itself cannot grant access.
 - **Failure.** Stay on Signup and re-enable the form. `utils/authErrors.js` maps [provider codes](https://supabase.com/docs/guides/auth/debugging/error-codes) and HTTP statuses to safe feedback. Account conflicts and unknown errors share a generic message. Never log submitted credentials, tokens or complete responses.
 
@@ -115,7 +124,7 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the intended env
 - Demo mode is off by default. Run `VITE_MOCK_AUTH=true npm run dev` for development only. Use `demo@monerkhata.test` and `Demo1234` on Login. Never enter a real password on the demo Login page. Remember me chooses persistent demo storage. Production ignores this flag. Google and email registration remain real even in demo mode.
 - A real session takes priority. Old demo flags are ignored outside explicit demo mode. A failed Google attempt never grants demo access.
 - Only demo **Forgot password** issues a local six-digit challenge. Resend has a 60-second cooldown and the code expires after five minutes. Verification allows one temporary demo reset. It never signs anyone in. Legacy signup codes are ignored.
-- A signup result takes priority over a recovery challenge on `/verify-email`. Without either context the route returns to Login. Signup OTP, resend and real password login are pending.
+- A new signup takes priority over an older demo challenge. Explicit demo recovery navigation selects that flow. Without a valid context, `/verify-email` returns to Signup in OTP mode or Login in link mode.
 - Browser-local notes are shared across demo identities. A demo session flag cannot authorize database access. Keep real sessions separate from local sample data.
 
 ## Validation and feedback (Phase 4.4)
@@ -133,17 +142,17 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the intended env
 
 - `authErrors.js` uses [Supabase error codes](https://supabase.com/docs/guides/auth/debugging/error-codes), recognized SDK errors and status codes. The form only displays locally authored feedback. A plain TypeError gives generic guidance. Existing-account conflicts get the same fallback as an unknown registration error. The app never counts identities or looks up an address.
 - HTTP 429 means wait. For network interruptions, timeouts or server failures during signup, check the inbox before resubmitting. Losing the response leaves the server outcome uncertain. The browser aborts the actual Auth transfer after 30 seconds through the SDK fetch adapter. The SDK may surface an abort as a connection error. The app never automatically repeats signup, email sending or a PKCE exchange.
-- The form lock covers real registration, Google setup and development login in the same document. Unmounting stops callbacks from changing a different screen. The underlying operation can still complete and a real SDK session event remains authoritative.
+- The form lock covers real registration, signup verification, resend, Google setup and development login in the same document. Unmounting stops callbacks from changing a different screen. The underlying operation can still complete and a real SDK session event remains authoritative.
 - If the browser reports offline before Google sign-in, reconnect and click again. A blocked outgoing redirect unlocks after 15 seconds. Cancellation, mixed credentials, duplicate codes and expired or consumed codes require a fresh attempt. Never paste a callback URL into a new tab.
 - An expired or revoked session closes protected content. A temporary restore failure keeps the protected URL and offers **Try again** without clearing SDK credentials. SDK refresh events reset the expiry check. If no refresh arrives by expiry the app checks the SDK again. A sign-out event from another tab clears the mounted workspace. Local drafts are device-only, so save edits before signing out elsewhere.
 - Local logout can finish before server revocation. If the latter fails, Login explains what was confirmed. If the local session remains active after a failed logout, the workspace shows an error and allows retry.
-- The demo recovery address stays in the mounted form draft. Only the development simulation keeps a synthetic recovery challenge in tab storage. Production ignores the demo switch. Real email login, verification, resend and recovery still need separate implementation and tests.
+- The demo recovery address stays in the mounted form draft. Only the development simulation keeps a synthetic recovery challenge in tab storage. Production ignores the demo switch. Signup uses real verification and resend only when enabled. Real password login and recovery remain future work.
 
 ## Verification
 
-Run `npm run test:db` for the isolated database suite, `npm test`, `npm run lint` and `npm run build`. For [optional Chromium tests](phase-2.5-review.md#repeat-the-focused-browser-tests), reuse the development server and run `node --test tests/browser/auth.mjs tests/browser/registration.mjs tests/browser/oauth.mjs` with Playwright available via NODE_PATH. The tests stub the client and block external HTTP. They do not verify hosted registration, real Google consent or deployed redirects.
+Run `npm run test:db` for the isolated database suite, `npm test`, `npm run lint` and `npm run build`. For [optional Chromium tests](phase-2.5-review.md#repeat-the-focused-browser-tests), reuse the development server and run `node --test tests/browser/auth.mjs tests/browser/registration.mjs tests/browser/signupOtp.mjs tests/browser/oauth.mjs` with Playwright available via NODE_PATH. The tests stub the client and block external HTTP. They do not verify hosted registration, real Google consent or deployed redirects.
 
-For a manual test, first confirm a separately authorized **test project** and a mailbox you control. A valid submission may send email.
+For OTP mode, follow the [signup code checklist](signup-otp.md#verification-and-regression-checklist). For a manual test of confirmation-link mode with the flag disabled, first confirm a separately authorized **test project** and a mailbox you control. A valid submission may send email.
 
 1. Open `/signup`. Try a blank name, invalid email, short password and mismatched confirmation. Check the first error receives focus.
 2. Enter a Bengali or English name, a test address and a unique matching password. Submit once. Check the loading state and masked email. Do not share credentials or email links.
@@ -154,13 +163,16 @@ For a manual test, first confirm a separately authorized **test project** and a 
 
 The project owner reported successful real Google sign-in, cancellation, Dashboard access, matching Auth and application UUIDs, automatic profile and settings creation, and repeat login without duplicate rows. Sessions survived refresh and browser restart. The owner also confirmed logout across tabs, guest protection for `/notes`, redirection away from `/login` when signed in, and validation for empty fields, invalid email, short passwords, mismatched confirmation and subsequent corrections.
 
-Phase 4.6 used isolated PGlite fixtures and mocked external authentication. The new regression cases exercise stale events during restoration, incomplete registration responses and profile metadata changes. Hosted email delivery and numeric verification are still unverified. See [database verification](database-verification.md#phase-45-and-46-evidence) for the evidence boundaries.
+Phase 4.6 used isolated PGlite fixtures and mocked external authentication. The new regression cases exercise stale events during restoration, incomplete registration responses and profile metadata changes. See [database verification](database-verification.md#phase-45-and-46-evidence) for the evidence boundaries.
+
+## Phase 5 owner-reported results
+
+The owner tested email/password signup against the real project. The branded email arrived, an incorrect code was rejected, resend worked and a valid code opened Notes. The owner confirmed email verification in Supabase Auth, session restoration after refresh and automatic `profiles` and `user_settings` rows with matching Auth IDs. The automated review used isolated fixtures and did not repeat live signup or send mail. These results do not establish database authorization for user content.
 
 ## Future work
 
 | Phase | Planned work |
 | --- | --- |
-| 5 | Numeric email OTP verification, email template, resend, SMTP and delivery tests |
 | 6 | Real email/password login and additional session management |
 | 7 | Forgot password, recovery and reset |
 | 8 | Application RLS policies, API permissions and user ownership enforcement |

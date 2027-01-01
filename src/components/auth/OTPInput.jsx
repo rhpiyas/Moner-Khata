@@ -21,18 +21,23 @@ export default function OTPInput({
       focus(OTP_LENGTH - 1)
       return
     }
+    if (value.length > 1) return
     const next = [...digits]
-    next[index] = value.slice(-1)
+    next[index] = value
     onChange(next)
     if (value) focus(index + 1)
   }
 
   function keyDown(event, index) {
     const { key } = event
-    if (
-      readOnly ||
-      !['ArrowLeft', 'ArrowRight', 'Backspace', 'Delete'].includes(key)
-    )
+    if (readOnly || event.ctrlKey || event.metaKey || event.altKey) return
+    // Re-entering the same selected digit doesn't fire a change event.
+    if (/^[0-9]$/.test(key)) {
+      event.preventDefault()
+      enter(index, key)
+      return
+    }
+    if (!['ArrowLeft', 'ArrowRight', 'Backspace', 'Delete'].includes(key))
       return
     event.preventDefault()
     if (key === 'ArrowLeft') return focus(index - 1)
@@ -70,7 +75,7 @@ export default function OTPInput({
             onChange={(e) => enter(index, e.target.value)}
             onPaste={(e) => {
               e.preventDefault()
-              const text = e.clipboardData.getData('text').trim()
+              const text = e.clipboardData.getData('text')
               if (text.length === OTP_LENGTH || text.length === 1)
                 enter(index, text)
             }}

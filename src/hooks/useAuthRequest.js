@@ -8,7 +8,7 @@ export default function useAuthRequest() {
 
   useLayoutEffect(() => () => active.current?.abort(), [])
 
-  async function run(label, request, onSuccess) {
+  async function run(label, request, onSuccess, onFailure) {
     if (active.current) return
     const controller = new AbortController()
     active.current = controller
@@ -18,7 +18,10 @@ export default function useAuthRequest() {
       const result = await request(controller.signal)
       if (!controller.signal.aborted) onSuccess(result)
     } catch (error) {
-      if (!controller.signal.aborted) setError(formFeedback(error))
+      if (!controller.signal.aborted) {
+        setError(formFeedback(error))
+        onFailure?.()
+      }
     } finally {
       active.current = null
       if (!controller.signal.aborted) setPending('')

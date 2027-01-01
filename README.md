@@ -4,9 +4,9 @@
 
 MonerKhata is a personal notebook for writing in Bengali and English. Warm paper, botanical drawings and ruled pages frame a full-page rich text editor. The project combines a local notebook with Supabase authentication as a backend learning exercise.
 
-**Backend Phase 4** supports Google sign-in from Login or Signup, email registration with a pending verification screen, session restoration and local logout. Supabase initializes a profile and settings for new users. The [authentication guide](docs/authentication.md) covers PKCE, validation, token refresh, protected routes and error recovery.
+Sign in with Google or create an account with an email address and password. A [six-digit email code](docs/signup-otp.md) confirms signup. [Supabase Auth](docs/authentication.md) manages sessions, and a database trigger creates the profile and settings.
 
-Email delivery and verification still need testing. Password login and recovery are optional development demos. The notebook has no cloud backup. Use sample content until database ownership policies and server-side persistence are in place.
+Password login and recovery are still development demos. Notes stay in this browser without cloud backup. Use sample content until database ownership policies and server-side persistence are in place.
 
 ## Screenshots
 
@@ -37,7 +37,7 @@ npm ci
 
 Choose one development mode before starting Vite.
 
-- **Configured Supabase project.** Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in an ignored `.env.local` using the [setup instructions](docs/authentication.md#local-setup-and-redirects). Run `npm run dev` and open `http://localhost:5173`. Confirm the redirect settings for your project before signing in.
+- **Configured Supabase project.** Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_SIGNUP_OTP_ENABLED` in an ignored `.env.local` using the [setup instructions](docs/authentication.md#local-setup-and-redirects). Run `npm run dev` and open the URL Vite prints (usually `http://localhost:5173`). Confirm the redirect settings for that origin before using Google sign-in.
 - **Local notebook demo.** Run `VITE_MOCK_AUTH=true npm run dev` and use the [fixed demo login](docs/authentication.md#demo-boundaries). Open **DIU360 ideas** for an example checklist. The flag only enables demo controls in development. With Supabase configured, Google and email signup still use the real project and may create users or send email.
 
 | Command | Purpose |
@@ -46,6 +46,7 @@ Choose one development mode before starting Vite.
 | `npm run lint` | Check JavaScript, JSX and React Hooks |
 | `npm run test:db` | Run isolated database tests with PGlite |
 | `npm test` | Run Node tests, including the same database tests |
+| `npm run preview:emails` | Generate [offline previews of the three authentication emails](docs/email-templates.md) |
 | `npm run build` | Generate the static bundle in `dist/` |
 | `npm run preview` | Inspect that build locally with mock authentication disabled |
 
@@ -76,7 +77,7 @@ Read the [frontend architecture](docs/frontend-architecture.md), [editor and das
 
 ## Roadmap
 
-The [backend roadmap](docs/authentication.md#future-work) starts with numeric email OTP, templates, resend and SMTP in Phase 5. Password login, recovery, RLS ownership policies and private Storage follow. Sharing and realtime updates are longer-term goals. The [backend integration map](docs/backend-integration-map.md) identifies the local services to replace.
+The [backend roadmap](docs/authentication.md#future-work) continues with password login, recovery, RLS ownership policies and private Storage. Sharing and realtime updates are longer-term goals. The [backend integration map](docs/backend-integration-map.md) identifies the local services to replace.
 
 ## Author
 

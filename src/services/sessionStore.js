@@ -1,7 +1,7 @@
 import { sessionFailure } from '../utils/authErrors.js'
 import { sessionIdentity } from './sessionIdentity.js'
 
-export function createSessionStore(auth, demo) {
+export function createSessionStore(auth, demo, clearPendingSignup) {
   const listeners = new Set()
   let snapshot = { status: 'initializing' }
   let revision = 0
@@ -38,12 +38,19 @@ export function createSessionStore(auth, demo) {
       // Unavailable demo storage must never override a real session.
     }
     publish('authenticated', identity)
+    clearPendingSignup?.()
     // Normal SDK refresh events replace this deadline. If no event arrives
     // before expiry, ask the SDK to recheck before exposing the notebook.
     if (session.expires_at && listeners.size) {
       const remaining = session.expires_at * 1000 - Date.now()
       expiryTimer = setTimeout(restore, Math.min(remaining, 2147483647))
     }
+  }
+
+  function signOutLocally() {
+    signedOut++
+    publish('guest')
+    clearPendingSignup?.()
   }
 
   function restoreDemo() {
@@ -82,10 +89,8 @@ export function createSessionStore(auth, demo) {
           if (active !== generation) return
           if (event === 'INITIAL_SESSION' && (start !== revision || !session))
             return
-          if (event === 'SIGNED_OUT') {
-            signedOut++
-            publish('guest')
-          } else if (session) {
+          if (event === 'SIGNED_OUT') return signOutLocally()
+          if (session) {
             // Refresh and profile events update an established account. Only
             // restoration or a sign-in may establish a different account.
             if (
@@ -120,24 +125,37 @@ export function createSessionStore(auth, demo) {
     }
   }
 
-  async function exchange(code) {
+  async function completeSignIn(request, isCurrent = () => true) {
     if (!auth) throw { code: 'missing_configuration' }
     const start = signedOut
-    const { data, error } = await auth.exchangeCodeForSession(code)
+    const { data, error } = await request()
     if (error) throw error
     const identity = sessionIdentity(data?.session)
-    if (!identity || start !== signedOut) throw { code: 'invalid_response' }
-    // SIGNED_IN normally arrives before the exchange promise resolves.
-    if (snapshot.status !== 'authenticated') accept(data.session)
-    if (snapshot.identity?.scope !== identity.scope)
+    if (
+      !identity ||
+      (data.user != null && data.user.id !== identity.id) ||
+      start !== signedOut
+    )
       throw { code: 'invalid_response' }
+    // SIGNED_IN can win the race, even unmounting the initiating form.
+    // Only apply a response directly while that attempt is still current.
+    if (snapshot.status !== 'authenticated' && isCurrent()) accept(data.session)
+    if (
+      snapshot.status !== 'authenticated' ||
+      snapshot.identity.scope !== identity.scope
+    )
+      throw { code: 'invalid_response' }
+  }
+
+  function exchange(code) {
+    return completeSignIn(() => auth.exchangeCodeForSession(code))
   }
 
   async function logout(signal) {
     const current = snapshot
     if (current.status === 'demo') {
       await demo.logout(signal)
-      if (current === snapshot) publish('guest')
+      if (current === snapshot) signOutLocally()
       return
     }
     if (current.status !== 'authenticated') return
@@ -162,7 +180,7 @@ export function createSessionStore(auth, demo) {
       start === signedOut &&
       snapshot.identity?.scope === current.identity.scope
     )
-      publish('guest')
+      signOutLocally()
   }
 
   async function loginDemo(values, signal) {
@@ -180,6 +198,7 @@ export function createSessionStore(auth, demo) {
     subscribe,
     getSnapshot: () => snapshot,
     exchange,
+    completeSignIn,
     logout,
     loginDemo,
     retry() {

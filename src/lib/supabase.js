@@ -24,3 +24,9 @@ function configuredClient() {
 }
 
 export const supabase = configuredClient()
+
+if (import.meta.env.DEV && !supabase) {
+  console.warn(
+    'Supabase Auth unavailable. Check VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local, then restart Vite.',
+  )
+}

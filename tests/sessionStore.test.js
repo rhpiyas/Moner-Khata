@@ -254,3 +254,37 @@ test('a refresh for another account cannot open a workspace during a restore or 
   assert.equal(store.getSnapshot().identity.id, 'current')
   store.stop()
 })
+
+test('a sign-in response respects earlier SDK events, abandonment and sign-out', async () => {
+  const store = setup()
+  store.emit('SIGNED_OUT')
+  const data = { session: session('reader'), user: { id: 'reader' } }
+  await assert.rejects(
+    store.completeSignIn(
+      () => ({ data }),
+      () => false,
+    ),
+  )
+  assert.equal(store.getSnapshot().status, 'guest')
+
+  const gate = Promise.withResolvers()
+  const signingIn = store.completeSignIn(
+    () => gate.promise,
+    () => false,
+  )
+  store.emit('SIGNED_IN', data.session)
+  const confirmed = store.getSnapshot()
+  gate.resolve({ data })
+  await signingIn
+  assert.equal(store.getSnapshot(), confirmed)
+  await assert.rejects(
+    store.completeSignIn(() => ({ data: { session: session('other') } })),
+  )
+  assert.equal(store.getSnapshot(), confirmed)
+
+  const late = store.completeSignIn(() => ({ data }))
+  store.emit('SIGNED_OUT')
+  await assert.rejects(late)
+  assert.equal(store.getSnapshot().status, 'guest')
+  store.stop()
+})

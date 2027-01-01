@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { OTP_RESEND_SECONDS } from '../constants/auth'
+import { otpCountdown } from '../utils/otpTime'
 
 export default function useCountdown({ issuedAt, expiresAt }) {
   const [now, setNow] = useState(Date.now)
@@ -26,10 +26,5 @@ export default function useCountdown({ issuedAt, expiresAt }) {
     }
   }, [expiresAt])
 
-  const remaining = (end) =>
-    Math.max(0, Math.ceil((end - Math.max(issuedAt, now)) / 1000))
-  return {
-    expires: remaining(expiresAt),
-    cooldown: remaining(issuedAt + OTP_RESEND_SECONDS * 1000),
-  }
+  return otpCountdown({ issuedAt, expiresAt }, now)
 }

@@ -1,15 +1,21 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { env } from 'node:process'
+import { URL } from 'node:url'
 
 // Optional tooling stays separate from the app and its dependency lockfile.
 const { chromium } = createRequire(import.meta.url)('playwright')
 const baseURL = env.MONERKHATA_URL ?? 'http://localhost:5173'
+const otpMode = readFileSync(
+  new URL('../../src/lib/signupOtpMode.js', import.meta.url),
+  'utf8',
+)
 export const laptop = { width: 1470, height: 679 }
 
 export async function browserPage(
   t,
-  { viewport = laptop, hasTouch = false, demo = false } = {},
+  { viewport = laptop, hasTouch = false, demo = false, signupOtp = false } = {},
 ) {
   const browser = await chromium.launch()
   const context = await browser.newContext({
@@ -23,7 +29,7 @@ export async function browserPage(
   const errors = []
   context.on('weberror', (event) => errors.push(event.error().message))
   // Fail closed even if a test forgets to stub the real registration client.
-  const origin = new globalThis.URL(baseURL).origin
+  const origin = new URL(baseURL).origin
   await context.route(
     (url) => url.protocol.startsWith('http') && url.origin !== origin,
     (route) => {
@@ -43,11 +49,18 @@ export async function browserPage(
     await browser.close()
     assert.deepEqual(errors, [])
   })
-  // Install both modules before the first import, including session restoration.
+  // Install the fixture modules before the first import, including session restoration.
   await context.route('**/src/lib/demoMode.js*', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
       body: 'export const demoEnabled = ' + demo,
+    }),
+  )
+  await context.route('**/src/lib/signupOtpMode.js*', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      // Supply Vite-style strings to the actual flag check, including "false".
+      body: `import.meta.env = { VITE_SIGNUP_OTP_ENABLED: "${signupOtp}" }\n${otpMode}`,
     }),
   )
   await context.route('**/src/lib/supabase.js*', (route) =>
