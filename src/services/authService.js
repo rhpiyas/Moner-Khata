@@ -4,10 +4,11 @@ import { createPendingSignup } from './pendingSignup'
 import { createSignupOtp } from './signupOtp'
 import { exclusive } from './exclusive'
 import { demoEnabled } from '../lib/demoMode'
-import { supabase, supabaseUrl } from '../lib/supabase'
+import { supabase, supabaseUrl, authStorage } from '../lib/supabase'
+import { createPasswordLogin } from './passwordLogin'
 import { createEmailRegistration } from './emailRegistration'
 import { startGoogle } from './googleAuth'
-import { createMockAuth } from './mockAuthService'
+import { createMockAuth, demoEmail } from './mockAuthService'
 import { createSessionStore } from './sessionStore'
 
 export const authService = demoEnabled ? createMockAuth() : null
@@ -18,23 +19,31 @@ export const sessions = createSessionStore(
   supabase?.auth,
   authService,
   pending.clear,
+  authStorage,
 )
+const login = createPasswordLogin(supabase?.auth, sessions, authStorage)
 const register = createEmailRegistration(() => supabase, activeSignup)
 
 export const signupChallenge = {
   subscribe: pending.subscribe,
   getSnapshot: pending.getSnapshot,
   clear: pending.clear,
+  resume: activeSignup?.resume,
 }
 export const { verifySignupOtp, resendSignupOtp } = createSignupOtp(
   supabase?.auth,
   activeSignup,
   sessions,
+  authStorage,
 )
 
-export function loginWithDemo(values, signal) {
+function loginWithDemo(values, signal) {
+  if (values.email.trim().toLowerCase() !== demoEmail)
+    throw new AuthFeedback('Use the demo account for local demo login.')
   return exclusive(() => sessions.loginDemo(values, signal))
 }
+
+export const loginWithEmail = demoEnabled ? loginWithDemo : login
 
 export function signUpWithEmail(values, signal) {
   return exclusive(() => register(values, signal))

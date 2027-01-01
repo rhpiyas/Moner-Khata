@@ -32,12 +32,12 @@ export default function VerificationForm({
   const verifying = pending === 'verify'
   const resending = pending === 'resend'
 
-  const expired = !expires && !pending
+  const expired = expires === 0 && !pending
   const expiryMessage = 'This code has expired. Please request a new one.'
 
   function verify(event) {
     event.preventDefault()
-    if (!expires || pending) return
+    if (expires === 0 || pending) return
     setResendFailed(false)
     const missing = digits.indexOf('')
     if (missing !== -1) {
@@ -105,14 +105,16 @@ export default function VerificationForm({
           readOnly={!!pending}
           error={expired && !(resendFailed && error) ? expiryMessage : error}
         />
-        <p className="otp-expiry">
-          <Clock aria-hidden="true" /> Code expires in{' '}
-          {formatCountdown(expires)}
-        </p>
+        {expires !== null && (
+          <p className="otp-expiry">
+            <Clock aria-hidden="true" /> Code expires in{' '}
+            {formatCountdown(expires)}
+          </p>
+        )}
         <Button
           type="submit"
           loading={verifying}
-          disabled={!expires || resending}
+          disabled={expires === 0 || resending}
         >
           {verifying ? 'Verifying...' : 'Verify code'}
         </Button>

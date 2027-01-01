@@ -13,6 +13,7 @@ const recoveryKey = 'monerkhata.mock.recovery'
 const emailKey = 'monerkhata.mock.email'
 const nameKey = 'monerkhata.mock.displayName'
 const sessionKey = 'monerkhata.mock.session'
+export const demoEmail = 'demo@monerkhata.test'
 
 export function createMockAuth({
   storage = globalThis,
@@ -53,7 +54,7 @@ export function createMockAuth({
   async function login({ email, password, remember }, signal) {
     await wait(signal)
     if (
-      email.trim().toLowerCase() !== 'demo@monerkhata.test' ||
+      email.trim().toLowerCase() !== demoEmail ||
       password !== 'Demo1234'
     )
       throw new AuthFeedback(
@@ -177,7 +178,7 @@ export function createMockAuth({
             ? 'legacy:' + name
             : 'demo',
         name: name || 'Rakib Hasan Piyas',
-        email: email || (name ? '' : 'demo@monerkhata.test'),
+        email: email || (name ? '' : demoEmail),
         verified: Boolean(email),
       }
     },

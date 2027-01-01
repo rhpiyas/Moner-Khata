@@ -7,6 +7,7 @@ export function formatCountdown(seconds) {
 }
 
 export function otpCountdown({ issuedAt, expiresAt }, now) {
+  if (issuedAt == null) return { expires: null, cooldown: 0 }
   const remaining = (end) =>
     Math.max(0, Math.ceil((end - Math.max(issuedAt, now)) / 1000))
   return {

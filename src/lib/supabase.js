@@ -1,4 +1,5 @@
 import { createAuthFetch } from './authFetch'
+import { createAuthStorage } from './authStorage'
 import { createClient } from '@supabase/supabase-js'
 
 export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim()
@@ -7,23 +8,31 @@ const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
 function configuredClient() {
   if (!supabaseUrl || !supabaseKey) return null
   try {
-    return createClient(supabaseUrl, supabaseKey, {
+    const persistence = createAuthStorage(supabaseUrl)
+    const client = createClient(supabaseUrl, supabaseKey, {
       global: { fetch: createAuthFetch() },
       auth: {
         flowType: 'pkce',
-        persistSession: true,
+        ...(persistence && {
+          storage: persistence.storage,
+          storageKey: persistence.storageKey,
+        }),
+        persistSession: !!persistence,
         autoRefreshToken: true,
         // Only the dedicated callback route exchanges authorization codes.
         detectSessionInUrl: false,
       },
     })
+    return { client, persistence }
   } catch {
     // An invalid project URL should leave the public forms usable.
     return null
   }
 }
 
-export const supabase = configuredClient()
+const configured = configuredClient()
+export const supabase = configured?.client ?? null
+export const authStorage = configured?.persistence
 
 if (import.meta.env.DEV && !supabase) {
   console.warn(

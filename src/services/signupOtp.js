@@ -3,7 +3,7 @@ import { otpCountdown } from '../utils/otpTime.js'
 import { OTP_LENGTH } from '../constants/auth.js'
 import { AuthFeedback, signupOtpError } from '../utils/authErrors.js'
 
-export function createSignupOtp(auth, pending, sessions) {
+export function createSignupOtp(auth, pending, sessions, storage) {
   function current(signal) {
     signal?.throwIfAborted()
     const record = pending?.read()
@@ -17,21 +17,26 @@ export function createSignupOtp(auth, pending, sessions) {
   function verifySignupOtp(token, signal) {
     return exclusive(async () => {
       const record = current(signal)
+      const { remember } = record
       if (
         typeof token !== 'string' ||
         token.length !== OTP_LENGTH ||
         /\D/.test(token)
       )
         throw new AuthFeedback(`Please enter all ${OTP_LENGTH} digits.`)
-      if (!otpCountdown(record, Date.now()).expires)
+      if (otpCountdown(record, Date.now()).expires === 0)
         throw new AuthFeedback(
           'This code has expired. Please request a new one.',
         )
 
       try {
+        const isCurrent = () => !signal?.aborted && pending.read() === record
+        const request = () => auth.verifyOtp({ email: record.email, token, type: 'email' })
         await sessions.completeSignIn(
-          () => auth.verifyOtp({ email: record.email, token, type: 'email' }),
-          () => !signal?.aborted && pending.read() === record,
+          storage && typeof remember === 'boolean'
+            ? () => storage.withPersistence(remember, isCurrent, request)
+            : request,
+          isCurrent,
         )
         return { status: 'session' }
       } catch (error) {
@@ -60,7 +65,7 @@ export function createSignupOtp(auth, pending, sessions) {
       }
       if (current(signal) !== record)
         throw new AuthFeedback('This verification request is no longer active.')
-      return pending.issue(record.email)
+      return pending.issue(record.email, record.remember)
     })
   }
 

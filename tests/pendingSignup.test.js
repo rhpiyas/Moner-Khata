@@ -151,3 +151,37 @@ test('a sign-in or newer registration invalidates an outstanding null-session re
     )
   }
 })
+
+test('login continuation reuses known deadlines and never manufactures a code lifetime', () => {
+  let time = issuedAt
+  const storage = tab()
+  const pending = createPendingSignup(storage, () => time)
+  const original = pending.issue(email)
+  time += 15000
+  assert.equal(pending.resume(email.toLowerCase()), original)
+  assert.equal(otpCountdown(original, time).cooldown, 45)
+  const other = 'other@example.test'
+  const resumed = pending.resume(other)
+  assert.deepEqual(otpCountdown(resumed, time), { expires: null, cooldown: 0 })
+  assert.deepEqual(JSON.parse(storage.sessionStorage.getItem(key)), {
+    purpose: 'signup', email: other, resumedAt: time,
+  })
+  const restored = createPendingSignup(storage, () => time)
+  assert.deepEqual(restored.getSnapshot(), resumed)
+  time += 30 * 60 * 1000
+  assert.equal(restored.read(), null)
+})
+
+test('login preference follows the challenge across reload without extending cooldown', () => {
+  const storage = tab()
+  const flow = createPendingSignup(storage, () => issuedAt)
+  flow.issue(email)
+  flow.resume(email, false)
+  assert.deepEqual(flow.read(), { ...expected, remember: false })
+  const restored = createPendingSignup(storage, () => issuedAt + 10000)
+  assert.equal(restored.read().remember, false)
+  restored.resume(email, true)
+  assert.deepEqual(restored.read(), { ...expected, remember: true })
+  restored.issue(email)
+  assert.equal(restored.read().remember, undefined)
+})
