@@ -9,6 +9,7 @@ export function formFeedback(error) {
 }
 
 const rateLimit = 'Too many requests. Please try again later.'
+const emailLimit = 'Too many email requests. Please wait before trying again.'
 const connection = 'Unable to connect. Check your internet connection.'
 const timeout = 'The request timed out.'
 const checkInbox = ' Check your inbox before trying again.'
@@ -77,7 +78,7 @@ export function registrationError(error) {
     case 'email_address_not_authorized':
       return 'We can’t send verification instructions to this address.'
     case 'over_email_send_rate_limit':
-      return 'Too many email requests. Please wait before trying again.'
+      return emailLimit
     case 'unexpected_failure':
       return 'Registration is temporarily unavailable.' + checkInbox
   }
@@ -135,7 +136,7 @@ export function signupOtpError(error, resend = false) {
     case 'email_address_not_authorized':
       return 'We can’t send a code to this address. Please check your email address.'
     case 'over_email_send_rate_limit':
-      return 'Too many email requests. Please wait before trying again.'
+      return emailLimit
     case 'invalid_response':
       if (!resend)
         return 'We couldn’t confirm your session. Refresh this page to check your sign-in.'
@@ -143,6 +144,10 @@ export function signupOtpError(error, resend = false) {
   const reason = requestError(error)
   if (reason === rateLimit) return reason
   if (reason) return reason + (resend ? checkInbox : '')
+  if (error?.status >= 500 || error?.code === 'unexpected_failure')
+    return resend
+      ? 'Resending is temporarily unavailable.' + checkInbox
+      : 'Email verification is temporarily unavailable. Please try again later.'
   if (resend)
     return 'We couldn’t confirm the resend. Please wait and check your inbox before trying again.'
   if (

@@ -92,7 +92,8 @@ test('ambiguous, consumed, throttled and transport errors stay private and allow
     [{ status: 429 }, /Too many/],
     [{ code: 'over_request_rate_limit' }, /Too many/],
     [{ name: 'AuthRetryableFetchError', status: 0 }, /internet/],
-    [{ status: 503 }, /couldn’t verify/],
+    [{ status: 503 }, /temporarily unavailable/],
+    [{ code: 'unexpected_failure', status: 400 }, /temporarily unavailable/],
     [{ code: 'request_timeout' }, /timed out/],
   ]) {
     result = {
@@ -240,7 +241,7 @@ test('resend never extends validity on provider restrictions, throttling, timeou
     [{ error: { code: 'email_provider_disabled' } }, /unavailable/],
     [{ error: { name: 'TimeoutError' } }, /timed out.*inbox/],
     [{ error: { status: 0 } }, /internet.*inbox/],
-    [{ error: { status: 503, message: 'private-detail' } }, /wait.*inbox/],
+    [{ error: { status: 503, message: 'private-detail' } }, /temporarily.*inbox/],
     [new Error('private-detail'), /wait.*inbox/],
     [null, /wait.*inbox/],
     [{ error: null }, /wait.*inbox/],
