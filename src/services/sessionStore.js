@@ -1,7 +1,7 @@
 import { sessionFailure } from '../utils/authErrors.js'
 import { sessionIdentity } from './sessionIdentity.js'
 
-export function createSessionStore(auth, demo) {
+export function createSessionStore(auth, demo, onAuthenticated) {
   const listeners = new Set()
   let snapshot = { status: 'initializing' }
   let revision = 0
@@ -38,6 +38,7 @@ export function createSessionStore(auth, demo) {
       // Unavailable demo storage must never override a real session.
     }
     publish('authenticated', identity)
+    onAuthenticated?.()
     // Normal SDK refresh events replace this deadline. If no event arrives
     // before expiry, ask the SDK to recheck before exposing the notebook.
     if (session.expires_at && listeners.size) {
@@ -120,17 +121,30 @@ export function createSessionStore(auth, demo) {
     }
   }
 
-  async function exchange(code) {
+  async function completeSignIn(request, isCurrent = () => true) {
     if (!auth) throw { code: 'missing_configuration' }
     const start = signedOut
-    const { data, error } = await auth.exchangeCodeForSession(code)
+    const { data, error } = await request()
     if (error) throw error
     const identity = sessionIdentity(data?.session)
-    if (!identity || start !== signedOut) throw { code: 'invalid_response' }
-    // SIGNED_IN normally arrives before the exchange promise resolves.
-    if (snapshot.status !== 'authenticated') accept(data.session)
-    if (snapshot.identity?.scope !== identity.scope)
+    if (
+      !identity ||
+      (data.user != null && data.user.id !== identity.id) ||
+      start !== signedOut
+    )
       throw { code: 'invalid_response' }
+    // SIGNED_IN can win the race, even unmounting the initiating form.
+    // Only apply a response directly while that attempt is still current.
+    if (snapshot.status !== 'authenticated' && isCurrent()) accept(data.session)
+    if (
+      snapshot.status !== 'authenticated' ||
+      snapshot.identity.scope !== identity.scope
+    )
+      throw { code: 'invalid_response' }
+  }
+
+  function exchange(code) {
+    return completeSignIn(() => auth.exchangeCodeForSession(code))
   }
 
   async function logout(signal) {
@@ -180,6 +194,7 @@ export function createSessionStore(auth, demo) {
     subscribe,
     getSnapshot: () => snapshot,
     exchange,
+    completeSignIn,
     logout,
     loginDemo,
     retry() {
