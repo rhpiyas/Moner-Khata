@@ -37,7 +37,7 @@ Use the authentication template for email changes. The similarly named notificat
 
 ## Prepare the illustrated version
 
-No public asset origin has been confirmed. The committed HTML keeps the cream paper, ink colors, wordmark, dividers, rules, instructions, OTP and credit without any network requests. The illustrated design adds these files from [public/email-assets](../public/email-assets).
+The project owner reports that the artwork is in Supabase Storage. Confirm anonymous access before activation. The committed HTML keeps the cream paper, ink colors, wordmark, dividers, rules, instructions, OTP and credit without any network requests. The illustrated design adds these files from [public/email-assets](../public/email-assets).
 
 | Asset | Design |
 | --- | --- |
@@ -63,7 +63,7 @@ Check the successful build message and inspect the absolute URLs in `tmp/emails/
 
 1. Supabase Auth generates the OTP and renders the email using [its email template variables](https://supabase.com/docs/guides/auth/auth-email-templates).
 2. The SMTP provider delivers the resulting message.
-3. In Phase 5.4 the frontend will collect the entered OTP and ask Supabase to verify it. The email contains no link, button or verification logic. Deployment must wait until the corresponding entry and verification flow is available.
+3. The [opt-in signup form](signup-otp.md) collects the entered OTP and asks Supabase to verify it. The email contains no link, button or verification logic. Coordinate hosted template activation with the client flag after SMTP setup.
 
 The only input is `{{ .Token }}`. For six ASCII digits, `{{ if eq (len .Token) 6 }}` guards six [Go string slices](https://pkg.go.dev/text/template#hdr-Functions), starting with `{{ slice .Token 0 1 }}` and ending with `{{ slice .Token 5 6 }}`. No integer conversion occurs, so initial zeros survive. Adjacent spans avoid spaces and table-cell separators when copying. Client-specific selection and autofill can still vary.
 

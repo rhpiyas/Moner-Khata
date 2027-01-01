@@ -6,7 +6,7 @@ MonerKhata is a personal notebook for writing in Bengali and English. Warm paper
 
 **Backend Phase 4** supports Google sign-in from Login or Signup, email registration with a pending verification screen, session restoration and local logout. Supabase initializes a profile and settings for new users. The [authentication guide](docs/authentication.md) covers PKCE, validation, token refresh, protected routes and error recovery.
 
-**Backend Phase 5.3** adds [authentication email templates and offline previews](docs/email-templates.md). Run `npm run preview:emails` to review them. Hosted rendering, delivery and OTP verification still need testing. Password login and recovery are optional development demos. The notebook has no cloud backup. Use sample content until database ownership policies and server-side persistence are in place.
+**Backend Phases 5.3–5.6** add [signup OTP verification and resend](docs/signup-otp.md) and [authentication email templates and offline previews](docs/email-templates.md). Run `npm run preview:emails` to review them. Leave `VITE_SIGNUP_OTP_ENABLED=false` until custom SMTP and the numeric Confirm signup template are ready. Hosted rendering, delivery and real OTP verification still need testing. Password login and recovery are optional development demos. The notebook has no cloud backup. Use sample content until database ownership policies and server-side persistence are in place.
 
 ## Screenshots
 
@@ -76,7 +76,7 @@ Read the [frontend architecture](docs/frontend-architecture.md), [editor and das
 
 ## Roadmap
 
-The [backend roadmap](docs/authentication.md#future-work) starts with numeric email OTP, templates, resend and SMTP in Phase 5. Password login, recovery, RLS ownership policies and private Storage follow. Sharing and realtime updates are longer-term goals. The [backend integration map](docs/backend-integration-map.md) identifies the local services to replace.
+The [backend roadmap](docs/authentication.md#future-work) continues with SMTP, hosted template activation and real delivery checks in Phase 5. Password login, recovery, RLS ownership policies and private Storage follow. Sharing and realtime updates are longer-term goals. The [backend integration map](docs/backend-integration-map.md) identifies the local services to replace.
 
 ## Author
 
