@@ -166,3 +166,17 @@ test('returning to the same address during cooldown resumes without another emai
   await flow.requestPasswordRecovery({ email })
   assert.deepEqual(flow.calls, [[email], [email]])
 })
+
+test('an already cancelled request preserves pending signup and recovery state', async (t) => {
+  const flow = setup(t)
+  const signup = flow.signup.issue(email)
+  const recovery = flow.pending.issue(email)
+  const signal = globalThis.AbortSignal.abort()
+  await assert.rejects(
+    flow.requestPasswordRecovery({ email: 'next@example.test' }, signal),
+    { name: 'AbortError' },
+  )
+  assert.equal(flow.signup.getSnapshot(), signup)
+  assert.equal(flow.pending.getSnapshot(), recovery)
+  assert.deepEqual(flow.calls, [])
+})

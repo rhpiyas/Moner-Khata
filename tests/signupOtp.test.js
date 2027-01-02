@@ -296,3 +296,10 @@ test('a resumed login accepts an existing code or starts both clocks on accepted
   await assert.rejects(flow.resendSignupOtp(), /wait/)
   assert.equal(sends, 2)
 })
+
+test('signup refuses both verification and resend for a recovery challenge', async () => {
+  const record = { purpose: 'recovery', email, issuedAt: Date.now() - 61000, expiresAt: Date.now() + 239000 }
+  const flow = createSignupOtp({}, { read: () => record })
+  await assert.rejects(flow.verifySignupOtp('012345'), /Sign Up/)
+  await assert.rejects(flow.resendSignupOtp(), /Sign Up/)
+})

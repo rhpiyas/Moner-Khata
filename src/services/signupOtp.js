@@ -1,13 +1,13 @@
 import { exclusive } from './exclusive.js'
 import { otpCountdown } from '../utils/otpTime.js'
-import { OTP_LENGTH } from '../constants/auth.js'
+import { otp } from '../utils/authValidation.js'
 import { AuthFeedback, signupOtpError } from '../utils/authErrors.js'
 
 export function createSignupOtp(auth, pending, sessions, storage) {
   function current(signal) {
     signal?.throwIfAborted()
     const record = pending?.read()
-    if (!record)
+    if (record?.purpose !== 'signup')
       throw new AuthFeedback(signupOtpError({ code: 'missing_signup' }))
     if (!auth)
       throw new AuthFeedback(signupOtpError({ code: 'missing_configuration' }))
@@ -18,16 +18,8 @@ export function createSignupOtp(auth, pending, sessions, storage) {
     return exclusive(async () => {
       const record = current(signal)
       const { remember } = record
-      if (
-        typeof token !== 'string' ||
-        token.length !== OTP_LENGTH ||
-        /\D/.test(token)
-      )
-        throw new AuthFeedback(`Please enter all ${OTP_LENGTH} digits.`)
-      if (otpCountdown(record, Date.now()).expires === 0)
-        throw new AuthFeedback(
-          'This code has expired. Please request a new one.',
-        )
+      const invalid = otp(token, record)
+      if (invalid) throw new AuthFeedback(invalid)
 
       try {
         const isCurrent = () => !signal?.aborted && pending.read() === record

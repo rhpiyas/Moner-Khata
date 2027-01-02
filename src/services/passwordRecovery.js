@@ -1,7 +1,6 @@
 import { AuthFeedback, recoveryError } from '../utils/authErrors.js'
-import { email as validateEmail } from '../utils/authValidation.js'
+import { email as validateEmail, otp } from '../utils/authValidation.js'
 import { otpCountdown } from '../utils/otpTime.js'
-import { OTP_LENGTH } from '../constants/auth.js'
 import { exclusive } from './exclusive.js'
 
 export function createPasswordRecovery({
@@ -33,6 +32,7 @@ export function createPasswordRecovery({
 
   function requestPasswordRecovery({ email = '' }, signal) {
     return exclusive(async () => {
+      signal?.throwIfAborted()
       const invalid = validateEmail(email)
       if (invalid) throw new AuthFeedback(invalid)
       const address = email.trim()
@@ -76,10 +76,8 @@ export function createPasswordRecovery({
     return exclusive(async () => {
       signal?.throwIfAborted()
       const record = current()
-      if (typeof token !== 'string' || token.length !== OTP_LENGTH || /\D/.test(token))
-        throw new AuthFeedback(`Please enter all ${OTP_LENGTH} digits.`)
-      if (!otpCountdown(record, Date.now()).expires)
-        throw new AuthFeedback('This code has expired. Please request a new one.')
+      const invalid = otp(token, record)
+      if (invalid) throw new AuthFeedback(invalid)
 
       await session.verify(record.email, token, () =>
         !signal?.aborted && pending.read() === record,
