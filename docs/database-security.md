@@ -1,12 +1,12 @@
 # MonerKhata database authorization
 
-Backend 8.2–8.7 is authored and tested locally. Cloud execution and verification are pending. Browser-local notes remain separate from PostgreSQL. Frontend route guards control navigation and cannot protect database rows from API requests.
+Phase 8.9 deployed all four authorization migrations to production. Phase 8.10 verified access through the Data API. Browser-local notes remain separate from PostgreSQL. Frontend route guards control navigation and cannot protect database rows from API requests.
 
 ## Migration order and assumptions
 
-The [first five migrations](database-setup.md#migration-progress) create three RLS-enabled tables, indexes, constraints and the signup trigger. They define no application policies or explicit table grants. The [historical hosted audit](database-verification.md#production-access) recorded extra administrative privileges. Actual hosted permissions, memberships and ownership have not been rechecked during this phase.
+The [first five migrations](database-setup.md#migration-progress) create three RLS-enabled tables, indexes, constraints and the signup trigger. They define no application policies or explicit table grants. The [historical hosted audit](database-verification.md#production-access) recorded extra administrative privileges. The Phase 8.12 read-only audit confirmed the expected policies, ownership, role memberships and effective grants.
 
-Apply these files in order after the five existing versions.
+The next four migrations follow those five versions in production.
 
 1. [20270102155205_configure_api_permissions.sql](../supabase/migrations/20270102155205_configure_api_permissions.sql) checks enabled RLS and stops on existing policies. Permissive policies can combine with OR. Resolve unexpected policies separately before proceeding.
 2. [20270102155212_create_profiles_rls_policies.sql](../supabase/migrations/20270102155212_create_profiles_rls_policies.sql) checks profile identity.
@@ -43,10 +43,10 @@ The [Auth trigger](../supabase/migrations/20261230174858_initialize_new_users.sq
 
 The fixture uses a common trusted migration owner. The definer must retain insert and conflict-handling privileges and the ability to write through RLS, as a table owner without FORCE RLS can. Direct EXECUTE remains revoked from PUBLIC, anon and authenticated. API clients never need to insert profiles or settings.
 
-## Reproduce and deploy later
+## Verification and coverage
 
 Run `npm run test:db` after installing dependencies. Each test file uses an in-memory PGlite database. The original default-deny suite stops at the fifth migration. Other suites apply the full sorted history. The privilege suite first simulates broad grants before the sixth migration. Tests use transaction-local roles and synthetic request subjects, assert active RLS and restricted role attributes, and roll back each case. They distinguish privilege errors, policy violations and filtered results, then check stored rows. No project credentials are needed.
 
 PGlite exercises PostgreSQL policies but simulates Auth and does not exercise JWT validation, PostgREST, hosted grants or real sessions. Storage object policies, sharing and frontend synchronization remain future work.
 
-For a separately authorized deployment, confirm the target and migration history, recheck owners, role inheritance, grants, trigger rights and existing policies, then review a remote dry run for exactly the four expected versions. Stop on drift. After deployment approval, apply the reviewed versions in order, compare effective permissions and policies with the matrix, and verify signup and isolation with two independent test sessions and an unauthenticated client.
+The [live runner](security/live-rls-testing.md) recorded 110 passes and three safety exclusions with two existing accounts. Both disposable notes were removed and both test sessions signed out locally. Fresh signup, permanent profile and settings creation or deletion, anonymous writes to those tables and anonymous note creation were excluded. Protected column grants blocked ownership edits before the UPDATE policy could check a replacement owner. The isolated suite covers that policy separately.

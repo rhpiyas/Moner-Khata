@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { randomUUID } from 'node:crypto'
-import { mkdtemp, readFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { URL } from 'node:url'
 import { origin } from './clients.mjs'
@@ -113,7 +113,7 @@ async function simulate(mode = '') {
   return { report, notes, logins, logouts, writes }
 }
 
-test('full SDK flow, isolated anonymous client, owner lifecycle and sanitized reports', async () => {
+test('full SDK flow, isolated anonymous client, owner lifecycle and sanitized reports', async t => {
   const { report, notes, logouts } = await simulate()
   assert.deepEqual(report.results.filter(r => !['PASS', 'SKIPPED'].includes(r.result)), [])
   assert.equal(report.exit, 0)
@@ -121,6 +121,7 @@ test('full SDK flow, isolated anonymous client, owner lifecycle and sanitized re
   assert.equal(notes.length, 0)
   assert.ok(report.results.some(r => r.actual === 'Zero rows'))
   const dir = await mkdtemp(tmpdir() + '/offline-rls-')
+  t.after(() => rm(dir, { recursive: true, force: true }))
   await writeReport(report, dir)
   assert.deepEqual(JSON.parse(await readFile(dir + '/live-rls-report.json')), report)
   assert.match(await readFile(dir + '/live-rls-report.md', 'utf8'), /সফল/)
