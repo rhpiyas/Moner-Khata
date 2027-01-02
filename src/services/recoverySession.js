@@ -1,5 +1,14 @@
 import { sessionIdentity } from './sessionIdentity.js'
-import { AuthFeedback, recoveryError } from '../utils/authErrors.js'
+import { exclusive } from './exclusive.js'
+import { newPassword } from '../utils/authValidation.js'
+import { AuthFeedback, recoveryError, resetExpired } from '../utils/authErrors.js'
+
+function sessionEnded(error) {
+  return error?.name === 'AuthSessionMissingError' || error?.status === 401 ||
+    ['session_not_found', 'session_expired', 'bad_jwt', 'refresh_token_not_found',
+      'refresh_token_already_used', 'reauthentication_needed',
+      'reauthentication_not_valid'].includes(error?.code)
+}
 
 function matches(session, attempt) {
   const identity = sessionIdentity(session)
@@ -17,27 +26,87 @@ export function createRecoverySession(openAuth) {
     for (const listener of listeners) listener()
   }
 
-  async function discard(attempt) {
-    if (active !== attempt) return
-    active = undefined
+  async function finish(attempt, outcome) {
+    if (active !== attempt || attempt.closing) return
+    attempt.closing = true
     clearTimeout(attempt.timer)
     attempt.subscription?.unsubscribe()
-    if (snapshot) publish(null)
+    if (outcome) publish('closing')
+    let failed
     try {
-      await attempt.auth.signOut({ scope: 'local' })
+      const result = await attempt.auth.signOut({ scope: 'local' })
+      failed = !result || !!result.error
     } catch {
-      // Only this short-lived, non-persistent SDK instance owns the session.
-    } finally {
-      await attempt.auth.dispose()
+      failed = true
     }
+    // Local sign-out can succeed before server revocation fails. Never
+    // retry a successful password update, even if cleanup needs a retry.
+    if (failed && outcome && outcome !== 'expired') {
+      let removed = false
+      try {
+        const { data, error } = await attempt.auth.getSession()
+        removed = !error && data.session === null
+      } catch {
+        // Keep the retry available if local removal is uncertain.
+      }
+      if (!removed) {
+        attempt.closing = false
+        attempt.retry = outcome
+        publish(outcome === 'completed' ? 'updated-retry' : 'cancel-retry')
+        return
+      }
+      outcome = outcome === 'completed' ? 'updated-warning' : 'cancel-warning'
+    }
+    active = undefined
+    await attempt.auth.dispose()
+    if (outcome) publish(outcome)
   }
 
   function invalidate() {
     if (!active) return
-    active.invalid = true
-    // Never call back into Auth synchronously from an SDK event.
     const attempt = active
-    if (snapshot === 'ready') queueMicrotask(() => discard(attempt))
+    attempt.invalid = true
+    // Never call back into Auth synchronously from an SDK event.
+    if (snapshot === 'ready' && !attempt.updating)
+      queueMicrotask(() => finish(attempt, 'expired'))
+  }
+
+  function cancelPasswordRecovery() {
+    return exclusive(async () => {
+      if (!active || active.updating || !snapshot) return
+      await finish(active, active.retry ?? 'cancelled')
+    })
+  }
+
+  function updateRecoveredPassword({ password = '' }, signal) {
+    return exclusive(async () => {
+      signal?.throwIfAborted()
+      const attempt = active
+      if (snapshot !== 'ready' || !attempt || attempt.invalid)
+        throw new AuthFeedback(resetExpired)
+      const invalid = newPassword(password)
+      if (invalid) throw new AuthFeedback(invalid)
+
+      attempt.updating = true
+      try {
+        const result = await attempt.auth.getSession()
+        if (result.error) throw result.error
+        if (attempt.invalid || !matches(result.data?.session, attempt))
+          throw { code: 'session_expired' }
+        signal?.throwIfAborted()
+        const { data, error } = await attempt.auth.updateUser({ password })
+        if (error) throw error
+        if (data?.user?.id !== attempt.id) throw { code: 'session_expired' }
+      } catch (error) {
+        attempt.updating = false
+        if (attempt.invalid || sessionEnded(error)) {
+          await finish(attempt, 'expired')
+          return
+        }
+        throw new AuthFeedback(recoveryError(error, 'update'))
+      }
+      await finish(attempt, 'completed')
+    })
   }
 
   async function verify(email, token, current) {
@@ -75,12 +144,17 @@ export function createRecoverySession(openAuth) {
       }
       publish('ready')
     } catch (error) {
-      await discard(attempt)
+      await finish(attempt)
       throw new AuthFeedback(recoveryError(error, 'verify'))
     }
   }
 
   return {
+    updateRecoveredPassword,
+    cancelPasswordRecovery,
+    clearOutcome() {
+      if (!active && snapshot) publish(null)
+    },
     verify,
     invalidate,
     getSnapshot: () => snapshot,
