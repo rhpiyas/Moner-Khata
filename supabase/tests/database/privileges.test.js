@@ -22,7 +22,7 @@ for (const [table, fields] of Object.entries(editable)) {
           SELECT relrowsecurity AS rls, has_schema_privilege('public', 'USAGE') AS usage,
                  has_table_privilege(oid, 'SELECT') AS readable,
                  has_table_privilege(oid, 'DELETE') AS removable,
-                 has_table_privilege(oid, 'INSERT, UPDATE, TRUNCATE, REFERENCES, TRIGGER') AS broad
+                 has_table_privilege(oid, 'INSERT, UPDATE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN') AS broad
           FROM pg_class WHERE oid = $1::regclass
         `, [name]), { rls: true, usage: true, readable: authenticated,
           removable: authenticated && notes, broad: false })
