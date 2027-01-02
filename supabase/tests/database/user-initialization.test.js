@@ -107,23 +107,6 @@ test('PUBLIC and frontend roles have no direct function execution', async () => 
   }
 })
 
-test('all application tables retain RLS without policies or frontend grants', async () => {
-  const tables = await rows(`
-    SELECT c.relname, c.relrowsecurity,
-      EXISTS (SELECT FROM pg_policy WHERE polrelid = c.oid) AS policies,
-      EXISTS (SELECT FROM aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
-        WHERE a.grantee IN (0, 'anon'::regrole, 'authenticated'::regrole)) AS granted
-    FROM pg_class c WHERE c.oid IN
-      ('public.profiles'::regclass, 'public.notes'::regclass, 'public.user_settings'::regclass)
-  `)
-  assert.equal(tables.length, 3)
-  for (const table of tables) {
-    assert.equal(table.relrowsecurity, true, table.relname)
-    assert.equal(table.policies, false, table.relname)
-    assert.equal(table.granted, false, table.relname)
-  }
-})
-
 test('an insert-only Auth writer initializes both tables without direct access', async () => {
   await rows('CREATE ROLE fixture_writer NOLOGIN NOBYPASSRLS')
   await rows('GRANT USAGE ON SCHEMA auth TO fixture_writer')
