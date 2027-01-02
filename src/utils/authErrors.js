@@ -47,8 +47,8 @@ export function loginError(error) {
   return 'Unable to log in right now. Please try again later.'
 }
 
-export function sessionFailure(error) {
-  if (
+export function isExpiredSession(error) {
+  return (
     [
       'session_not_found',
       'session_expired',
@@ -59,6 +59,10 @@ export function sessionFailure(error) {
     error?.name === 'AuthSessionMissingError' ||
     error?.status === 401
   )
+}
+
+export function sessionFailure(error) {
+  if (isExpiredSession(error))
     return {
       status: 'error',
       message: 'Your session has expired. Please sign in again.',
@@ -175,4 +179,39 @@ export function signupOtpError(error, resend = false) {
   )
     return 'The verification code is invalid or has expired.'
   return 'We couldn’t verify your email. Please try again.'
+}
+
+export const resetExpired =
+  'Your password reset session has expired. Please request a new code.'
+
+export function recoveryError(error, operation) {
+  const reason = requestError(error)
+  if (reason === rateLimit || error?.code === 'over_email_send_rate_limit')
+    return 'Too many requests. Please wait a moment and try again.'
+  const offline = reason === connection || error?.name === 'TypeError'
+  if (operation === 'update' && (offline || reason === timeout)) {
+    const problem = offline ? connection : timeout
+    return problem + ' We couldn’t confirm the change. Try logging in with the new password before retrying.'
+  }
+  if (offline) return connection + (operation === 'send' ? checkInbox : '')
+  if (reason === timeout)
+    return timeout + (operation === 'send' ? checkInbox : ' Please try again.')
+  switch (error?.code) {
+    case 'missing_configuration':
+    case 'email_provider_disabled':
+    case 'otp_disabled':
+      return 'Password recovery is currently unavailable.'
+    case 'email_address_invalid':
+      return 'Please enter a valid email address.'
+    case 'same_password':
+      return 'Please choose a different password.'
+    case 'weak_password':
+      return 'Please choose a stronger password with at least 8 characters.'
+    case 'session_expired':
+      return resetExpired
+  }
+  if (error?.status >= 500 || error?.code === 'unexpected_failure')
+    return 'Password recovery is temporarily unavailable. Please try again later.'
+  if (operation === 'verify') return signupOtpError(error)
+  return 'Something went wrong. Please try again.'
 }

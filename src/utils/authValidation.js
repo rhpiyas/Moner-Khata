@@ -1,4 +1,5 @@
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../constants/auth.js'
+import { otpCountdown } from './otpTime.js'
+import { OTP_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../constants/auth.js'
 
 export function fullName(value) {
   const name = value.trim()
@@ -49,4 +50,12 @@ export function newPassword(value) {
 export function confirmation(value, { password }) {
   if (!value) return 'Please confirm your password.'
   if (value !== password) return 'Passwords do not match.'
+}
+
+export function otp(token, record) {
+  if (typeof token !== 'string' || token.length !== OTP_LENGTH || /\D/.test(token))
+    return `Please enter all ${OTP_LENGTH} digits.`
+  // Login continuation can have an unknown issue time. Auth checks that code.
+  if (otpCountdown(record, Date.now()).expires === 0)
+    return 'This code has expired. Please request a new one.'
 }

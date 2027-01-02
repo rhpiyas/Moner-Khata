@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSignupOtp } from '../src/services/signupOtp.js'
-import { createPendingSignup } from '../src/services/pendingSignup.js'
+import { createPendingSignup } from '../src/services/pendingOtp.js'
 import { createSessionStore } from '../src/services/sessionStore.js'
 import { AuthFeedback } from '../src/utils/authErrors.js'
 
@@ -295,4 +295,11 @@ test('a resumed login accepts an existing code or starts both clocks on accepted
   assert.equal(replacement.expiresAt, Date.now() + 300000)
   await assert.rejects(flow.resendSignupOtp(), /wait/)
   assert.equal(sends, 2)
+})
+
+test('signup refuses both verification and resend for a recovery challenge', async () => {
+  const record = { purpose: 'recovery', email, issuedAt: Date.now() - 61000, expiresAt: Date.now() + 239000 }
+  const flow = createSignupOtp({}, { read: () => record })
+  await assert.rejects(flow.verifySignupOtp('012345'), /Sign Up/)
+  await assert.rejects(flow.resendSignupOtp(), /Sign Up/)
 })

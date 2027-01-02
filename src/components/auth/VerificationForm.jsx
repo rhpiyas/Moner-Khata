@@ -39,6 +39,7 @@ export default function VerificationForm({
     event.preventDefault()
     if (expires === 0 || pending) return
     setResendFailed(false)
+    setResentAt(null)
     const missing = digits.indexOf('')
     if (missing !== -1) {
       setError(`Please enter the complete ${OTP_LENGTH}-digit code.`)
@@ -63,6 +64,7 @@ export default function VerificationForm({
   function resend() {
     if (cooldown || pending) return
     setResendFailed(false)
+    setResentAt(null)
     run(
       'resend',
       resendCode,

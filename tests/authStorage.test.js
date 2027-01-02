@@ -154,3 +154,23 @@ test('storage access revoked after startup requests an SDK recheck without throw
   stop()
   assert.deepEqual(changes, [true])
 })
+
+test('numeric recovery leaves existing Google PKCE slots and login storage intact', async () => {
+  const { page } = setup()
+  const { storage, storageKey, withRecoveryRequest, write, read } = page()
+  write('other login')
+  for (const suffix of ['-code-verifier', '-flows-code-verifier', '-flow-id-code-verifier']) {
+    const key = storageKey + suffix
+    storage.setItem(key, 'google')
+    await assert.rejects(withRecoveryRequest(async () => {
+      assert.equal(storage.getItem(key), null)
+      storage.setItem(key, 'recovery')
+      assert.equal(storage.getItem(key), 'recovery')
+      storage.removeItem(key)
+      assert.equal(storage.getItem(key), null)
+      throw Error('interrupted')
+    }), /interrupted/)
+    assert.equal(storage.getItem(key), 'google')
+    assert.equal(read(), 'other login')
+  }
+})

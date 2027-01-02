@@ -2,15 +2,17 @@ import { OTP_EXPIRY_SECONDS } from '../constants/auth.js'
 import { email as validateEmail } from '../utils/authValidation.js'
 import maskEmail from '../utils/maskEmail.js'
 
-const key = 'monerkhata.auth.pendingSignup'
+const signupKey = 'monerkhata.auth.pendingSignup'
+const recoveryKey = 'monerkhata.auth.pendingRecovery'
 const retention = 30 * 60 * 1000
 const lifetime = OTP_EXPIRY_SECONDS * 1000
 
-function valid(record, now) {
+function valid(record, now, purpose) {
   const start = record?.resumedAt ?? record?.issuedAt
   const fields = record && Object.keys(record).filter((key) => key !== 'remember')
   return (
-    record?.purpose === 'signup' &&
+    record?.purpose === purpose &&
+    (purpose === 'signup' || (!('remember' in record) && !('resumedAt' in record))) &&
     (record.remember === undefined || typeof record.remember === 'boolean') &&
     typeof record.email === 'string' &&
     record.email === record.email.trim() &&
@@ -26,6 +28,16 @@ function valid(record, now) {
 }
 
 export function createPendingSignup(storage = globalThis, now = Date.now) {
+  return createPendingOtp('signup', signupKey, storage, now)
+}
+
+export function createPendingRecovery(storage = globalThis, now = Date.now) {
+  const { begin, issue, read, getSnapshot, subscribe, clear } =
+    createPendingOtp('recovery', recoveryKey, storage, now)
+  return { begin, issue, read, getSnapshot, subscribe, clear }
+}
+
+function createPendingOtp(purpose, key, storage, now) {
   let revision = 0
   let current = null
   let presentation = null
@@ -64,7 +76,7 @@ export function createPendingSignup(storage = globalThis, now = Date.now) {
     clear()
     const start = revision
     return (email) => {
-      if (revision !== start) throw new Error('Signup is no longer active')
+      if (revision !== start) throw new Error('Verification is no longer active')
       return issue(email)
     }
   }
@@ -72,7 +84,7 @@ export function createPendingSignup(storage = globalThis, now = Date.now) {
   function issue(email, remember) {
     const issuedAt = now()
     return save({
-      purpose: 'signup',
+      purpose,
       email,
       issuedAt,
       expiresAt: issuedAt + lifetime,
@@ -88,11 +100,11 @@ export function createPendingSignup(storage = globalThis, now = Date.now) {
       if (remember === undefined || previous.remember === remember) return presentation
       return save({ ...previous, remember })
     }
-    return save({ purpose: 'signup', email, resumedAt: now(), remember })
+    return save({ purpose, email, resumedAt: now(), remember })
   }
 
   function save(record) {
-    if (!valid(record, now())) throw new Error('Invalid signup context')
+    if (!valid(record, now(), purpose)) throw new Error('Invalid verification context')
     try {
       // A failed write must not restore the previous address on refresh.
       storage.sessionStorage.removeItem(key)
@@ -105,7 +117,7 @@ export function createPendingSignup(storage = globalThis, now = Date.now) {
   }
 
   function read() {
-    if (current && !valid(current, now())) clear()
+    if (current && !valid(current, now(), purpose)) clear()
     return current
   }
 
@@ -113,7 +125,7 @@ export function createPendingSignup(storage = globalThis, now = Date.now) {
     const raw = storage.sessionStorage.getItem(key)
     if (raw !== null) {
       const record = JSON.parse(raw)
-      if (valid(record, now())) update(record)
+      if (valid(record, now(), purpose)) update(record)
       else clear()
     }
   } catch {

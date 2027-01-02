@@ -6,6 +6,8 @@ import VerificationForm from '../../components/auth/VerificationForm'
 import { OTP_LENGTH } from '../../constants/auth'
 import {
   authService,
+  recovery,
+  recoveryChallenge,
   signupChallenge,
   verifySignupOtp,
   resendSignupOtp,
@@ -19,9 +21,29 @@ export default function VerifyEmailPage() {
     signupChallenge.subscribe,
     signupChallenge.getSnapshot,
   )
-  const recovery = authService?.getChallenge()
-  if (state?.purpose === 'recovery' && recovery)
-    return <DemoRecovery challenge={recovery} />
+  const challenge = useSyncExternalStore(
+    recoveryChallenge.subscribe,
+    recoveryChallenge.getSnapshot,
+  )
+  const demo = authService?.getChallenge()
+  if (state?.purpose === 'recovery' && demo)
+    return <DemoRecovery challenge={demo} />
+
+  if (recovery && challenge && !registration && !fromLogin)
+    return (
+      <VerificationForm
+        key="recovery"
+        initial={challenge}
+        backTo="/forgot-password"
+        onBack={recoveryChallenge.clear}
+        instruction={`Enter the ${OTP_LENGTH}-digit code to reset the password for`}
+        verifyCode={recovery.verifyRecoveryOtp}
+        resendCode={recovery.resendRecoveryOtp}
+        resendNotice="If the account exists, check your email for a new reset code."
+      />
+    )
+  if (state?.purpose === 'recovery')
+    return <Navigate to="/forgot-password" replace />
 
   if (signupOtpEnabled && signup)
     return (
@@ -41,7 +63,7 @@ export default function VerifyEmailPage() {
     return <Navigate to="/signup" replace />
   if (registration?.status === 'pending' || registration?.status === 'session')
     return <RegistrationResult registration={registration} />
-  if (recovery) return <DemoRecovery challenge={recovery} />
+  if (demo) return <DemoRecovery challenge={demo} />
   return <Navigate to={signupOtpEnabled ? '/signup' : '/login'} replace />
 }
 

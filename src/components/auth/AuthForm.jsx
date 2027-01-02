@@ -1,7 +1,6 @@
 import { Mail } from 'lucide-react'
 import { TextInput } from '../ui/Fields'
 import { Button } from '../ui/Actions'
-import { authService } from '../../services/authService'
 import GoogleAuthButton from './GoogleAuthButton'
 import './forms.css'
 
@@ -28,7 +27,6 @@ export function AuthForm({
   pending,
   error,
   feedbackAction,
-  available = Boolean(authService),
   google,
   className = '',
 }) {
@@ -38,7 +36,7 @@ export function AuthForm({
       aria-labelledby="auth-title"
       aria-describedby={error ? 'auth-feedback' : undefined}
       noValidate
-      onSubmit={available ? onSubmit : (e) => e.preventDefault()}
+      onSubmit={onSubmit}
     >
       <header>
         <h1 id="auth-title">{title}</h1>
@@ -51,12 +49,11 @@ export function AuthForm({
         </p>
       )}
       {feedbackAction}
-      {!available && <p>This action is only available in the local demo.</p>}
       <div className="auth-actions">
         <Button
           type="submit"
           loading={pending}
-          disabled={!available || google?.loading}
+          disabled={google?.loading}
         >
           {pending ? loading : action}
         </Button>

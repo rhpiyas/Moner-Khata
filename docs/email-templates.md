@@ -1,6 +1,6 @@
 # MonerKhata authentication emails
 
-The owner installed and tested the branded signup email. Recovery and email change templates are prepared for later backend phases. The templates work independently of React, Vite, SMTP credentials and a running Supabase project. No script here updates a hosted project or sends mail.
+The owner installed and tested the branded signup email. The owner installed and previewed the branded Reset password template with `{{ .Token }}` and hosted artwork. The owner reported completing live recovery in Phase 7.8. See the [recovery regression checks](authentication.md#recovery-regression-checks). Email change remains future work. The templates work independently of React, Vite, SMTP credentials and a running Supabase project. No script here updates a hosted project or sends mail.
 
 ## Review the designs locally
 
@@ -25,7 +25,7 @@ Each directory below contains `confirmation.html`, `recovery.html` and `email_ch
 | Public HTTPS images | Six boxes with length guard | `tmp/emails/hosted/` after building with a URL |
 | Public HTTPS images | Single token only | `tmp/emails/hosted/simple/` after building with a URL |
 
-For a future signup template update, build the illustrated version below. In Supabase **Authentication → Emails → Confirm signup**, paste the **entire** `tmp/emails/hosted/confirmation.html` into the HTML editor. Set the subject from the table, check the preview and save. Leave recovery and email change inactive. The generated HTML includes a short hidden inbox preview.
+For a future signup template update, build the illustrated version below. In Supabase **Authentication → Emails → Confirm signup**, paste the **entire** `tmp/emails/hosted/confirmation.html` into the HTML editor. Set the subject from the table, check the preview and save. Leave the installed recovery template unchanged and email change inactive. The generated HTML includes a short hidden inbox preview.
 
 | File | Supabase Dashboard | Subject |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ Check the successful build message and inspect the absolute URLs in `tmp/emails/
 
 1. Supabase Auth generates the OTP and renders the email using [its email template variables](https://supabase.com/docs/guides/auth/auth-email-templates).
 2. Resend delivers the resulting message.
-3. The [opt-in signup form](signup-otp.md) collects the entered OTP and asks Supabase to verify it. The email contains no link, button or verification logic.
+3. The [signup](signup-otp.md) or [recovery](authentication.md#password-recovery) form submits the digits to Supabase with the corresponding verification type. The email contains no link, button or verification logic.
 
 The only input is `{{ .Token }}`. For six ASCII digits, `{{ if eq (len .Token) 6 }}` guards six [Go string slices](https://pkg.go.dev/text/template#hdr-Functions), starting with `{{ slice .Token 0 1 }}` and ending with `{{ slice .Token 5 6 }}`. No integer conversion occurs, so initial zeros survive. Adjacent spans avoid spaces and table-cell separators when copying. Client-specific selection and autofill can still vary.
 
@@ -94,4 +94,4 @@ The 580px fluid card uses presentation tables, inline mobile defaults, solid col
 - Check that Confirm email is enabled and the project can edit templates. [Supabase documents a custom sender requirement](https://supabase.com/docs/guides/auth/auth-email-templates#hosted-projects) for some newer Free projects using its built-in email service. SMTP setup remains separate.
 - Validate the selected files with the hosted renderer. Confirm the delivered codes, leading zeros, real expiry, both email-change recipients and the matching frontend flows in an authorized test environment.
 - Inspect Gmail web, Android and iOS, Apple Mail, Outlook web and desktop with images on and blocked. Check narrow screens, selection, mobile autofill, dark mode and inbox previews. Outlook may flatten the spans or ignore maximum widths and rounded corners. Clients may remove backgrounds, override colors or suppress preview text. Use the simple version if needed.
-- The owner verified live signup delivery and rendering. Other mail clients, recovery and email change require separate verification.
+- The owner verified live signup delivery and rendering. Repeat recovery checks after template or SMTP changes. Other mail clients and email change require separate verification.

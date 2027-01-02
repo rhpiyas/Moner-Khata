@@ -33,7 +33,6 @@ export default function LoginPage() {
   return (
     <>
       <AuthForm
-        available
         google={google}
         title="Welcome back"
         description={demoEnabled ? 'Local demo only. Use the demo account.' : undefined}
@@ -79,7 +78,9 @@ export default function LoginPage() {
         </div>
       </AuthForm>
       <RecoveryNotice event="reset">
-        Demo reset successful. Use the original demo login.
+        {demoEnabled
+          ? 'Demo reset successful. Use the original demo login.'
+          : 'Your password has been reset successfully. Please log in with your new password.'}
       </RecoveryNotice>
     </>
   )
