@@ -21,7 +21,10 @@ export function clients(env, transport = globalThis.fetch) {
           actor.expires > Date.now() + 5000)
       } else {
         available(['/auth/v1/token', '/auth/v1/user', '/auth/v1/logout'].includes(url.pathname))
-        if (url.pathname.endsWith('/token')) available(url.searchParams.get('grant_type') === 'password')
+        if (url.pathname.endsWith('/token') && url.searchParams.get('grant_type') !== 'password') {
+          // A thrown network error would cause the SDK to retry token refresh.
+          return globalThis.Response.json({ message: 'Refresh disabled' }, { status: 400 })
+        }
         if (url.pathname.endsWith('/logout')) available(url.searchParams.get('scope') === 'local')
       }
       const timeout = globalThis.AbortSignal.timeout(15000)
