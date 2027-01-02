@@ -171,6 +171,8 @@ test('forged reset state, protected routes, cancellation and reset reload fail c
   await go('/reset-password')
   await page.getByText(/reset session has expired/).waitFor()
   await request(page)
+  await go('/notes')
+  await page.waitForURL('**/verify-email')
   await verify(page)
   await go('/notes')
   await page.waitForURL('**/reset-password')

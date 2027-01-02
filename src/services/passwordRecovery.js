@@ -4,7 +4,9 @@ import { otpCountdown } from '../utils/otpTime.js'
 import { OTP_LENGTH } from '../constants/auth.js'
 import { exclusive } from './exclusive.js'
 
-export function createPasswordRecovery({ auth, storage, pending, clearSignup, session }) {
+export function createPasswordRecovery({
+  auth, storage, pending, clearSignup, session,
+}) {
   async function send(email, signal) {
     signal?.throwIfAborted()
     try {
@@ -14,13 +16,16 @@ export function createPasswordRecovery({ auth, storage, pending, clearSignup, se
         ? await storage.withRecoveryRequest(request)
         : await request()
       if (error) throw error
-      if (error !== null || !data || typeof data !== 'object' || data.session)
+      if (error !== null || !data || typeof data !== 'object' ||
+          Array.isArray(data) || data.session || data.user)
         throw { code: 'invalid_response' }
     } catch (error) {
       // An account-specific refusal gets the same conditional UI as acceptance.
       // Never conceal a transport failure or a throttled request.
-      if (!['user_not_found', 'user_banned', 'email_not_confirmed'].includes(error?.code) ||
-          error.status === 0 || error.status === 429 || error.status >= 500)
+      const privateReply = ['user_not_found', 'user_banned', 'email_not_confirmed']
+        .includes(error?.code)
+      if (!privateReply || error.status === 0 || error.status === 408 ||
+          error.status === 429 || error.status >= 500)
         throw new AuthFeedback(recoveryError(error, 'send'))
     }
     signal?.throwIfAborted()
@@ -32,6 +37,12 @@ export function createPasswordRecovery({ auth, storage, pending, clearSignup, se
       if (invalid) throw new AuthFeedback(invalid)
       const address = email.trim()
       clearSignup()
+      // Browser Back can reopen the form while the first code is still valid.
+      const previous = pending.read()
+      if (previous?.email.toLowerCase() === address.toLowerCase()) {
+        if (otpCountdown(previous, Date.now()).cooldown) return pending.getSnapshot()
+        return resend(previous, signal)
+      }
       const issue = pending.begin()
       await send(address, signal)
       return issue(address)
@@ -45,15 +56,19 @@ export function createPasswordRecovery({ auth, storage, pending, clearSignup, se
     return record
   }
 
+  async function resend(record, signal) {
+    await send(record.email, signal)
+    if (current() !== record)
+      throw new AuthFeedback('This verification request is no longer active.')
+    return pending.issue(record.email)
+  }
+
   function resendRecoveryOtp(signal) {
     return exclusive(async () => {
       const record = current()
       if (otpCountdown(record, Date.now()).cooldown)
         throw new AuthFeedback('Please wait before requesting another code.')
-      await send(record.email, signal)
-      if (current() !== record)
-        throw new AuthFeedback('This verification request is no longer active.')
-      return pending.issue(record.email)
+      return resend(record, signal)
     })
   }
 

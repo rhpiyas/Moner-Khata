@@ -1,6 +1,6 @@
 import AuthCallbackPage from '../pages/auth/AuthCallbackPage'
 import { callbackPath } from '../services/googleAuth'
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react'
 import {
   Navigate,
   useLocation,
@@ -21,7 +21,7 @@ import SignupPage from '../pages/auth/SignupPage'
 import { CollectionSkeleton, PageSkeleton } from '../components/ui/Placeholders'
 import useAuth from '../hooks/useAuth'
 import useRecovery from '../hooks/useRecovery'
-import { recoverySession, sessions } from '../services/authService'
+import { recoveryChallenge, recoverySession, sessions } from '../services/authService'
 
 import PageTitle from './PageTitle'
 import Problem from './Problem'
@@ -36,6 +36,10 @@ const EditorPage = lazy(() => import('../editor/EditorPage'))
 function AppLayout() {
   const { status, identity, message } = useAuth()
   const recovery = useRecovery()
+  const pending = useSyncExternalStore(
+    recoveryChallenge.subscribe,
+    recoveryChallenge.getSnapshot,
+  )
   if (recovery) return <Navigate to="/reset-password" replace />
   if (status === 'initializing') return <PageSkeleton page="notebook" />
   if (status === 'unavailable')
@@ -48,6 +52,7 @@ function AppLayout() {
         </button>
       </main>
     )
+  if (!identity && pending) return <Navigate to="/verify-email" replace />
   if (!identity) return <Navigate to="/login" replace />
   return (
     <Suspense fallback={<PageSkeleton page="notebook" />}>

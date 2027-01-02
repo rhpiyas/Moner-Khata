@@ -90,9 +90,11 @@ test('account-specific replies share conditional feedback without hiding network
   response = accepted
   const expected = await requestPasswordRecovery({ email })
   for (const code of ['user_not_found', 'user_banned', 'email_not_confirmed']) {
+    pending.clear()
     response = { data: null, error: { code, message: 'private' } }
     assert.deepEqual(await requestPasswordRecovery({ email }), expected)
   }
+  pending.clear()
   for (const [error, hint] of [
     [{ status: 0 }, /internet/], [{ status: 429 }, /Too many/],
     [{ code: 'over_email_send_rate_limit' }, /Too many/],
@@ -152,4 +154,15 @@ test('wrong purpose and non-six-digit inputs cannot reach Auth', async (t) => {
   pending.issue(email)
   for (const token of [null, 123456, '', '12345', '1234567', '12a345', '১২৩৪৫৬'])
     await assert.rejects(verifyRecoveryOtp(token), /6 digits/)
+})
+
+test('returning to the same address during cooldown resumes without another email', async (t) => {
+  const flow = setup(t)
+  const original = await flow.requestPasswordRecovery({ email })
+  t.mock.timers.tick(59000)
+  assert.equal(await flow.requestPasswordRecovery({ email: email.toLowerCase() }), original)
+  assert.equal(flow.calls.length, 1)
+  t.mock.timers.tick(1000)
+  await flow.requestPasswordRecovery({ email })
+  assert.deepEqual(flow.calls, [[email], [email]])
 })
