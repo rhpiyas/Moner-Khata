@@ -47,7 +47,12 @@ function Cleanup({ status }) {
             >
               Retry sign-out
             </Button>
-          ) : <BackLink onClick={recoverySession.clearOutcome} />}
+          ) : (
+            <BackLink onClick={(event) => {
+              event.preventDefault()
+              recoverySession.acknowledgeWarning()
+            }} />
+          )}
           {error && <p role="alert">{error}</p>}
         </>
       )}

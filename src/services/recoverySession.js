@@ -159,6 +159,9 @@ export function createRecoverySession(openAuth) {
   return {
     updateRecoveredPassword,
     cancelPasswordRecovery,
+    acknowledgeWarning() {
+      if (!active && snapshot?.endsWith('-warning')) publish('cancelled')
+    },
     clearOutcome() {
       if (!active && snapshot) publish(null)
     },
