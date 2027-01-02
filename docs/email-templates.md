@@ -1,6 +1,6 @@
 # MonerKhata authentication emails
 
-The owner installed and tested the branded signup email. The owner installed and previewed the branded Reset password template with `{{ .Token }}` and hosted artwork. Live recovery delivery still needs [Phase 7.8 verification](authentication.md#phase-78-owner-checklist). Email change remains future work. The templates work independently of React, Vite, SMTP credentials and a running Supabase project. No script here updates a hosted project or sends mail.
+The owner installed and tested the branded signup email. The owner installed and previewed the branded Reset password template with `{{ .Token }}` and hosted artwork. The owner reported completing live recovery in Phase 7.8. See the [recovery regression checks](authentication.md#recovery-regression-checks). Email change remains future work. The templates work independently of React, Vite, SMTP credentials and a running Supabase project. No script here updates a hosted project or sends mail.
 
 ## Review the designs locally
 
@@ -94,4 +94,4 @@ The 580px fluid card uses presentation tables, inline mobile defaults, solid col
 - Check that Confirm email is enabled and the project can edit templates. [Supabase documents a custom sender requirement](https://supabase.com/docs/guides/auth/auth-email-templates#hosted-projects) for some newer Free projects using its built-in email service. SMTP setup remains separate.
 - Validate the selected files with the hosted renderer. Confirm the delivered codes, leading zeros, real expiry, both email-change recipients and the matching frontend flows in an authorized test environment.
 - Inspect Gmail web, Android and iOS, Apple Mail, Outlook web and desktop with images on and blocked. Check narrow screens, selection, mobile autofill, dark mode and inbox previews. Outlook may flatten the spans or ignore maximum widths and rounded corners. Clients may remove backgrounds, override colors or suppress preview text. Use the simple version if needed.
-- The owner verified live signup delivery and rendering. Other mail clients, recovery and email change require separate verification.
+- The owner verified live signup delivery and rendering. Repeat recovery checks after template or SMTP changes. Other mail clients and email change require separate verification.

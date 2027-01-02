@@ -67,7 +67,7 @@ The form prevents repeated submissions. The shared request lock covers password 
 
 ## Project configuration
 
-The flag controls signup codes only. Recovery works independently. Supabase controls the email content and validates the code.
+The flag controls signup codes only. Recovery works independently. Both services validate the challenge purpose before verification or resend. Starting recovery clears the previous signup challenge. Supabase controls the email content and validates the code.
 
 - The owner enabled new users, email/password signup, email confirmation and Google OAuth. The password minimum is eight characters with no required character classes. The app preserves spaces and compares confirmation exactly.
 - Supabase [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) uses Resend with verified DNS for `monerkhata.rhpiyas.work`. The sender is MonerKhata (`noreply@monerkhata.rhpiyas.work`). Keep SMTP credentials in Supabase only.

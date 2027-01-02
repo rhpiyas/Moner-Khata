@@ -6,7 +6,7 @@ MonerKhata is a personal notebook for writing in Bengali and English. Warm paper
 
 Sign in with Google or [email and password](docs/authentication.md#email-and-password-login). A [six-digit email code](docs/signup-otp.md) confirms signup. [Supabase Auth](docs/authentication.md) manages sessions, and a database trigger creates the profile and settings.
 
-[**Remember me**](docs/authentication.md#remember-me) keeps a password session across visits when browser storage permits. Leave it unchecked for a tab session. [Forgot password](docs/authentication.md#password-recovery) uses a six-digit email code. Live recovery testing is pending. Notes stay in this browser without cloud backup. Use sample content until database ownership policies and server-side persistence are in place.
+[**Remember me**](docs/authentication.md#remember-me) keeps a password session across visits when browser storage permits. Leave it unchecked for a tab session. [Forgot password](docs/authentication.md#password-recovery) uses a six-digit email code and returns you to Login after reset. Notes stay in this browser without cloud backup. Use sample content until database ownership policies and server-side persistence are in place.
 
 ## Screenshots
 
@@ -77,7 +77,7 @@ Read the [frontend architecture](docs/frontend-architecture.md), [editor and das
 
 ## Roadmap
 
-The [backend roadmap](docs/authentication.md#future-work) continues with live recovery verification, RLS ownership policies and private Storage. Sharing and realtime updates are longer-term goals. The [backend integration map](docs/backend-integration-map.md) identifies the local services to replace.
+The [backend roadmap](docs/authentication.md#future-work) continues with Phase 8 ownership policies and API permissions, followed by database-backed notes and private Storage. Sharing and realtime updates are longer-term goals. The [backend integration map](docs/backend-integration-map.md) identifies the local services to replace.
 
 ## Author
 
