@@ -16,6 +16,11 @@ export function usePreAuthorizationSchema() {
   baselineOnly = true
 }
 
+let simulateBroadGrants = false
+export function useBroadInitialGrants() {
+  simulateBroadGrants = true
+}
+
 before(async () => {
   await db.exec(`
     CREATE SCHEMA auth;
@@ -40,6 +45,15 @@ before(async () => {
   const versions = files.map(file => file.match(/^([0-9]{14})_/)[1])
   assert.equal(new Set(versions).size, files.length)
   for (const file of baselineOnly ? baseline : files) {
+    if (simulateBroadGrants && file === '20270102155205_configure_api_permissions.sql') {
+      // Stress the revokes independently of the clean-install suites.
+      await db.exec(`
+        GRANT ALL ON profiles, notes, user_settings TO PUBLIC, anon, authenticated;
+        GRANT UPDATE (id) ON profiles TO PUBLIC;
+        GRANT INSERT (deleted_at), UPDATE (user_id) ON notes TO authenticated;
+        GRANT UPDATE (theme) ON user_settings TO anon;
+      `)
+    }
     await db.exec(await readFile(new URL(file, dir), 'utf8'))
   }
 })
