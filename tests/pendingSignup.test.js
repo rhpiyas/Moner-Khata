@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createEmailRegistration } from '../src/services/emailRegistration.js'
-import { createPendingSignup } from '../src/services/pendingSignup.js'
+import { createPendingSignup } from '../src/services/pendingOtp.js'
 import { otpCountdown } from '../src/utils/otpTime.js'
 
 const key = 'monerkhata.auth.pendingSignup'

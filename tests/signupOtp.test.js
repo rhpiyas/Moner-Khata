@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSignupOtp } from '../src/services/signupOtp.js'
-import { createPendingSignup } from '../src/services/pendingSignup.js'
+import { createPendingSignup } from '../src/services/pendingOtp.js'
 import { createSessionStore } from '../src/services/sessionStore.js'
 import { AuthFeedback } from '../src/utils/authErrors.js'
 

@@ -1,6 +1,6 @@
 import { AuthFeedback } from '../utils/authErrors.js'
 import { signupOtpEnabled } from '../lib/signupOtpMode'
-import { createPendingSignup } from './pendingSignup'
+import { createPendingSignup } from './pendingOtp'
 import { createSignupOtp } from './signupOtp'
 import { exclusive } from './exclusive'
 import { demoEnabled } from '../lib/demoMode'

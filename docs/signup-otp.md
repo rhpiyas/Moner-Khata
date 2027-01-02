@@ -21,7 +21,7 @@ flowchart TD
 ```
 
 1. `SignupPage` and `useAuthForm` validate the name, email and matching passwords. [Registration](../src/services/emailRegistration.js) calls `signUp` once. A returned user ID and explicit null session mean the browser can show the next step. This can include an obfuscated response. Never infer that an account exists or mail arrived. A session follows the existing sign-in path.
-2. Only enabled signup creates [pending state](../src/services/pendingSignup.js). The SDK needs the exact address sent at signup. Whitespace is trimmed and case and aliases are preserved. A masked address cannot be reversed. Only `maskEmail` output and deadlines reach the form. History carries the registration status and masked address.
+2. Only enabled signup creates [pending state](../src/services/pendingOtp.js). The SDK needs the exact address sent at signup. Whitespace is trimmed and case and aliases are preserved. A masked address cannot be reversed. Only `maskEmail` output and deadlines reach the form. History carries the registration status and masked address.
 3. `VerifyEmailPage` selects the real signup service or separate development recovery handlers. Both use [VerificationForm](../src/components/auth/VerificationForm.jsx), the existing `OTPInput`, `BackLink`, `AuthNotice`, loading buttons, `useAuthRequest` and `useCountdown`. Typing, paste and one-time-code autofill fill the slots. Enter or **Verify code** submits. Demo recovery never verifies signup.
 4. [The signup OTP service](../src/services/signupOtp.js) uses the existing PKCE client. These are separate actions. The first checks six ASCII digits as a string, preserving initial zeros. The second asks Supabase to send another signup confirmation.
 
