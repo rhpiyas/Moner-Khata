@@ -8,8 +8,8 @@ const password = (page) => page.locator('[name=password]')
 const confirm = (page) => page.locator('[name=confirmation]')
 const start = 1710000000000
 
-async function open(t) {
-  const page = await browserPage(t)
+async function open(t, signupOtp = false) {
+  const page = await browserPage(t, { signupOtp })
   page.setDefaultTimeout(6000)
   const context = page.context()
   await context.route('**/src/lib/supabase.js*', async (route) => {
@@ -24,6 +24,11 @@ async function open(t) {
   await context.addInitScript((address) => {
     const w = globalThis
     const user = { id: 'reader', email: address.toLowerCase() }
+    let changed = false
+    const signedIn = () => w.Response.json({
+      user, access_token: 'synthetic-access', refresh_token: 'synthetic-refresh',
+      expires_in: 3600, token_type: 'bearer',
+    })
     w.fetch = async (input, options) => {
       const url = new w.URL(input.url ?? input)
       const path = url.pathname + url.search
@@ -39,17 +44,24 @@ async function open(t) {
       }
       if (path === '/auth/v1/verify' && body.type === 'recovery' && body.email === address) {
         if (body.token !== '012345') return reject('otp_expired')
-        return w.Response.json({
-          user, access_token: 'synthetic-access', refresh_token: 'synthetic-refresh',
-          expires_in: 3600, token_type: 'bearer',
-        })
+        return signedIn()
+      }
+      if (path === '/auth/v1/token?grant_type=password' && body.email === address) {
+        return changed && body.password === '  Example  '
+          ? signedIn()
+          : reject('invalid_credentials')
       }
       if (path === '/auth/v1/user' && options.method === 'PUT' && !body.confirmation) {
         if (body.password === 'unchanged') return reject('same_password', 422)
-        if (body.password === '  Example  ') return w.Response.json(user)
+        if (body.password === '  Example  ') {
+          changed = true
+          return w.Response.json(user)
+        }
       }
-      if (path === '/auth/v1/logout?scope=local')
+      if (path === '/auth/v1/logout?scope=local') {
+        w.logoutRequested = true
         return w.failLogout ? reject('unexpected_failure', 500) : new w.Response(null, { status: 204 })
+      }
       return reject('unexpected_failure', 500)
     }
   }, address)
@@ -64,6 +76,7 @@ async function layout(page) {
   await page.evaluate(() => globalThis.document.fonts.ready.then(() => true))
   for (const [width, height] of [[1440, 900], [1280, 720], [768, 1024], [390, 844], [320, 568]]) {
     await page.setViewportSize({ width, height })
+    await page.emulateMedia({ colorScheme: width === 320 ? 'dark' : 'light' })
     const fits = await page.evaluate(() => {
       const root = globalThis.document.documentElement
       const controls = [...root.querySelectorAll('.auth-form button, .auth-back, .otp-slots input, .auth-notice, [role=alert]')]
@@ -261,4 +274,59 @@ test('keyboard resubmission cannot repeat a pending recovery operation', async (
   await page.evaluate(() => globalThis.release())
   await page.waitForURL('**/login')
   assert.equal(calls.length, 4)
+})
+
+test('recovery replaces pending signup and completes before ordinary password login', async (t) => {
+  const { page, calls } = await open(t, true)
+  await page.evaluate(() => {
+    const issuedAt = Date.now()
+    globalThis.sessionStorage.setItem('monerkhata.auth.pendingSignup', JSON.stringify({
+      purpose: 'signup', email: 'signup@example.test', issuedAt, expiresAt: issuedAt + 300000,
+    }))
+    globalThis.localStorage.setItem('sb-fixture-auth-token-code-verifier', 'google-fixture')
+  })
+  await page.reload()
+  await request(page)
+  await page.getByText(/code to reset the password/).waitFor()
+  assert.ok(await page.evaluate(() =>
+    !globalThis.sessionStorage.getItem('monerkhata.auth.pendingSignup') &&
+    globalThis.localStorage.getItem('sb-fixture-auth-token-code-verifier') === 'google-fixture',
+  ))
+  await verify(page)
+  await submit(page, '  Example  ')
+  await page.getByText(/password has been reset successfully/).waitFor()
+  await page.getByLabel('Email address').fill(address)
+  await password(page).fill('previous-fixture')
+  await password(page).press('Enter')
+  await page.getByText('Incorrect email or password.').waitFor()
+  await password(page).fill('  Example  ')
+  await password(page).press('Enter')
+  await page.waitForURL('**/notes')
+  await page.goto('/reset-password')
+  await page.waitForURL('**/notes')
+  assert.deepEqual(calls, ['recover', 'verify', 'user', 'logout?scope=local',
+    'token?grant_type=password', 'token?grant_type=password'].map((path) => '/auth/v1/' + path))
+})
+
+test('changing email during verification discards a late session and signs it out once', async (t) => {
+  const { page, calls } = await open(t)
+  await request(page)
+  await page.evaluate(() => { globalThis.hold = true })
+  await digits(page).first().fill('012345')
+  await digits(page).last().press('Enter')
+  await page.waitForFunction(() => !!globalThis.release)
+  await page.getByRole('link', { name: 'Change email' }).click()
+  await page.locator('.forgot-form').waitFor()
+  await page.evaluate(() => {
+    globalThis.hold = false
+    globalThis.release()
+  })
+  await page.waitForFunction(() => globalThis.logoutRequested)
+  assert.ok(await page.evaluate(() =>
+    !globalThis.sessionStorage.getItem('monerkhata.auth.pendingRecovery'),
+  ))
+  await page.getByRole('link', { name: 'Back to login' }).click()
+  await page.waitForURL('**/login')
+  await page.locator('[name=password]').waitFor()
+  assert.deepEqual(calls, ['/auth/v1/recover', '/auth/v1/verify', '/auth/v1/logout?scope=local'])
 })
