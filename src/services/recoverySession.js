@@ -12,7 +12,8 @@ function sessionEnded(error) {
 
 function matches(session, attempt) {
   const identity = sessionIdentity(session)
-  return identity && identity.id === attempt.id &&
+  return identity && Number.isFinite(session.expires_at) &&
+    identity.id === attempt.id &&
     identity.email.toLowerCase() === attempt.email
 }
 
@@ -24,6 +25,17 @@ export function createRecoverySession(openAuth) {
   function publish(status) {
     snapshot = status
     for (const listener of listeners) listener()
+  }
+
+  // Only a matching SDK session sets this deadline. The consumed code's
+  // countdown is independent. getSession can refresh even with auto-refresh off.
+  function trackExpiry(attempt, session) {
+    clearTimeout(attempt.timer)
+    attempt.expiresAt = session.expires_at * 1000
+    attempt.timer = setTimeout(() => {
+      if (active === attempt) invalidate()
+    }, attempt.expiresAt - Date.now())
+    attempt.timer.unref?.()
   }
 
   async function finish(attempt, outcome) {
@@ -96,6 +108,8 @@ export function createRecoverySession(openAuth) {
 
       attempt.updating = true
       try {
+        // A suspended browser may not have run the expiry callback yet.
+        if (Date.now() >= attempt.expiresAt) throw { code: 'session_expired' }
         const result = await attempt.auth.getSession()
         if (result.error) throw result.error
         if (attempt.invalid || !matches(result.data?.session, attempt))
@@ -128,11 +142,13 @@ export function createRecoverySession(openAuth) {
       // Events can arrive before or after verifyOtp. They can invalidate
       // this attempt but cannot promote an arbitrary sign-in to recovery.
       attempt.subscription = auth.onAuthStateChange((event, session) => {
-        if (active !== attempt || (event === 'INITIAL_SESSION' && !session)) return
+        if (active !== attempt || attempt.invalid || attempt.closing) return
         if (event === 'SIGNED_OUT') return invalidate()
         if (!session) return
         attempt.id ??= session.user?.id
-        if (!matches(session, attempt)) invalidate()
+        if (!matches(session, attempt)) return invalidate()
+        if (event === 'TOKEN_REFRESHED' && snapshot === 'ready')
+          trackExpiry(attempt, session)
       }).data.subscription
       const { data, error } = await auth.verifyOtp({ email, token, type: 'recovery' })
       if (error) throw error
@@ -146,11 +162,7 @@ export function createRecoverySession(openAuth) {
       const session = result.data?.session
       if (attempt.invalid || !matches(session, attempt) || !current())
         throw { code: 'session_expired' }
-      // A consumed OTP deadline has no bearing on the SDK session lifetime.
-      if (session.expires_at) {
-        attempt.timer = setTimeout(invalidate, session.expires_at * 1000 - Date.now())
-        attempt.timer.unref?.()
-      }
+      trackExpiry(attempt, session)
       publish('ready')
     } catch (error) {
       await finish(attempt)

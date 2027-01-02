@@ -182,3 +182,44 @@ test('retry after successful update only signs out and releases the temporary cl
   assert.equal(flow.calls.listeners, 0)
   assert.equal(flow.calls.disposed, 1)
 })
+
+test('a recovery session without an SDK expiry cannot leave the reset form open indefinitely', async (t) => {
+  const flow = setup(t)
+  flow.auth.getSession = () => ({
+    data: { session: { ...session, expires_at: undefined } }, error: null,
+  })
+  await assert.rejects(flow.verifyRecoveryOtp('012345'), /expired/)
+  assert.equal(flow.getSnapshot(), null)
+  assert.equal(flow.calls.listeners, 0)
+})
+
+test('a matching token refresh replaces the expiry timer and releases the session once', async (t) => {
+  const flow = setup(t)
+  await flow.verifyRecoveryOtp('012345')
+  const finished = Promise.withResolvers()
+  const stop = flow.subscribe(() => {
+    if (flow.getSnapshot() === 'expired') finished.resolve()
+  })
+  t.after(stop)
+  flow.auth.emit('TOKEN_REFRESHED', { ...session, expires_at: session.expires_at + 60 })
+  t.mock.timers.tick(3600000)
+  await Promise.resolve()
+  assert.equal(flow.getSnapshot(), 'ready')
+  t.mock.timers.tick(60000)
+  await finished.promise
+  assert.equal(flow.calls.listeners, 0)
+  assert.equal(flow.calls.disposed, 1)
+  assert.equal(flow.calls.logout.length, 1)
+})
+
+test('a suspended tab cannot revive an expired reset by reading a refreshed session', async (t) => {
+  const flow = setup(t)
+  await flow.verifyRecoveryOtp('012345')
+  t.mock.timers.setTime(session.expires_at * 1000 + 1)
+  flow.auth.getSession = () => ({
+    data: { session: { ...session, expires_at: session.expires_at + 3600 } }, error: null,
+  })
+  await flow.updateRecoveredPassword(input)
+  assert.equal(flow.calls.update.length, 0)
+  assert.equal(flow.getSnapshot(), 'expired')
+})
