@@ -1,0 +1,60 @@
+import { AuthFeedback, recoveryError } from '../utils/authErrors.js'
+import { email as validateEmail } from '../utils/authValidation.js'
+import { otpCountdown } from '../utils/otpTime.js'
+import { exclusive } from './exclusive.js'
+
+export function createPasswordRecovery({ auth, storage, pending, clearSignup }) {
+  async function send(email, signal) {
+    signal?.throwIfAborted()
+    try {
+      if (!auth) throw { code: 'missing_configuration' }
+      const request = () => auth.resetPasswordForEmail(email)
+      const { data, error } = storage
+        ? await storage.withRecoveryRequest(request)
+        : await request()
+      if (error) throw error
+      if (error !== null || !data || typeof data !== 'object' || data.session)
+        throw { code: 'invalid_response' }
+    } catch (error) {
+      // An account-specific refusal gets the same conditional UI as acceptance.
+      // Never conceal a transport failure or a throttled request.
+      if (!['user_not_found', 'user_banned', 'email_not_confirmed'].includes(error?.code) ||
+          error.status === 0 || error.status === 429 || error.status >= 500)
+        throw new AuthFeedback(recoveryError(error, 'send'))
+    }
+    signal?.throwIfAborted()
+  }
+
+  function requestPasswordRecovery({ email = '' }, signal) {
+    return exclusive(async () => {
+      const invalid = validateEmail(email)
+      if (invalid) throw new AuthFeedback(invalid)
+      const address = email.trim()
+      clearSignup()
+      const issue = pending.begin()
+      await send(address, signal)
+      return issue(address)
+    })
+  }
+
+  function current() {
+    const record = pending.read()
+    if (record?.purpose !== 'recovery')
+      throw new AuthFeedback('Please request a new password reset code.')
+    return record
+  }
+
+  function resendRecoveryOtp(signal) {
+    return exclusive(async () => {
+      const record = current()
+      if (otpCountdown(record, Date.now()).cooldown)
+        throw new AuthFeedback('Please wait before requesting another code.')
+      await send(record.email, signal)
+      if (current() !== record)
+        throw new AuthFeedback('This verification request is no longer active.')
+      return pending.issue(record.email)
+    })
+  }
+
+  return { requestPasswordRecovery, resendRecoveryOtp }
+}

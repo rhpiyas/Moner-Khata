@@ -176,3 +176,37 @@ export function signupOtpError(error, resend = false) {
     return 'The verification code is invalid or has expired.'
   return 'We couldn’t verify your email. Please try again.'
 }
+
+export const resetExpired =
+  'Your password reset session has expired. Please request a new code.'
+
+export function recoveryError(error, operation) {
+  const reason = requestError(error)
+  if (reason === rateLimit || error?.code === 'over_email_send_rate_limit')
+    return 'Too many requests. Please wait a moment and try again.'
+  if (reason === connection || error?.name === 'TypeError')
+    return 'Unable to connect. Please check your internet connection and try again.'
+  if (reason === timeout)
+    return timeout + (operation === 'send' ? checkInbox : ' Please try again.')
+  switch (error?.code) {
+    case 'missing_configuration':
+    case 'email_provider_disabled':
+    case 'otp_disabled':
+      return 'Password recovery is currently unavailable.'
+    case 'email_address_invalid':
+      return 'Please enter a valid email address.'
+    case 'same_password':
+      return 'Please choose a different password.'
+    case 'weak_password':
+      return 'Please choose a stronger password with at least 8 characters.'
+    case 'reauthentication_needed':
+    case 'reauthentication_not_valid':
+      return 'Please request a new code to verify your identity again.'
+    case 'session_expired':
+      return resetExpired
+  }
+  if (error?.status >= 500 || error?.code === 'unexpected_failure')
+    return 'Password recovery is temporarily unavailable. Please try again later.'
+  if (operation === 'verify') return signupOtpError(error)
+  return 'Something went wrong. Please try again.'
+}

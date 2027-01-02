@@ -18,6 +18,23 @@ export function createAuthStorage(url, browser = globalThis) {
   }
   const isolated = project + '-tab-only'
   let attempt
+  let recoveryVerifiers
+
+  // Even a numeric reset request writes PKCE slots, including the fallback
+  // verifier used by Google callbacks. Keep these unused slots in memory
+  // for the duration of the exclusive reset request only.
+  async function withRecoveryRequest(request) {
+    recoveryVerifiers = new Map()
+    try {
+      return await request()
+    } finally {
+      recoveryVerifiers = undefined
+    }
+  }
+
+  function temporaryVerifier(key) {
+    return recoveryVerifiers && key.endsWith('-code-verifier')
+  }
 
   function tabSession() {
     return tab.getItem(project) !== null
@@ -31,10 +48,12 @@ export function createAuthStorage(url, browser = globalThis) {
   const persistentKey = (key) => project + key.slice(storageKey.length)
   const storage = {
     getItem(key) {
+      if (temporaryVerifier(key)) return recoveryVerifiers.get(key) ?? null
       if (key !== storageKey) return shared.getItem(persistentKey(key))
       return (tabOnly() ? tab : shared).getItem(project)
     },
     setItem(key, value) {
+      if (temporaryVerifier(key)) return recoveryVerifiers.set(key, value)
       if (key !== storageKey) return shared.setItem(persistentKey(key), value)
       if (attempt) {
         // A peer can commit before its queued storage event reaches this tab.
@@ -55,6 +74,7 @@ export function createAuthStorage(url, browser = globalThis) {
       }
     },
     removeItem(key) {
+      if (temporaryVerifier(key)) return recoveryVerifiers.delete(key)
       if (key !== storageKey) return shared.removeItem(persistentKey(key))
       if (tabOnly()) {
         // A different account may have signed in elsewhere while this tab
@@ -94,5 +114,5 @@ export function createAuthStorage(url, browser = globalThis) {
     return () => browser.removeEventListener('storage', changed)
   }
 
-  return { storageKey, storage, withPersistence, subscribe }
+  return { storageKey, storage, withPersistence, withRecoveryRequest, subscribe }
 }
