@@ -79,7 +79,9 @@ export default function LoginPage() {
         </div>
       </AuthForm>
       <RecoveryNotice event="reset">
-        Demo reset successful. Use the original demo login.
+        {demoEnabled
+          ? 'Demo reset successful. Use the original demo login.'
+          : 'Your password has been reset successfully. Please log in with your new password.'}
       </RecoveryNotice>
     </>
   )
