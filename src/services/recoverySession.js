@@ -30,6 +30,7 @@ export function createRecoverySession(openAuth) {
     if (active !== attempt || attempt.closing) return
     attempt.closing = true
     clearTimeout(attempt.timer)
+    globalThis.window?.removeEventListener('pagehide', invalidate)
     attempt.subscription?.unsubscribe()
     if (outcome) publish('closing')
     let failed
@@ -58,7 +59,12 @@ export function createRecoverySession(openAuth) {
       outcome = outcome === 'completed' ? 'updated-warning' : 'cancel-warning'
     }
     active = undefined
-    await attempt.auth.dispose()
+    try {
+      await attempt.auth.dispose()
+    } catch {
+      // No storage, broadcasts or automatic refresh survive this instance.
+      // A disposal failure cannot undo a confirmed password change.
+    }
     if (outcome) publish(outcome)
   }
 
@@ -115,6 +121,7 @@ export function createRecoverySession(openAuth) {
     if (!auth) throw new AuthFeedback(recoveryError({ code: 'missing_configuration' }))
     const attempt = { auth, email: email.toLowerCase() }
     active = attempt
+    globalThis.window?.addEventListener('pagehide', invalidate)
     try {
       // Events can arrive before or after verifyOtp. They can invalidate
       // this attempt but cannot promote an arbitrary sign-in to recovery.
