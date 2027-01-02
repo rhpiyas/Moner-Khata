@@ -32,6 +32,7 @@ export function createRecoverySession(openAuth) {
     clearTimeout(attempt.timer)
     globalThis.window?.removeEventListener('pagehide', invalidate)
     attempt.subscription?.unsubscribe()
+    attempt.subscription = undefined
     if (outcome) publish('closing')
     let failed
     try {
@@ -111,6 +112,7 @@ export function createRecoverySession(openAuth) {
         }
         throw new AuthFeedback(recoveryError(error, 'update'))
       }
+      attempt.updating = false
       await finish(attempt, 'completed')
     })
   }
