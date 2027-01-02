@@ -21,9 +21,10 @@ async function main() {
   }
   await mkdir(directory, { recursive: true, mode: 0o700 })
   const status = directory + '/status.txt'
-  await writeFile(status, 'RUNNING\n')
+  await writeFile(status, 'STARTING\n')
   const report = await run({
     env: loadEnv('production', process.cwd(), ['VITE_SUPABASE_']),
+    prepare: run => writeFile(status, 'RUNNING ' + run + '\n'),
     prompt: collect, signal: controller.signal, progress,
     git: branch + ' ' + git('rev-parse', 'HEAD'),
   })

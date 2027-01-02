@@ -6,7 +6,7 @@ import { cleanup, create } from './fixtures.mjs'
 import { exercise } from './notes.mjs'
 import { context } from './report.mjs'
 
-export async function run({ env, transport, prompt, signal, git, progress = () => {} }) {
+export async function run({ env, transport, prompt, signal, git, prepare, progress = () => {} }) {
   const ctx = context(signal)
   const { check, skip } = ctx
   let actors = []
@@ -19,6 +19,7 @@ export async function run({ env, transport, prompt, signal, git, progress = () =
   try {
     actors = await check('Production target', 'Pinned HTTPS origin and publishable key',
       () => clients(env, transport))
+    if (prepare) await check('Recovery marker', 'Run identifier recorded', () => prepare(ctx.run))
     const [a, b, anon] = actors
     await check('Credential input', 'Two distinct email addresses', async () => {
       credentials = await prompt(signal)

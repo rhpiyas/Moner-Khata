@@ -56,7 +56,10 @@ export async function create(ctx, owner, actor, suffix) {
     ctx.registry.delete(f)
     return result
   }
-  const data = rows(await query.select(fields))
+  const response = await query.select(fields)
+  // A definitive SQL rejection is different from an uncertain transport failure.
+  if (response.error?.code === '42501' && response.status === 403) ctx.registry.delete(f)
+  const data = rows(response)
   requireState(data.length === 1, 'Missing inserted fixture')
   const row = data[0]
   identity(f, row)
@@ -107,10 +110,7 @@ export async function cleanup(f) {
     available(false, 'Unresolved insert. Check the run marker before recovery')
   }
   const found = rows(await read(f))
-  if (!found.length) {
-    available(f.state === 'removed', 'Cannot confirm missing fixture identity')
-    return
-  }
+  available(found.length === 1, 'Cannot confirm missing fixture identity')
   identity(f, found[0])
   if (found[0].deleted_at === null) await edit(f, { deleted_at: new Date().toISOString() })
   await purge(f)
