@@ -1,9 +1,10 @@
 import { AuthFeedback, recoveryError } from '../utils/authErrors.js'
 import { email as validateEmail } from '../utils/authValidation.js'
 import { otpCountdown } from '../utils/otpTime.js'
+import { OTP_LENGTH } from '../constants/auth.js'
 import { exclusive } from './exclusive.js'
 
-export function createPasswordRecovery({ auth, storage, pending, clearSignup }) {
+export function createPasswordRecovery({ auth, storage, pending, clearSignup, session }) {
   async function send(email, signal) {
     signal?.throwIfAborted()
     try {
@@ -56,5 +57,21 @@ export function createPasswordRecovery({ auth, storage, pending, clearSignup }) 
     })
   }
 
-  return { requestPasswordRecovery, resendRecoveryOtp }
+  function verifyRecoveryOtp(token, signal) {
+    return exclusive(async () => {
+      signal?.throwIfAborted()
+      const record = current()
+      if (typeof token !== 'string' || token.length !== OTP_LENGTH || /\D/.test(token))
+        throw new AuthFeedback(`Please enter all ${OTP_LENGTH} digits.`)
+      if (!otpCountdown(record, Date.now()).expires)
+        throw new AuthFeedback('This code has expired. Please request a new one.')
+
+      await session.verify(record.email, token, () =>
+        !signal?.aborted && pending.read() === record,
+      )
+      pending.clear()
+    })
+  }
+
+  return { requestPasswordRecovery, resendRecoveryOtp, verifyRecoveryOtp }
 }

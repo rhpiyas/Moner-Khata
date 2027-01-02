@@ -5,10 +5,17 @@ import { createClient } from '@supabase/supabase-js'
 export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim()
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
 
-function configuredClient() {
+// verifyOtp saves its session before returning. The normal client's storage
+// and event stream also serve Remember me, so it cannot safely own this session.
+let recoveryAttempt = 0
+export function createRecoveryAuth() {
+  return configuredClient(true)?.client.auth
+}
+
+function configuredClient(recovery = false) {
   if (!supabaseUrl || !supabaseKey) return null
   try {
-    const persistence = createAuthStorage(supabaseUrl)
+    const persistence = !recovery && createAuthStorage(supabaseUrl)
     const client = createClient(supabaseUrl, supabaseKey, {
       global: { fetch: createAuthFetch() },
       auth: {
@@ -18,7 +25,8 @@ function configuredClient() {
           storageKey: persistence.storageKey,
         }),
         persistSession: !!persistence,
-        autoRefreshToken: true,
+        autoRefreshToken: !recovery,
+        ...(recovery && { storageKey: 'monerkhata-recovery-' + ++recoveryAttempt }),
         // Only the dedicated callback route exchanges authorization codes.
         detectSessionInUrl: false,
       },
