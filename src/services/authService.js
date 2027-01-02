@@ -1,10 +1,12 @@
 import { AuthFeedback } from '../utils/authErrors.js'
 import { signupOtpEnabled } from '../lib/signupOtpMode'
-import { createPendingSignup } from './pendingOtp'
+import { createPasswordRecovery } from './passwordRecovery'
+import { createRecoverySession } from './recoverySession'
+import { createPendingRecovery, createPendingSignup } from './pendingOtp'
 import { createSignupOtp } from './signupOtp'
 import { exclusive } from './exclusive'
 import { demoEnabled } from '../lib/demoMode'
-import { supabase, supabaseUrl, authStorage } from '../lib/supabase'
+import { supabase, supabaseUrl, authStorage, createRecoveryAuth } from '../lib/supabase'
 import { createPasswordLogin } from './passwordLogin'
 import { createEmailRegistration } from './emailRegistration'
 import { startGoogle } from './googleAuth'
@@ -15,10 +17,30 @@ export const authService = demoEnabled ? createMockAuth() : null
 const pending = createPendingSignup()
 if (!signupOtpEnabled) pending.clear()
 const activeSignup = signupOtpEnabled ? pending : null
+export const recoveryChallenge = createPendingRecovery()
+export const recoverySession = createRecoverySession(createRecoveryAuth)
+if (demoEnabled) recoveryChallenge.clear()
+
+function endRecovery() {
+  recoveryChallenge.clear()
+  recoverySession.invalidate()
+}
+
+export const recovery = demoEnabled ? null : createPasswordRecovery({
+  auth: supabase?.auth,
+  storage: authStorage,
+  pending: recoveryChallenge,
+  clearSignup: pending.clear,
+  session: recoverySession,
+})
+
 export const sessions = createSessionStore(
   supabase?.auth,
   authService,
-  pending.clear,
+  () => {
+    pending.clear()
+    endRecovery()
+  },
   authStorage,
 )
 const login = createPasswordLogin(supabase?.auth, sessions, authStorage)
@@ -43,14 +65,21 @@ function loginWithDemo(values, signal) {
   return exclusive(() => sessions.loginDemo(values, signal))
 }
 
-export const loginWithEmail = demoEnabled ? loginWithDemo : login
+export function loginWithEmail(values, signal) {
+  endRecovery()
+  return demoEnabled ? loginWithDemo(values, signal) : login(values, signal)
+}
 
 export function signUpWithEmail(values, signal) {
-  return exclusive(() => register(values, signal))
+  return exclusive(() => {
+    endRecovery()
+    return register(values, signal)
+  })
 }
 
 export function signInWithGoogle(signal) {
   return exclusive(async () => {
+    endRecovery()
     // OAuth setup can succeed entirely locally. Avoid leaving the form for
     // a browser error page when the browser already reports being offline.
     if (navigator.onLine === false)

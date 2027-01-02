@@ -1,7 +1,7 @@
 import { sessionFailure } from '../utils/authErrors.js'
 import { sessionIdentity } from './sessionIdentity.js'
 
-export function createSessionStore(auth, demo, clearPendingSignup, storage) {
+export function createSessionStore(auth, demo, clearChallenges, storage) {
   const listeners = new Set()
   let snapshot = { status: 'initializing' }
   let revision = 0
@@ -39,7 +39,7 @@ export function createSessionStore(auth, demo, clearPendingSignup, storage) {
       // Unavailable demo storage must never override a real session.
     }
     publish('authenticated', identity)
-    clearPendingSignup?.()
+    clearChallenges?.()
     // Normal SDK refresh events replace this deadline. If no event arrives
     // before expiry, ask the SDK to recheck before exposing the notebook.
     if (session.expires_at && listeners.size) {
@@ -51,7 +51,7 @@ export function createSessionStore(auth, demo, clearPendingSignup, storage) {
   function signOutLocally() {
     signedOut++
     publish('guest')
-    clearPendingSignup?.()
+    clearChallenges?.()
   }
 
   function restoreDemo() {

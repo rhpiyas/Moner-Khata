@@ -78,7 +78,7 @@ export default function VerificationForm({
 
   return (
     <>
-      <BackLink to={backTo} onClick={onBack}>
+      <BackLink to={backTo} onClick={onBack} disabled={!!pending}>
         Change email
       </BackLink>
       <form
