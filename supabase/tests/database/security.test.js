@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test, { beforeEach } from 'node:test'
-import { alice, bob, one, rejects, rows } from './fixture.js'
+import { alice, bob, one, rejects, rows, usePreAuthorizationSchema } from './fixture.js'
+
+usePreAuthorizationSchema()
 
 // Exercise direct inserts with the Auth identities but without initialized rows.
 beforeEach(async () => {
@@ -63,3 +65,20 @@ for (const role of ['anon', 'authenticated']) {
     })
   }
 }
+
+test('all application tables retain RLS without policies or frontend grants', async () => {
+  const tables = await rows(`
+    SELECT c.relname, c.relrowsecurity,
+      EXISTS (SELECT FROM pg_policy WHERE polrelid = c.oid) AS policies,
+      EXISTS (SELECT FROM aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
+        WHERE a.grantee IN (0, 'anon'::regrole, 'authenticated'::regrole)) AS granted
+    FROM pg_class c WHERE c.oid IN
+      ('public.profiles'::regclass, 'public.notes'::regclass, 'public.user_settings'::regclass)
+  `)
+  assert.equal(tables.length, 3)
+  for (const table of tables) {
+    assert.equal(table.relrowsecurity, true, table.relname)
+    assert.equal(table.policies, false, table.relname)
+    assert.equal(table.granted, false, table.relname)
+  }
+})

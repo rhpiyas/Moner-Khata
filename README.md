@@ -77,7 +77,7 @@ Read the [frontend architecture](docs/frontend-architecture.md), [editor and das
 
 ## Roadmap
 
-The [backend roadmap](docs/authentication.md#future-work) continues with Phase 8 ownership policies and API permissions, followed by database-backed notes and private Storage. Sharing and realtime updates are longer-term goals. The [backend integration map](docs/backend-integration-map.md) identifies the local services to replace.
+[Phase 8 ownership policies and API permissions](docs/database-security.md) are tested locally. Cloud deployment is pending. The [backend roadmap](docs/authentication.md#future-work) includes database-backed notes and private Storage. Sharing and realtime updates are longer-term goals. The [backend integration map](docs/backend-integration-map.md) identifies the local services to replace.
 
 ## Author
 

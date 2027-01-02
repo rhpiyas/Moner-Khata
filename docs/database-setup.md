@@ -128,7 +128,7 @@ Every profile must use the UUID of exactly one existing Auth user. The shared pr
 
 Both timestamp defaults apply on insert when the value is omitted. A future trigger will refresh `updated_at` on edits.
 
-Row level security (RLS) is enabled with no policies. Policies and API permissions are planned for Phase 8.
+Phase 3 enabled row level security (RLS). [Phase 8](database-security.md) adds owner reads and limited updates locally.
 
 ## Notes schema
 
@@ -150,7 +150,7 @@ The migration `20261229175110_create_notes.sql` defines `public.notes` for priva
 
 Each note must have exactly one existing Auth user. The caller supplies `user_id`, which can repeat across notes. The app may supply a UUID from `crypto.randomUUID()`, or omit `id` for PostgreSQL to generate one. Permanently deleting the Auth user removes their note rows via `ON DELETE CASCADE`. External Storage objects require separate cleanup.
 
-The foreign key checks that the owner exists. It cannot establish that the caller is the owner. RLS is enabled with no policies. Phase 8 will review API permissions and define policies for reading, creating, updating and deleting only one's own notes. No public access is intended.
+The foreign key checks that the owner exists. It cannot establish that the caller is the owner. The local [Phase 8 policies](database-security.md) restrict access to the owner and permanent deletion to Trash. No public access is intended.
 
 ### Tiptap documents
 
@@ -208,7 +208,7 @@ The migration `20261229175116_create_user_settings.sql` defines `public.user_set
 
 Each settings row requires an existing Auth UUID. Using it as the primary key limits each user to zero or one row. Permanently deleting the Auth user removes that row via `ON DELETE CASCADE`. The Phase 4.2 trigger inserts only the Auth UUID so the table determines the initial preferences.
 
-RLS is enabled with no policies. Phase 8 will review API permissions and add policies for users to read, create and update only their own settings. No public or cross-account access is intended.
+The signup trigger creates settings. Local [Phase 8 policies](database-security.md) allow owner reads and limited updates. No public or cross-account access is intended.
 
 ### Preference rules
 
@@ -304,7 +304,7 @@ The catalog confirms RLS is enabled on all three tables. The [access review](dat
 
 - [x] **Phase 3.7C** — Verified defaults, constraints, invalid documents, optional sort keys, JSON nulls, cascading deletes and default denial for ordinary API roles locally. No synthetic data was created in production.
 - [ ] Compare `EXPLAIN` estimates with `EXPLAIN ANALYZE` results for representative reads. The latter runs the query. Measure latency, index size and autosave costs across note counts and favorite ratios.
-- [ ] **Phase 8** — Review API permissions and implement ownership policies. Test anonymous access and cross-account isolation with distinct accounts.
+- [ ] **Phase 8** — Local authorization tests passed. Hosted deployment and independent session checks remain pending.
 
 ## Local files
 
