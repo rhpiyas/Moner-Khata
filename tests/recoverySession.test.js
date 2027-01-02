@@ -255,3 +255,17 @@ test('cleanup retry observes local removal without repeating sign-out or update'
   assert.equal(flow.getSnapshot(), 'updated-warning')
   assert.equal(flow.calls.disposed, 1)
 })
+
+test('a lost update response suggests checking login, a failed preflight does not', async (t) => {
+  const flow = setup(t)
+  await flow.verifyRecoveryOtp('012345')
+  const timeout = { error: { name: 'TimeoutError' } }
+  flow.auth.getSession = () => timeout
+  await assert.rejects(flow.updateRecoveredPassword(input), /timed out\. Please try again/)
+  assert.equal(flow.calls.update.length, 0)
+  flow.auth.getSession = () => verified
+  flow.auth.updateUser = () => timeout
+  await assert.rejects(flow.updateRecoveredPassword(input), /timed out.*logging in/)
+  assert.equal(flow.getSnapshot(), 'ready')
+  await flow.cancelPasswordRecovery()
+})

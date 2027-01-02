@@ -47,8 +47,8 @@ export function loginError(error) {
   return 'Unable to log in right now. Please try again later.'
 }
 
-export function sessionFailure(error) {
-  if (
+export function isExpiredSession(error) {
+  return (
     [
       'session_not_found',
       'session_expired',
@@ -59,6 +59,10 @@ export function sessionFailure(error) {
     error?.name === 'AuthSessionMissingError' ||
     error?.status === 401
   )
+}
+
+export function sessionFailure(error) {
+  if (isExpiredSession(error))
     return {
       status: 'error',
       message: 'Your session has expired. Please sign in again.',
@@ -184,8 +188,12 @@ export function recoveryError(error, operation) {
   const reason = requestError(error)
   if (reason === rateLimit || error?.code === 'over_email_send_rate_limit')
     return 'Too many requests. Please wait a moment and try again.'
-  if (reason === connection || error?.name === 'TypeError')
-    return 'Unable to connect. Please check your internet connection and try again.'
+  const offline = reason === connection || error?.name === 'TypeError'
+  if (operation === 'update' && (offline || reason === timeout)) {
+    const problem = offline ? connection : timeout
+    return problem + ' We couldn’t confirm the change. Try logging in with the new password before retrying.'
+  }
+  if (offline) return connection + (operation === 'send' ? checkInbox : '')
   if (reason === timeout)
     return timeout + (operation === 'send' ? checkInbox : ' Please try again.')
   switch (error?.code) {
@@ -199,9 +207,6 @@ export function recoveryError(error, operation) {
       return 'Please choose a different password.'
     case 'weak_password':
       return 'Please choose a stronger password with at least 8 characters.'
-    case 'reauthentication_needed':
-    case 'reauthentication_not_valid':
-      return 'Please request a new code to verify your identity again.'
     case 'session_expired':
       return resetExpired
   }

@@ -1,14 +1,7 @@
 import { sessionIdentity } from './sessionIdentity.js'
 import { exclusive } from './exclusive.js'
 import { newPassword } from '../utils/authValidation.js'
-import { AuthFeedback, recoveryError, resetExpired } from '../utils/authErrors.js'
-
-function sessionEnded(error) {
-  return error?.name === 'AuthSessionMissingError' || error?.status === 401 ||
-    ['session_not_found', 'session_expired', 'bad_jwt', 'refresh_token_not_found',
-      'refresh_token_already_used', 'reauthentication_needed',
-      'reauthentication_not_valid'].includes(error?.code)
-}
+import { AuthFeedback, isExpiredSession, recoveryError, resetExpired } from '../utils/authErrors.js'
 
 function matches(session, attempt) {
   const identity = sessionIdentity(session)
@@ -117,6 +110,7 @@ export function createRecoverySession(openAuth) {
       const invalid = newPassword(password)
       if (invalid) throw new AuthFeedback(invalid)
 
+      let operation = 'check'
       attempt.updating = true
       try {
         // A suspended browser may not have run the expiry callback yet.
@@ -126,16 +120,19 @@ export function createRecoverySession(openAuth) {
         if (attempt.invalid || !matches(result.data?.session, attempt))
           throw { code: 'session_expired' }
         signal?.throwIfAborted()
+        operation = 'update'
         const { data, error } = await attempt.auth.updateUser({ password })
         if (error) throw error
         if (data?.user?.id !== attempt.id) throw { code: 'session_expired' }
       } catch (error) {
         attempt.updating = false
-        if (attempt.invalid || sessionEnded(error)) {
+        const recheck = ['reauthentication_needed', 'reauthentication_not_valid']
+          .includes(error?.code)
+        if (attempt.invalid || isExpiredSession(error) || recheck) {
           await finish(attempt, 'expired')
           return
         }
-        throw new AuthFeedback(recoveryError(error, 'update'))
+        throw new AuthFeedback(recoveryError(error, operation))
       }
       attempt.updating = false
       await finish(attempt, 'completed')
