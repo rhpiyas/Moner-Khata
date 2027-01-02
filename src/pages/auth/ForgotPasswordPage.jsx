@@ -12,11 +12,12 @@ export default function ForgotPasswordPage() {
   const navigate = useNavigate()
   const drafts = useOutletContext()
   const { field, submit, pending, error } = useAuthForm({ email })
+  const address = field('email')
+  const expired = state?.expired && !pending && !address.value && !address.error
   return (
     <>
       <BackLink disabled={pending} onClick={recoveryChallenge.clear} />
       <AuthForm
-        available
         title="Forgot password?"
         className="forgot-form"
         description={authService
@@ -25,7 +26,7 @@ export default function ForgotPasswordPage() {
         action="Send code"
         loading="Sending code..."
         pending={pending}
-        error={error || (state?.expired && !pending && !field('email').value && resetExpired)}
+        error={error || (expired && resetExpired)}
         onSubmit={submit(send, ({ email }) => {
           if (authService) drafts.set('/forgot-password', { email })
           navigate('/verify-email', { state: { purpose: 'recovery' } })

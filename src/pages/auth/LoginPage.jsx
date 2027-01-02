@@ -33,7 +33,6 @@ export default function LoginPage() {
   return (
     <>
       <AuthForm
-        available
         google={google}
         title="Welcome back"
         description={demoEnabled ? 'Local demo only. Use the demo account.' : undefined}

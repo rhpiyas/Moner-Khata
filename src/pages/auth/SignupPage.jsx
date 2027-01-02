@@ -22,7 +22,6 @@ export default function SignupPage() {
   })
   return (
     <AuthForm
-      available
       google={google}
       title="Create account"
       className="signup-form"

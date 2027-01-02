@@ -5,6 +5,7 @@ export default function BackLink({
   to = '/login',
   state,
   onClick,
+  ref,
   disabled,
   children = 'Back to login',
 }) {
@@ -14,7 +15,7 @@ export default function BackLink({
     </span>
   )
   return (
-    <Link className="auth-back" to={to} state={state} onClick={onClick} replace>
+    <Link ref={ref} className="auth-back" to={to} state={state} onClick={onClick} replace>
       <ArrowLeft /> {children}
     </Link>
   )

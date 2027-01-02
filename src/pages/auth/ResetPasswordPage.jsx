@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { AuthForm } from '../../components/auth/AuthForm'
 import BackLink from '../../components/auth/BackLink'
@@ -29,6 +30,11 @@ function Cleanup({ status }) {
   const retry = status.endsWith('-retry')
   const updated = status.startsWith('updated-')
   const { run, error, pending } = useAuthRequest()
+  const action = useRef(null)
+  // Cleanup replaces the focused form without changing the route.
+  useLayoutEffect(() => {
+    action.current?.focus()
+  }, [status])
   return (
     <div className="auth-form">
       <h1 id="auth-title">{updated ? 'Password reset' : 'Ending reset session'}</h1>
@@ -42,16 +48,20 @@ function Cleanup({ status }) {
           </p>
           {retry ? (
             <Button
+              ref={action}
               loading={!!pending}
               onClick={() => run('retry', recoverySession.cancelPasswordRecovery, () => {})}
             >
               Retry sign-out
             </Button>
           ) : (
-            <BackLink onClick={(event) => {
-              event.preventDefault()
-              recoverySession.acknowledgeWarning()
-            }} />
+            <BackLink
+              ref={action}
+              onClick={(event) => {
+                event.preventDefault()
+                recoverySession.acknowledgeWarning()
+              }}
+            />
           )}
           {error && <p role="alert">{error}</p>}
         </>
@@ -76,7 +86,6 @@ function ResetForm() {
     <>
       <BackLink disabled={pending || !!cancel.pending} onClick={onBack} />
       <AuthForm
-        available
         title="Reset password"
         description="Choose a new password for your account."
         pending={pending}
@@ -92,9 +101,9 @@ function ResetForm() {
       >
         <NewPasswordFields field={field} reset />
       </AuthForm>
-      {authService && <RecoveryNotice event="verified">
-        Email verified for this demo.
-      </RecoveryNotice>}
+      {authService && (
+        <RecoveryNotice event="verified">Email verified for this demo.</RecoveryNotice>
+      )}
     </>
   )
 }
