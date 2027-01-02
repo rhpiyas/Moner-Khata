@@ -152,6 +152,8 @@ for (const [name, result] of [
     flow.auth.getSession = () => result
     await flow.updateRecoveredPassword(input)
     assert.equal(flow.calls.update.length, 0)
+    if (name === 'another user') assert.equal(flow.calls.logout.length, 0)
+    assert.equal(flow.calls.disposed, 1)
     assert.equal(flow.getSnapshot(), 'expired')
   })
 }
@@ -222,4 +224,34 @@ test('a suspended tab cannot revive an expired reset by reading a refreshed sess
   await flow.updateRecoveredPassword(input)
   assert.equal(flow.calls.update.length, 0)
   assert.equal(flow.getSnapshot(), 'expired')
+})
+
+test('an identity change before cancellation cannot sign out the other account', async (t) => {
+  const flow = setup(t)
+  await flow.verifyRecoveryOtp('012345')
+  flow.auth.getSession = () => ({
+    data: { session: { ...session, user: { ...user, id: 'other' } } },
+    error: null,
+  })
+  await flow.cancelPasswordRecovery()
+  assert.equal(flow.calls.logout.length, 0)
+  assert.equal(flow.calls.disposed, 1)
+  assert.equal(flow.getSnapshot(), 'cancelled')
+})
+
+test('cleanup retry observes local removal without repeating sign-out or update', async (t) => {
+  const flow = setup(t)
+  await flow.verifyRecoveryOtp('012345')
+  flow.auth.signOut = (options) => {
+    flow.calls.logout.push(options)
+    return { error: { status: 503 } }
+  }
+  await flow.updateRecoveredPassword(input)
+  assert.equal(flow.getSnapshot(), 'updated-retry')
+  flow.auth.getSession = () => ({ data: { session: null }, error: null })
+  await flow.cancelPasswordRecovery()
+  assert.equal(flow.calls.logout.length, 1)
+  assert.equal(flow.calls.update.length, 1)
+  assert.equal(flow.getSnapshot(), 'updated-warning')
+  assert.equal(flow.calls.disposed, 1)
 })

@@ -38,6 +38,31 @@ export function createRecoverySession(openAuth) {
     attempt.timer.unref?.()
   }
 
+  // A successful update just confirmed the owner. Cancellation and a later
+  // retry can follow an identity change or an already completed local logout.
+  async function signOut(attempt, outcome) {
+    const { auth, retry, id } = attempt
+    try {
+      if (outcome !== 'completed' || retry || attempt.invalid) {
+        const { data, error } = await auth.getSession()
+        if (error) return 'retry'
+        if (!data?.session || (id && data.session.user?.id !== id))
+          return retry ? 'warning' : 'done'
+      }
+      const result = await auth.signOut({ scope: 'local' })
+      if (result?.error === null) return 'done'
+    } catch {
+      // Local removal can precede a failed server revocation.
+    }
+    try {
+      const { data, error } = await auth.getSession()
+      if (!error && data?.session === null) return 'warning'
+    } catch {
+      // Keep retry available when local removal is uncertain.
+    }
+    return 'retry'
+  }
+
   async function finish(attempt, outcome) {
     if (active !== attempt || attempt.closing) return
     attempt.closing = true
@@ -46,30 +71,16 @@ export function createRecoverySession(openAuth) {
     attempt.subscription?.unsubscribe()
     attempt.subscription = undefined
     if (outcome) publish('closing')
-    let failed
-    try {
-      const result = await attempt.auth.signOut({ scope: 'local' })
-      failed = !result || !!result.error
-    } catch {
-      failed = true
-    }
-    // Local sign-out can succeed before server revocation fails. Never
-    // retry a successful password update, even if cleanup needs a retry.
-    if (failed && outcome && outcome !== 'expired') {
-      let removed = false
-      try {
-        const { data, error } = await attempt.auth.getSession()
-        removed = !error && data.session === null
-      } catch {
-        // Keep the retry available if local removal is uncertain.
-      }
-      if (!removed) {
+    const cleanup = await signOut(attempt, outcome)
+    if (cleanup !== 'done' && (outcome === 'completed' || outcome === 'cancelled')) {
+      const status = outcome === 'completed' ? 'updated' : 'cancel'
+      if (cleanup === 'retry') {
         attempt.closing = false
         attempt.retry = outcome
-        publish(outcome === 'completed' ? 'updated-retry' : 'cancel-retry')
+        publish(status + '-retry')
         return
       }
-      outcome = outcome === 'completed' ? 'updated-warning' : 'cancel-warning'
+      outcome = status + '-warning'
     }
     active = undefined
     try {
